@@ -524,6 +524,102 @@ The prologue runs while the object is still uninitialized, so it can't use the o
 
 ### Wallet: fields, constructors, overloads and static helpers
 
+**Faded version.** It compiles, but four steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
+
+```java run
+// Wallet.java · run with: java Wallet.java
+public class Wallet {
+
+    private static int walletsOpened = 0;            // static: ONE copy for the whole program (like a file-level static in C)
+
+    private final String owner;                      // instance fields: every Wallet object gets its own copy
+    private long balanceCents;                       // money as long cents; `new` sets it to 0 first
+
+    public Wallet(String owner, long openingCents) { // constructor: class name, no return type
+        this.owner = owner;                          // parameter `owner` shadows the field; `this.owner` is the field
+        this.balanceCents = openingCents;
+        walletsOpened++;                             // instance code may update static state
+    }
+
+    public Wallet(String owner) {                    // overloaded constructor: different parameter list
+        // TODO 1: hand off to the 2-parameter constructor, so that this wallet is counted too.
+        this.owner = owner;   // replace this line
+    }
+
+    public void deposit(long cents) {                // instance method: hidden parameter `this` in slot 0
+        balanceCents += cents;                       // short for this.balanceCents += cents
+    }
+
+    public void deposit(long euros, long cents) {    // overload: javac picks it when a call passes two arguments
+        // TODO 2: convert with toCents, then call the other deposit.
+    }
+
+    public boolean withdraw(long cents) {            // returns a result instead of printing: the caller decides
+        // TODO 3: refuse when cents is more than the balance. Otherwise subtract it and return true.
+        return true;   // replace this line
+    }
+
+    public long balance() {
+        return balanceCents;
+    }
+
+    public String describe() {
+        return owner + ": " + format(balanceCents);  // instance method calling a static helper: allowed
+    }
+
+    static long toCents(long euros, long cents) {    // static: no `this`, uses only its parameters
+        return euros * 100 + cents;
+    }
+
+    static String format(long cents) {
+        return String.format("%d.%02d", cents / 100, cents % 100);  // %02d pads to 2 digits: 5 → "05"
+    }
+
+    static int openedCount() {                       // static method reading a static field: allowed
+        // TODO 4: return the class-wide counter.
+        return 0;   // replace this line
+    }
+
+    static long addFee(long cents) {                 // `cents` starts as a COPY of the caller's argument
+        cents = cents + 50;                          // changes only this method's copy
+        return cents;                                // the return value is the only way out
+    }
+
+    public static void main(String[] args) {         // static: runs before any Wallet exists
+        Wallet ana = new Wallet("Ana", 1_000);       // allocate, zero the fields, run constructor #1
+        Wallet ben = new Wallet("Ben");              // constructor #2, which runs constructor #1
+
+        ana.deposit(250);                            // deposit(long): javac widens 250 to long at compile time
+        ben.deposit(3, 5);                           // deposit(long, long): 3 euros 5 cents
+        boolean ok = ana.withdraw(2_000);            // 2000 > 1250, so it returns false
+
+        System.out.println(ana.describe());
+        System.out.println(ben.describe());
+        System.out.println("withdraw 20.00 from Ana: " + ok);
+        System.out.println("wallets opened: " + Wallet.openedCount());
+
+        long price = 1_200;
+        long withFee = addFee(price);                // price's value is copied into addFee's `cents`
+        System.out.println("price " + price + ", with fee " + withFee);
+
+        // System.out.println(Wallet.balance());     // uncommented: "non-static method balance() cannot be referenced from a static context"
+    }
+}
+```
+
+Expected output:
+
+```text
+Ana: 12.50
+Ben: 3.05
+withdraw 20.00 from Ana: false
+wallets opened: 2
+price 1200, with fee 1250
+```
+
+<details>
+<summary>Completed example: open it after your own attempt</summary>
+
 ```java run
 // Wallet.java · run with: java Wallet.java
 public class Wallet {
@@ -614,7 +710,91 @@ wallets opened: 2
 price 1200, with fee 1250
 ```
 
+</details>
+
 ### Battery: delegation in constructors and overloads
+
+**Faded version.** It compiles, but four steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
+
+```java run
+// Battery.java · run with: java Battery.java
+public class Battery {
+
+    private static int batteriesMade = 0;            // one copy for the whole program
+
+    private final String label;                      // each battery has its own label...
+    private int percent;                             // ...and its own charge, 0 to 100
+
+    public Battery(String label, int percent) {      // the full constructor: the only one that does the work
+        this.label = label;
+        this.percent = clamp(percent);               // never trust input: 130 becomes 100, -5 becomes 0
+        batteriesMade++;
+    }
+
+    public Battery(String label) {
+        // TODO 1: one line: start at 100 percent, and count the battery exactly once.
+        this.label = label;   // replace this line
+    }
+
+    public void use(int points) {
+        percent = clamp(percent - points);           // draining past 0 stops at 0
+    }
+
+    public void charge(int points) {
+        // TODO 2: add the points, never above 100. Reuse clamp.
+    }
+
+    public void charge() {
+        // TODO 3: fill to 100 by calling charge(int).
+    }
+
+    public String describe() {
+        return label + " " + percent + "%";
+    }
+
+    static int clamp(int value) {                    // static: works only on its parameter
+        if (value < 0) return 0;
+        if (value > 100) return 100;
+        return value;
+    }
+
+    static int made() {                              // static method reading a static field
+        // TODO 4: return how many batteries were made.
+        return 0;   // replace this line
+    }
+
+    public static void main(String[] args) {
+        Battery phone = new Battery("phone", 40);
+        Battery drill = new Battery("drill");        // Battery(String) → Battery(String, int)
+        Battery torch = new Battery("torch", -5);    // clamped to 0
+
+        phone.charge(25);                            // 65
+        phone.charge(50);                            // 115, clamped to 100
+        drill.use(70);                               // 30
+        torch.charge();                              // 100
+        torch.use(30);                               // 70
+
+        System.out.println(phone.describe());
+        System.out.println(drill.describe());
+        System.out.println(torch.describe());
+        System.out.println("batteries made: " + Battery.made());
+
+        // Battery.use(10);                          // error: non-static method use(int) cannot be referenced from a static context
+    }
+}
+```
+
+Expected output:
+
+```text
+phone 100%
+drill 30%
+torch 70%
+batteries made: 3
+```
+
+<details>
+<summary>Completed example: open it after your own attempt</summary>
 
 ```java run
 // Battery.java · run with: java Battery.java
@@ -689,9 +869,89 @@ torch 70%
 batteries made: 3
 ```
 
+</details>
+
 ### Order: a complete class written from a spec
 
 The spec: every order gets a unique id (1, 2, 3… whichever constructor made it); a quantity below 1 becomes 1; `add(int)` ignores 0 and negative amounts; `add()` adds one item through `add(int)`; `size()` is `"single"` for 1 item, `"small"` for 2-9 and `"bulk"` for 10 or more.
+
+**Faded version.** It compiles, but six steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
+
+```java run
+// Order.java · run with: java Order.java
+public class Order {
+    private static int ordersPlaced = 0;             // class-wide: how many orders exist
+
+    private final int id;                            // fixed at construction
+    private final String customer;
+    private final long unitCents;                    // money as long cents
+    private int quantity;                            // the only field that changes
+
+    public Order(String customer, long unitCents, int quantity) {
+        // TODO 1: give every order its own id: 1, 2, 3.
+        this.id = 0;   // replace this line
+        this.customer = customer;
+        this.unitCents = unitCents;
+        // TODO 2: a quantity below 1 becomes 1.
+        this.quantity = quantity;   // replace this line
+    }
+
+    public Order(String customer, long unitCents) {
+        // TODO 3: hand off the customer, the price and a quantity of 1.
+        this("?", 0, 0);   // replace this line
+    }
+
+    public void add(int more) {
+        // TODO 4: add to the quantity, but ignore 0 and negative amounts.
+    }
+
+    public void add() {
+        // TODO 5: add one item through add(int).
+    }
+
+    public long totalCents() {
+        return quantity * unitCents;                 // int * long is promoted to long: no int overflow
+    }
+
+    public String size() {
+        // TODO 6: "single" for 1, "small" for 2 to 9, "bulk" for 10 or more.
+        return "?";   // replace this line
+    }
+
+    public static int placed() {
+        return ordersPlaced;
+    }
+
+    public String describe() {
+        return "#" + id + " " + customer + " x" + quantity + " " + size() + " " + totalCents();
+    }
+
+    public static void main(String[] args) {
+        Order a = new Order("Ana", 250, 9);
+        Order b = new Order("Ben", 1_000);
+        Order c = new Order("Cy", 99, 0);
+        a.add();                                     // 9 → 10: crosses into "bulk"
+        b.add(-3);                                   // ignored
+        c.add(1);                                    // 1 → 2
+        System.out.println(a.describe());
+        System.out.println(b.describe());
+        System.out.println(c.describe());
+        System.out.println("orders placed: " + Order.placed());
+    }
+}
+```
+
+Expected output:
+
+```text
+#1 Ana x10 bulk 2500
+#2 Ben x1 single 1000
+#3 Cy x2 small 198
+orders placed: 3
+```
+
+<details>
+<summary>Completed example: open it after your own attempt</summary>
 
 ```java run
 // Order.java · run with: java Order.java
@@ -770,6 +1030,8 @@ orders placed: 3
 
 Two experiments confirm the compiler rules from this chapter. Adding `int add(int more)` next to `void add(int more)` gives `method add(int) is already defined in class Order`. Deleting the final `else` branch of `size()` gives `missing return statement`.
 
+</details>
+
 ## Common pitfalls
 
 **Copying a constructor's body instead of delegating**
@@ -841,7 +1103,82 @@ public void charge() { charge(100); }
 static int made() { return batteriesMade; }
 ```
 
-Output: `phone 100%`, `drill 30%`, `torch 70%`, `batteries made: 3`. For `new Battery("drill")`, `batteriesMade++` runs once: the 1-parameter constructor has no `++` of its own, and the 2-parameter body runs once.
+The whole class, with those members in place:
+
+```java run
+// Battery.java · run with: java Battery.java
+public class Battery {
+
+    private static int batteriesMade = 0;            // one copy for the whole program
+
+    private final String label;                      // each battery has its own label...
+    private int percent;                             // ...and its own charge, 0 to 100
+
+    public Battery(String label, int percent) {      // the full constructor: the only one that does the work
+        this.label = label;
+        this.percent = clamp(percent);               // never trust input: 130 becomes 100, -5 becomes 0
+        batteriesMade++;
+    }
+
+    public Battery(String label) {
+        this(label, 100);                            // supply the default, hand off: counted exactly once
+    }
+
+    public void use(int points) {
+        percent = clamp(percent - points);           // draining past 0 stops at 0
+    }
+
+    public void charge(int points) {
+        percent = clamp(percent + points);           // charging past 100 stops at 100
+    }
+
+    public void charge() {
+        charge(100);                                 // overload delegates: any rule added to charge(int) applies here too
+    }
+
+    public String describe() {
+        return label + " " + percent + "%";
+    }
+
+    static int clamp(int value) {                    // static: works only on its parameter
+        if (value < 0) return 0;
+        if (value > 100) return 100;
+        return value;
+    }
+
+    static int made() {                              // static method reading a static field
+        return batteriesMade;
+    }
+
+    public static void main(String[] args) {
+        Battery phone = new Battery("phone", 40);
+        Battery drill = new Battery("drill");        // Battery(String) → Battery(String, int)
+        Battery torch = new Battery("torch", -5);    // clamped to 0
+
+        phone.charge(25);                            // 65
+        phone.charge(50);                            // 115, clamped to 100
+        drill.use(70);                               // 30
+        torch.charge();                              // 100
+        torch.use(30);                               // 70
+
+        System.out.println(phone.describe());
+        System.out.println(drill.describe());
+        System.out.println(torch.describe());
+        System.out.println("batteries made: " + Battery.made());
+
+        // Battery.use(10);                          // error: non-static method use(int) cannot be referenced from a static context
+    }
+}
+```
+
+```
+phone 100%
+drill 30%
+torch 70%
+batteries made: 3
+```
+
+For `new Battery("drill")`, `batteriesMade++` runs once: the 1-parameter constructor has no `++` of its own, and the 2-parameter body runs once.
 
 `Battery.use(10);` doesn't compile: `non-static method use(int) cannot be referenced from a static context`. `use` reads and writes `percent`, which means `this.percent`, and the call names no battery whose charge to drain. Fix it by naming an object: `phone.use(10)`.
 
@@ -934,7 +1271,84 @@ To check this by compiling, put one marked line in the class at a time. With all
 <details>
 <summary>Answer</summary>
 
-`#1 Ana x10 bulk 2500`, `#2 Ben x1 single 1000`, `#3 Cy x2 small 198`, then `orders placed: 3`. The key decisions: assign the id in the full constructor (`++ordersPlaced`, prefix, so ids start at 1); have the 2-parameter constructor and `add()` delegate in one line; guard `add(int)` against amounts of 0 or below; end `size()` with an unconditional branch. The experiments give `method add(int) is already defined in class Order` and `missing return statement`. The full class is in the worked examples.
+`#1 Ana x10 bulk 2500`, `#2 Ben x1 single 1000`, `#3 Cy x2 small 198`, then `orders placed: 3`. The key decisions: assign the id in the full constructor (`++ordersPlaced`, prefix, so ids start at 1); have the 2-parameter constructor and `add()` delegate in one line; guard `add(int)` against amounts of 0 or below; end `size()` with an unconditional branch. The experiments give `method add(int) is already defined in class Order` and `missing return statement`.
+
+The full class:
+
+```java run
+// Order.java · run with: java Order.java
+public class Order {
+    private static int ordersPlaced = 0;             // class-wide: how many orders exist
+
+    private final int id;                            // fixed at construction
+    private final String customer;
+    private final long unitCents;                    // money as long cents
+    private int quantity;                            // the only field that changes
+
+    public Order(String customer, long unitCents, int quantity) {
+        this.id = ++ordersPlaced;                    // prefix ++: count first, then use the new value, so ids start at 1
+        this.customer = customer;
+        this.unitCents = unitCents;
+        this.quantity = Math.max(1, quantity);       // "at least 1": 0 or negative becomes 1
+    }
+
+    public Order(String customer, long unitCents) {
+        this(customer, unitCents, 1);                // one line: the id rule runs for this constructor too
+    }
+
+    public void add(int more) {
+        if (more > 0) {                              // ignore 0 and negative amounts
+            quantity += more;
+        }
+    }
+
+    public void add() {
+        add(1);                                      // overload delegates to add(int)
+    }
+
+    public long totalCents() {
+        return quantity * unitCents;                 // int * long is promoted to long: no int overflow
+    }
+
+    public String size() {
+        if (quantity == 1) {
+            return "single";
+        } else if (quantity < 10) {
+            return "small";
+        } else {
+            return "bulk";                           // unconditional last branch: every path returns
+        }
+    }
+
+    public static int placed() {
+        return ordersPlaced;
+    }
+
+    public String describe() {
+        return "#" + id + " " + customer + " x" + quantity + " " + size() + " " + totalCents();
+    }
+
+    public static void main(String[] args) {
+        Order a = new Order("Ana", 250, 9);
+        Order b = new Order("Ben", 1_000);
+        Order c = new Order("Cy", 99, 0);
+        a.add();                                     // 9 → 10: crosses into "bulk"
+        b.add(-3);                                   // ignored
+        c.add(1);                                    // 1 → 2
+        System.out.println(a.describe());
+        System.out.println(b.describe());
+        System.out.println(c.describe());
+        System.out.println("orders placed: " + Order.placed());
+    }
+}
+```
+
+```
+#1 Ana x10 bulk 2500
+#2 Ben x1 single 1000
+#3 Cy x2 small 198
+orders placed: 3
+```
 
 </details>
 

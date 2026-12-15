@@ -7,6 +7,11 @@
 A program passes when it compiles as Main.java, exits 0 twice with no arguments and no input, and
 both times prints exactly the next output block. The sandbox renames the first top-level class to
 Main (synapse java_rewriter.rs), so this does too. Needs JDK 25: JAVA25_HOME, or java_home on macOS.
+
+A program containing `TODO` is a faded example, and the next ```java program is its completed version.
+The pair passes when the faded one compiles, does not print the expected output yet, and is the
+completed one except for its TODO lines and the stubs that end in `// replace this line`. A completed
+version may end in an uncaught exception, as long as the page shows it.
 """
 
 import argparse
@@ -50,7 +55,34 @@ def lines(text: str) -> list[str]:
     return [line.rstrip() for line in text.strip("\n").split("\n")]
 
 
-def failure(source: str, shown: str | None, java: Path) -> str | None:
+def code_lines(source: str) -> list[str]:
+    """The source without its gaps: no TODOs, stubs, trailing comments or blank lines."""
+    kept = [x for x in source.split("\n") if "TODO" not in x and not x.endswith("// replace this line")]
+    return [y for y in (re.sub(r"(^|\s)//.*", "", x).strip() for x in kept) if y]
+
+
+def faded_failure(
+    faded: str, shown: str | None, completed: str | None, completed_shown: str | None, java: Path
+) -> str | None:
+    """Why a faded example does not match its completed version, or None when it does."""
+    if completed is None:
+        return "faded, but no completed program follows it"
+    if shown is None or completed_shown is None or lines(shown) != lines(completed_shown):
+        return "its expected output differs from the completed program's"
+    rest = iter(code_lines(completed))
+    for line in code_lines(faded):
+        if line not in rest:  # consumes `rest`, so the order counts too
+            return f"not in the completed program: {line}"
+    why = failure(completed, completed_shown, java, may_crash=True)
+    if why:
+        return f"its completed program {why}"
+    why = failure(faded, shown, java, may_crash=True)
+    if why is None:
+        return "already prints the expected output, so nothing is left to do"
+    return why if why.startswith(("does not compile", "still running")) else None
+
+
+def failure(source: str, shown: str | None, java: Path, may_crash: bool = False) -> str | None:
     """Why the program does not prove its page, or None when it does."""
     if shown is None:
         return "no output block follows it"
@@ -69,9 +101,13 @@ def failure(source: str, shown: str | None, java: Path) -> str | None:
                 )
             except subprocess.TimeoutExpired:
                 return "still running after 25 s"
+            expected = lines(shown)
             if run.returncode:
-                return f"exits {run.returncode}"
-            if lines(run.stdout) != lines(shown):
+                crash = next((i for i, x in enumerate(expected) if x.startswith("Exception in thread")), None)
+                if not may_crash or crash is None or lines(run.stderr)[0] != expected[crash]:
+                    return f"exits {run.returncode}"
+                expected = expected[:crash]  # the frames name Main.java here, so only the first line is compared
+            if lines(run.stdout) != (expected or [""]):
                 return "prints something other than the output shown"
     return None
 
@@ -97,13 +133,22 @@ def main() -> None:
         text = path.read_text(encoding="utf-8")
         fences = list(FENCE.finditer(text))
         marks: list[int] = []
+        programs = [i for i, f in enumerate(fences) if f.group(1).split()[:1] == ["java"]]
+        faded = {i for i in programs if "TODO" in fences[i].group(2)}
+        completed = {i: next((j for j in programs if j > i), None) for i in faded}
         for i, fence in enumerate(fences):
             info = fence.group(1).split()
             marked = info[:1] == ["java"] and "run" in info
             candidate = args.mark and info == ["java"] and MAIN_METHOD.search(fence.group(2))
             if not marked and not candidate:
                 continue
-            why = failure(fence.group(2), shown_output(text, fences, i), java)
+            shown = shown_output(text, fences, i)
+            if i in faded:
+                j = completed[i]
+                full = (None, None) if j is None else (fences[j].group(2), shown_output(text, fences, j))
+                why = faded_failure(fence.group(2), shown, *full, java)
+            else:
+                why = failure(fence.group(2), shown, java, may_crash=i in completed.values())
             if why is None:
                 proved += 1
                 if candidate:

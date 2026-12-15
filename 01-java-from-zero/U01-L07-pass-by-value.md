@@ -346,6 +346,98 @@ Here are the stack and heap at the moment `swap` reaches its closing brace:
 
 ### Every rule in one program
 
+**Faded version.** It compiles, but four steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
+
+```java run
+// PassByValueDemo.java — run with:  java PassByValueDemo.java
+public class PassByValueDemo {
+
+    static void bonusOnCopy(int s) {                 // s: this method's own slot, holding a copy of the int
+        s = s + 5;                                   // changes that slot only; the caller's variable is untouched
+    }
+
+    static int withBonus(int s) {                    // the way out for a primitive: RETURN the new value
+        // TODO 1: return the score plus 5.
+        return s;   // replace this line
+    }
+
+    static void bonusOnPlayer(Player p) {            // p: a copy of the caller's reference (same arrow, same object)
+        // TODO 2: add 5 to the caller's player, through the arrow.
+    }
+
+    static void replaceWithGhost(Player p) {
+        p = new Player("Ghost", 0);                  // bare name on the left: re-points this method's slot only
+        p.score = 99;                                // changes the Ghost, which only this method can reach
+    }                                                // frame popped: the Ghost is now unreachable (garbage)
+
+    static void swapPlayers(Player x, Player y) {    // x and y: copies of the caller's two references
+        Player t = x;
+        x = y;                                       // re-points swapPlayers' slots...
+        y = t;                                       // ...so the caller's variables never move
+    }
+
+    static void swapSlots(Player[] arr, int i, int j) {  // arr: a copy of the arrow to ONE array on the heap
+        // TODO 3: exchange the two slots of the caller's array.
+    }
+
+    static String show(Player p) {
+        return p.name + "=" + p.score;
+    }
+
+    public static void main(String[] args) {
+        int score = 10;
+        bonusOnCopy(score);                                       // copies 10 into bonusOnCopy's slot
+        System.out.println("1 score: " + score);
+
+        // TODO 4: this call drops the result. Store it in main's own variable.
+        withBonus(score);   // replace this line
+        System.out.println("2 score: " + score);
+
+        Player ana = new Player("Ana", 10);
+        Player ben = new Player("Ben", 20);
+
+        bonusOnPlayer(ana);                                       // copies the arrow; the method changes the object
+        System.out.println("3 " + show(ana));
+
+        replaceWithGhost(ana);                                    // the method re-points its own copy only
+        System.out.println("4 " + show(ana));
+
+        swapPlayers(ana, ben);                                    // swaps the method's copies, not main's variables
+        System.out.println("5 " + show(ana) + " " + show(ben));
+
+        Player[] team = { ana, ben };                             // an array object holding two references
+        swapSlots(team, 0, 1);                                    // the swap happens inside the shared array
+        System.out.println("6 " + show(team[0]) + " " + show(team[1]));
+        System.out.println("7 " + show(ana));                     // main's own variable ana never moved
+    }
+}
+
+class Player {                                       // a plain class: two fields and one constructor
+    String name;
+    int score;
+
+    Player(String name, int score) {
+        this.name = name;
+        this.score = score;
+    }
+}
+```
+
+Expected output:
+
+```text
+1 score: 10
+2 score: 15
+3 Ana=15
+4 Ana=15
+5 Ana=15 Ben=20
+6 Ben=20 Ana=15
+7 Ana=15
+```
+
+<details>
+<summary>Completed example: open it after your own attempt</summary>
+
 ```java run
 // PassByValueDemo.java — run with:  java PassByValueDemo.java
 public class PassByValueDemo {
@@ -433,7 +525,71 @@ class Player {                                       // a plain class: two field
 
 Lines 1-2 show plain pass-by-value and the usual fix: return the value and assign it in the caller. Lines 3-4 show mutate vs reassign: the dot changed Ana, and re-pointing `p` to the Ghost did nothing visible. Line 5 is the swap puzzle. Lines 6-7 show a swap inside a shared array, while `main`'s own variable `ana` still points at Ana.
 
+</details>
+
 ### Thermostats: a no-op, a content swap and a returned value
+
+**Faded version.** It compiles, but four steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
+
+```java run
+// RoomControl.java — run with:  java RoomControl.java
+public class RoomControl {
+
+    static void raise(Thermostat t, int by) {
+        // TODO 1: raise the caller's thermostat by `by` degrees.
+    }
+
+    static void resetToDefault(Thermostat t) {
+        t = new Thermostat("reset", 20);        // bare name: a silent no-op for the caller
+    }
+
+    static int clamp(int degrees) {             // caps a temperature at 26
+        // TODO 2: return at most 26.
+        return degrees;   // replace this line
+    }
+
+    static void swapTargets(Thermostat x, Thermostat y) {
+        // TODO 3: exchange the two targets. Each name stays with its thermostat.
+    }
+
+    public static void main(String[] args) {
+        Thermostat hall = new Thermostat("hall", 19);
+        Thermostat office = new Thermostat("office", 23);
+        Thermostat alias = hall;                // a second arrow to the hall thermostat
+
+        raise(hall, 2);                         // hall: 21
+        resetToDefault(office);                 // office: still 23
+        swapTargets(hall, office);              // hall: 23, office: 21
+
+        int wanted = 30;
+        // TODO 4: this call drops the result. Keep it.
+        clamp(wanted);   // replace this line
+
+        System.out.println(hall.name + "=" + hall.target + " " + office.name + "=" + office.target);
+        System.out.println("alias=" + alias.target + " wanted=" + wanted);
+    }
+}
+
+class Thermostat {
+    String name;
+    int target;
+
+    Thermostat(String name, int target) {
+        this.name = name;
+        this.target = target;
+    }
+}
+```
+
+Expected output:
+
+```text
+hall=23 office=21
+alias=23 wanted=26
+```
+
+<details>
+<summary>Completed example: open it after your own attempt</summary>
 
 ```java run
 // RoomControl.java — run with:  java RoomControl.java
@@ -493,6 +649,8 @@ hall=23 office=21
 alias=23 wanted=26
 ```
 
+</details>
+
 ### Debugging a grown array that never arrives
 
 A sensor sends readings one at a time, and the program stores them in an array that doubles when it's full:
@@ -536,6 +694,48 @@ Notice that the stack trace has a single frame, `main` at line 20, and never men
 
 The fix returns the array and has the caller re-point its own variable:
 
+**Faded version.** It compiles, but two steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
+
+```java run
+public class SensorLogFixed {
+
+    // Returns an array with room for one more reading: the same array, or a doubled copy.
+    static int[] ensureRoom(int[] values, int count) {
+        if (count == values.length) {
+            int[] bigger = new int[values.length * 2];
+            for (int i = 0; i < count; i++) {
+                bigger[i] = values[i];
+            }
+            // TODO 1: hand the new array back to the caller.
+            return values;   // replace this line
+        }
+        return values;                            // still room: the same array
+    }
+
+    public static void main(String[] args) {
+        int[] values = new int[2];
+        int count = 0;
+        int[] incoming = {21, 22, 23, 24, 25};
+        for (int reading : incoming) {
+            // TODO 2: re-point main's own variable to the returned array.
+            ensureRoom(values, count);   // replace this line
+            values[count] = reading;
+            count++;
+        }
+        System.out.println(count + " readings, last = " + values[count - 1] + ", capacity = " + values.length);
+    }
+}
+```
+
+Expected output:
+
+```text
+5 readings, last = 25, capacity = 8
+```
+
+<details>
+<summary>Completed example: open it after your own attempt</summary>
+
 ```java run
 public class SensorLogFixed {
 
@@ -570,6 +770,8 @@ public class SensorLogFixed {
 ```
 
 Returning `bigger` directly is clearer than writing `values = bigger;` and then returning `values`. It avoids reassigning a parameter at all, which also lets you declare the parameters `final`. This is C's `realloc` pattern: `p = realloc(p, n);`. `realloc` may move the block and returns the new address, so ignoring its result is the same bug. In C, using the old pointer afterwards is undefined behavior instead of a clean exception.
+
+</details>
 
 ## Common pitfalls
 
@@ -911,15 +1113,32 @@ public static void main(String[] args) {
 
 Objects are never passed at all. Java passes everything by value, and for an object the value passed is a reference, so the method can change the object through its copy but can never make the caller's variable point somewhere else. A swap proves it:
 
-```java
-static void swap(Box a, Box b) {
-    Box t = a;
-    a = b;
-    b = t;
+```java run
+public class SwapProof {
+    static void swap(Box a, Box b) {
+        Box t = a;
+        a = b;
+        b = t;
+    }
+
+    public static void main(String[] args) {
+        Box x = new Box("A"), y = new Box("B");
+        swap(x, y);
+        System.out.println(x.label + " " + y.label);   // real pass-by-reference would print B A
+    }
 }
-// Box x = new Box("A"), y = new Box("B");
-// swap(x, y);
-// System.out.println(x.label + " " + y.label);   prints A B; real pass-by-reference would print B A
+
+class Box {
+    String label;
+
+    Box(String label) {
+        this.label = label;
+    }
+}
+```
+
+```text
+A B
 ```
 
 Using a class you can change, like `Box`, rules out the objection "it's only because Strings are immutable".

@@ -426,7 +426,91 @@ flowchart TD
 
 This program shows the chapter's main ideas side by side. Read the output first, then find the line that produced each surprise.
 
-```java
+**Faded version.** It compiles, but five steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output. The exception on the last lines is part of it; your file name and line numbers will differ.
+
+```java run
+// File: Checkout.java
+import java.math.BigDecimal;      // exact decimal numbers, from the JDK
+import java.math.RoundingMode;    // names the rounding rule BigDecimal should use
+
+public class Checkout {
+    public static void main(String[] args) {
+        // 1. Money as double: three stickers at $0.10
+        double total = 0.0;
+        for (int i = 0; i < 3; i++) {
+            total += 0.10;                                    // 0.10 has no exact binary form; every add rounds
+        }
+        System.out.println("double total:    " + total);
+        System.out.println("equals 0.30?     " + (total == 0.30));
+
+        // 2. The same money as whole cents in a long
+        long cents = 0;
+        for (int i = 0; i < 3; i++) {
+            cents += 10;                                      // whole numbers are exact
+        }
+        System.out.println("cents total:     " + cents);
+
+        // 3. Integer division
+        int returned = 3;
+        int sold = 4;
+        System.out.println("rate A:          " + returned / sold * 100 + "%");          // 3 / 4 is 0, then 0 * 100
+        // TODO 1: this gives 0. Reorder it so that the division comes last.
+        var rateB = returned / sold * 100;   // replace this line
+        System.out.println("rate B:          " + rateB + "%");                          // 300 / 4 = 75
+        // TODO 2: this divides in int, then casts. Cast one operand first.
+        System.out.println("rate C:          " + (double) (returned / sold) * 100 + "%");   // replace this line
+
+        // 4. Half price on a $2.01 item: the exact answer is $1.005
+        double halfD = 2.01 * 0.5;
+        System.out.println("double prints:   " + halfD);                         // shortest text that maps back to the same double
+        System.out.println("double x 100:    " + halfD * 100);                   // the real stored value shows
+        System.out.println("double rounded:  " + Math.round(halfD * 100) / 100.0);
+        // TODO 3: build the exact amount from Strings, not from a double.
+        BigDecimal halfB = new BigDecimal(2.01 * 0.5);   // replace this line
+        System.out.println("BigDecimal:      " + halfB.setScale(2, RoundingMode.HALF_UP));
+
+        // 5. Overflow
+        int units = 50_000;                                   // underscores are only for readability
+        int priceCents = 49_999;
+        int revenue = units * priceCents;                     // true answer: 2,499,950,000 > Integer.MAX_VALUE
+        System.out.println("int revenue:     " + revenue);
+        long stillWrong = units * priceCents;                 // multiplied in int, THEN widened to long
+        System.out.println("long, int math:  " + stillWrong);
+        // TODO 4: make the multiplication itself run in long.
+        long right = units * priceCents;   // replace this line
+        System.out.println("long math:       " + right);
+        // TODO 5: make an overflow throw instead of wrapping.
+        int checked = units * priceCents;   // replace this line
+        System.out.println("never printed:   " + checked);
+    }
+}
+```
+
+Expected output:
+
+```text
+double total:    0.30000000000000004
+equals 0.30?     false
+cents total:     30
+rate A:          0%
+rate B:          75%
+rate C:          75.0%
+double prints:   1.005
+double x 100:    100.49999999999999
+double rounded:  1.0
+BigDecimal:      1.01
+int revenue:     -1795017296
+long, int math:  -1795017296
+long math:       2499950000
+Exception in thread "main" java.lang.ArithmeticException: integer overflow
+	at java.base/java.lang.Math.multiplyExact(Math.java:992)
+	at Checkout.main(Checkout.java:47)
+```
+
+<details>
+<summary>Completed example: open it after your own attempt</summary>
+
+```java run
 // File: Checkout.java
 import java.math.BigDecimal;      // exact decimal numbers, from the JDK
 import java.math.RoundingMode;    // names the rounding rule BigDecimal should use
@@ -505,6 +589,8 @@ Three lines deserve a second look.
 - **`double prints: 1.005`** is the dangerous one. The value looks right in logs and in the debugger, but it's stored as 1.00499999…, so rounding goes *down* and the customer is charged $1.00 instead of $1.01. The `BigDecimal` built from Strings holds exactly 1.005, so it rounds correctly.
 - **`long, int math: -1795017296`.** The variable is a `long`, but both operands are `int`s, so the multiply ran in `int` and wrapped before the widening. That's Rule 1 again.
 - **The stack trace.** The exception was thrown inside the JDK's `Math.multiplyExact`, and the first frame in your own code is `Checkout.main`, line 47. That's the line to look at.
+
+</details>
 
 ## Case study 1: payroll, or why the order of operations matters
 
@@ -753,6 +839,69 @@ Exception in thread "main" java.lang.ArithmeticException: long overflow
 ```
 
 The `?:` in the check line is the conditional operator, which works exactly as in C. ("1 people" is left as it is; fixing singular and plural is a small exercise.)
+
+<details>
+<summary>Answer: singular and plural</summary>
+
+```java run
+public class BillSplit {
+
+    static String dollars(long cents) {
+        return String.format("$%d.%02d", cents / 100, cents % 100);  // 3834 → "$38.34" (for cents ≥ 0)
+    }
+
+    static String countOf(long people) {
+        return people + (people == 1 ? " person" : " people");   // == 1, not <= 1: it's "0 people"
+    }
+
+    static void calculate(long billCents, long tipPercent, long people) {
+        long tip = Math.addExact(Math.multiplyExact(billCents, tipPercent), 100 / 2) / 100;  // half up
+        long total = Math.addExact(billCents, tip);
+
+        long base = total / people;          // what everyone pays at least
+        long extra = total % people;         // cents left over: always 0 .. people - 1
+
+        System.out.println("tip " + dollars(tip) + ", total " + dollars(total) + ", " + countOf(people));
+        long sum = 0;                        // re-add the shares, so the output proves the split
+        for (long person = 1; person <= people; person++) {   // the loop visits everyone
+            long share = base;
+            if (person <= extra) {           // persons 1 .. extra pay one more cent each
+                share = share + 1;
+            }
+            sum = Math.addExact(sum, share);
+            System.out.println("  person " + person + ": " + dollars(share));
+        }
+        System.out.println("  check: " + dollars(sum) + (sum == total ? " = total" : " != total"));
+    }
+
+    public static void main(String[] args) {
+        calculate(10_000L, 15, 3);
+        calculate(10_000L, 10, 4);
+        calculate(999L, 15, 1);
+    }
+}
+```
+
+```
+tip $15.00, total $115.00, 3 people
+  person 1: $38.34
+  person 2: $38.33
+  person 3: $38.33
+  check: $115.00 = total
+tip $10.00, total $110.00, 4 people
+  person 1: $27.50
+  person 2: $27.50
+  person 3: $27.50
+  person 4: $27.50
+  check: $110.00 = total
+tip $1.50, total $11.49, 1 person
+  person 1: $11.49
+  check: $11.49 = total
+```
+
+Only the wording changed, so it gets its own small method. The overflow call is left out here so that the program finishes normally.
+
+</details>
 
 **Why re-add `sum` at all,** when you could just print `total`? Because the point of the check line is **proof**. Re-adding the shares and comparing them with the total makes the output show that the split is exact, instead of asking the reader to trust it. If someone later breaks the `if`, the check line prints `!= total` straight away. (`sum` can't actually overflow here, since it never exceeds `total`; the `addExact` is a defensive habit.)
 

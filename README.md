@@ -24,6 +24,15 @@ python3 _tooling/import_lesson.py U01-L09 --summary "One line for the catalog ca
 python3 _tooling/prove.py --mark
 ```
 
-The first command copies the finished lesson and its images from `java-labs`. The second adds a Run
-button to each Java program whose real output matches the page. Without `--mark`, it checks the
+The first command copies the finished lesson and its images from `java-labs`. Before the second, add
+the practice blocks by hand:
+
+- **Worked example:** a faded version first, with `// TODO n:` gaps and stubs that end in
+  `// replace this line`, then the expected output, then the completed program and its explanation
+  inside `<details>`.
+- **Exercise:** an answer key inside `<details>`. If the answer is code, it is a complete program with
+  its output.
+
+U01-L08 is the model for both. The second command adds a Run button to each Java program whose real
+output matches the page, and to each faded program that matches its completed version. Without `--mark`, it checks the
 programs that already have one. It needs JDK 25.

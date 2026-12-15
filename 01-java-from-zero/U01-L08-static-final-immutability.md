@@ -590,6 +590,90 @@ The Java Memory Model gives `final` fields an extra guarantee (JLS §17.5). Once
 
 A bus route has a name and a list of stop IDs. Many parts of a program share it, so it must be impossible to change once built. This example uses all five sections.
 
+**Faded version.** It compiles, but four steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
+
+```java run
+import java.util.Arrays;
+
+public class RouteDemo {
+    public static void main(String[] args) {
+        int[] raw = {11, 12, 13};
+        Route r1 = new Route("Line 4", raw);
+
+        raw[0] = 99;                                    // attack 1: change the array we passed in
+        int[] leaked = r1.stops();
+        leaked[1] = 99;                                 // attack 2: change the array we got back
+        System.out.println("r1: " + r1.describe());     // both attacks hit copies, so r1 is untouched
+
+        Route r2 = r1.withStop(14);                     // "changing" r1 builds a new Route
+        System.out.println("r2: " + r2.describe());
+        System.out.println("r1 still has " + r1.stopCount() + " stops, r2 has " + r2.stopCount());
+
+        Route r3 = new Route("Line 4", new int[] {11, 12, 13});
+        System.out.println("r1 vs r3: same stops? " + r1.sameStopsAs(r3) + ", same object? " + (r1 == r3));
+
+        try {                                           // try/catch lets main carry on after the exception
+            r2.withStop(15).withStop(16);               // 6 stops is more than MAX_STOPS
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+    }
+}
+
+final class Route {                                     // final class: no subclass can add a way to change it
+    static final int MAX_STOPS = 5;                     // static final: one value for the whole class, set once
+
+    private final String name;                          // private: only code inside Route can read or write it
+    private final int[] stops;                          // final locks this reference, not the array it points to
+
+    Route(String name, int[] stops) {
+        // TODO 1: copy the array in. This line shares the caller's array.
+        int[] copy = stops;   // replace this line
+        if (copy.length > MAX_STOPS) {                  // then validate the copy, which nobody else can reach
+            throw new IllegalArgumentException("too many stops: " + copy.length);
+        }
+        this.name = name;                               // every final field is assigned exactly once
+        this.stops = copy;
+    }
+
+    int[] stops() {
+        // TODO 2: copy the array out. This line hands over the private one.
+        return stops;   // replace this line
+    }
+
+    int stopCount() {
+        return stops.length;
+    }
+
+    Route withStop(int stopId) {                        // returns a NEW Route; this one never changes
+        // TODO 3: build a longer array with stopId at the end, and return a NEW Route.
+        return this;   // replace this line
+    }
+
+    boolean sameStopsAs(Route other) {
+        // TODO 4: compare the stop values, not the two references.
+        return stops == other.stops;   // replace this line
+    }
+
+    String describe() {
+        return name + " " + Arrays.toString(stops);     // Arrays.toString prints an array as [a, b, c]
+    }
+}
+```
+
+Expected output:
+
+```text
+r1: Line 4 [11, 12, 13]
+r2: Line 4 [11, 12, 13, 14]
+r1 still has 3 stops, r2 has 4
+r1 vs r3: same stops? true, same object? false
+rejected: too many stops: 6
+```
+
+<details>
+<summary>Completed example: open it after your own attempt</summary>
+
 ```java run
 import java.util.Arrays;
 
@@ -676,9 +760,95 @@ Where each section shows up:
 - **Defensive copies (5):** copy in (`stops.clone()` before validating) and copy out (`stops()` returns a clone). Both attacks in `main` hit only copies.
 - `Arrays.copyOf` is safe on an `int[]`, because the values themselves are copied. On an `int[][]` it would share the rows.
 
+</details>
+
 ### Worked example 2: an immutable `Playlist`
 
 The same shape as `Route`, with two rules to validate. The comments mark the four parts that carry the lesson.
+
+**Faded version.** It compiles, but four steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
+
+```java run
+import java.util.Arrays;
+
+public class PlaylistDemo {
+    public static void main(String[] args) {
+        int[] raw = {200, 180};                          // track lengths in seconds
+        Playlist p1 = new Playlist("Focus", raw);
+
+        raw[0] = 1;                                      // attack 1
+        int[] got = p1.lengths();
+        got[1] = 1;                                      // attack 2
+        System.out.println("p1: " + p1.describe());
+
+        Playlist p2 = p1.withTrack(240);
+        System.out.println("p2: " + p2.describe());
+        System.out.println("p1 still " + p1.trackCount() + " tracks");
+
+        try {
+            new Playlist("Bad", new int[] {120, -5});
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+        try {
+            p2.withTrack(100).withTrack(100);
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+    }
+}
+
+final class Playlist {
+    static final int MAX_TRACKS = 4;
+
+    private final String name;
+    private final int[] lengths;
+
+    Playlist(String name, int[] lengths) {
+        // TODO 1: copy in first.
+        int[] copy = lengths;   // replace this line
+
+        // TODO 2: reject more than MAX_TRACKS tracks, then any negative length. The messages are in the output.
+        this.name = name;                                // 2: each final field once
+        this.lengths = copy;
+    }
+
+    int[] lengths() {
+        // TODO 3: copy out.
+        return lengths;   // replace this line
+    }
+
+    int trackCount() {
+        return lengths.length;
+    }
+
+    Playlist withTrack(int seconds) {
+        // TODO 4: return a new Playlist with one more track.
+        return this;   // replace this line
+    }
+
+    String describe() {
+        int total = 0;
+        for (int len : lengths) {
+            total += len;
+        }
+        return name + " " + Arrays.toString(lengths) + " total " + total;
+    }
+}
+```
+
+Expected output:
+
+```text
+p1: Focus [200, 180] total 380
+p2: Focus [200, 180, 240] total 620
+p1 still 2 tracks
+rejected: negative length: -5
+rejected: too many tracks: 5
+```
+
+<details>
+<summary>Completed example: open it after your own attempt</summary>
 
 ```java run
 import java.util.Arrays;
@@ -767,6 +937,8 @@ rejected: too many tracks: 5
 
 Why the last line rejects 5 tracks and not 4: `p2` has 3 tracks. The first `withTrack(100)` calls the constructor with 4, and `4 > MAX_TRACKS` is false, so a 4-track `Playlist` is built. The second calls it with 5, and `5 > 4` is true. The check lives **in the constructor**, and `withTrack` has to go through it, so no path can build a `Playlist` that skips the checks.
 
+</details>
+
 ### Worked example 3: an immutable `Polygon` with nested arrays
 
 Now the field is an `int[][]`, where each point is `{x, y}`, so a one-level `clone()` isn't enough. The spec:
@@ -774,6 +946,91 @@ Now the field is an `int[][]`, where each point is `{x, y}`, so a one-level `clo
 - 3 to 6 points, or `need 3 to 6 points, got n`.
 - Every point has exactly 2 numbers, or `point i must have 2 coordinates`.
 - Deep copy in first, then validate. `points()` returns a deep copy. `moved(dx, dy)` returns a new polygon with every point shifted.
+
+**Faded version.** It compiles, but five steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
+
+```java run
+import java.util.Arrays;
+
+public class PolygonDemo {
+    public static void main(String[] args) {
+        int[][] raw = {{0, 0}, {4, 0}, {4, 3}};
+        Polygon tri = new Polygon("tri", raw);
+
+        raw[0][0] = 99;                       // attack 1: change a row we passed in
+        int[][] got = tri.points();
+        got[1][1] = 99;                       // attack 2: change a row we got back
+        got[2] = new int[]{7, 7};             // attack 3: swap a row in what we got back
+        System.out.println(tri.describe());
+
+        Polygon moved = tri.moved(1, 1);
+        System.out.println(moved.describe());
+        System.out.println(tri.describe());
+
+        try {
+            new Polygon("line", new int[][]{{0, 0}, {1, 1}});
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+        try {
+            new Polygon("bad", new int[][]{{0, 0}, {1, 1}, {2}});
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+    }
+}
+
+final class Polygon {
+    static final int MIN_POINTS = 3;
+    static final int MAX_POINTS = 6;
+
+    private final String name;
+    private final int[][] points;
+
+    public Polygon(String name, int[][] points) {
+        if (points == null) {
+            throw new IllegalArgumentException("points cannot be null");
+        }
+        // TODO 1: copy first, through deepCopyPoints.
+        int[][] copy = points;   // replace this line
+        // TODO 2: validate the copy: the number of points, then the length of every point.
+        this.name = name;                        // each final field once, after every check
+        this.points = copy;
+    }
+
+    private static int[][] deepCopyPoints(int[][] src) {
+        // TODO 3: copy the rows too, each at its own length. clone() alone shares them.
+        return src.clone();   // replace this line
+    }
+
+    public int[][] points() {
+        // TODO 4: copy out.
+        return points;   // replace this line
+    }
+
+    public Polygon moved(int dx, int dy) {
+        // TODO 5: build fresh rows, shift every point, and return a new Polygon.
+        return this;   // replace this line
+    }
+
+    public String describe() {
+        return name + " " + Arrays.deepToString(points);   // deepToString prints nested arrays
+    }
+}
+```
+
+Expected output:
+
+```text
+tri [[0, 0], [4, 0], [4, 3]]
+tri [[1, 1], [5, 1], [5, 4]]
+tri [[0, 0], [4, 0], [4, 3]]
+rejected: need 3 to 6 points, got 2
+rejected: point 2 must have 2 coordinates
+```
+
+<details>
+<summary>Completed example: open it after your own attempt</summary>
 
 ```java run
 import java.util.Arrays;
@@ -872,6 +1129,8 @@ Two design points:
 
 - **At the boundary, assume no shape.** The copy helper uses `new int[n][]` and `row.clone()`, so a `{2}` row arrives at the check as `{2}`. A helper written as `new int[n][2]` with an inner loop to 2 would crash on `{2}` with `ArrayIndexOutOfBoundsException`, and would silently cut a 3-number row down to 2, hiding it from the check.
 - **Inside, rely on the invariant.** `moved` reads `this.points`, which the constructor already checked. Assuming 2 numbers per row is safe there.
+
+</details>
 
 ---
 
@@ -1244,6 +1503,117 @@ Attack 1 (`raw[0][0] = 99`) gets through, because `tri` shares its rows with `ra
 </details>
 
 **17. Exercise.** Write an immutable class `Polygon` to the spec in worked example 3, without looking, and check it against the five output lines. Then add a test of your own: a point with 3 numbers, such as `{2, 2, 2}`. It must be rejected with `point 2 must have 2 coordinates`, not silently shortened.
+
+<details><summary>Answer</summary>
+
+```java run
+import java.util.Arrays;
+
+public class PolygonDemo {
+    public static void main(String[] args) {
+        int[][] raw = {{0, 0}, {4, 0}, {4, 3}};
+        Polygon tri = new Polygon("tri", raw);
+
+        raw[0][0] = 99;                       // attack 1: change a row we passed in
+        int[][] got = tri.points();
+        got[1][1] = 99;                       // attack 2: change a row we got back
+        got[2] = new int[]{7, 7};             // attack 3: swap a row in what we got back
+        System.out.println(tri.describe());
+
+        Polygon moved = tri.moved(1, 1);
+        System.out.println(moved.describe());
+        System.out.println(tri.describe());
+
+        try {
+            new Polygon("line", new int[][]{{0, 0}, {1, 1}});
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+        try {
+            new Polygon("bad", new int[][]{{0, 0}, {1, 1}, {2}});
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+        try {                                 // your own test: 3 numbers in one point
+            new Polygon("long", new int[][]{{0, 0}, {1, 1}, {2, 2, 2}});
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+    }
+}
+
+final class Polygon {
+    static final int MIN_POINTS = 3;
+    static final int MAX_POINTS = 6;
+
+    private final String name;
+    private final int[][] points;
+
+    public Polygon(String name, int[][] points) {
+        if (points == null) {
+            throw new IllegalArgumentException("points cannot be null");
+        }
+        int[][] copy = deepCopyPoints(points);   // copy FIRST, at the real shape
+        int n = copy.length;
+        if (n < MIN_POINTS || n > MAX_POINTS) {  // then validate the copy
+            throw new IllegalArgumentException("need 3 to 6 points, got " + n);
+        }
+        for (int i = 0; i < n; i++) {
+            if (copy[i] == null || copy[i].length != 2) {
+                throw new IllegalArgumentException("point " + i + " must have 2 coordinates");
+            }
+        }
+        this.name = name;                        // each final field once, after every check
+        this.points = copy;
+    }
+
+    private static int[][] deepCopyPoints(int[][] src) {
+        int[][] copy = new int[src.length][];    // outer array only: its slots start as null
+        for (int i = 0; i < src.length; i++) {
+            copy[i] = (src[i] == null) ? null : src[i].clone();   // each row copied at its own length
+        }
+        return copy;
+    }
+
+    public int[][] points() {
+        return deepCopyPoints(this.points);      // copy out: deep, through the same helper
+    }
+
+    public Polygon moved(int dx, int dy) {
+        int[][] shifted = new int[points.length][2];   // safe to assume 2: the constructor checked it
+        for (int i = 0; i < points.length; i++) {
+            shifted[i][0] = points[i][0] + dx;   // fresh rows: this object is never touched
+            shifted[i][1] = points[i][1] + dy;
+        }
+        return new Polygon(name, shifted);       // through the checked constructor
+    }
+
+    public String describe() {
+        return name + " " + Arrays.deepToString(points);   // deepToString prints nested arrays
+    }
+}
+```
+
+Output:
+
+```text
+tri [[0, 0], [4, 0], [4, 3]]
+tri [[1, 1], [5, 1], [5, 4]]
+tri [[0, 0], [4, 0], [4, 3]]
+rejected: need 3 to 6 points, got 2
+rejected: point 2 must have 2 coordinates
+rejected: point 2 must have 2 coordinates
+```
+
+The sixth line is the new test. If yours is missing, look at your copy helper. A helper that builds `new int[n][2]` and copies two numbers per point turns `{2, 2, 2}` into `{2, 2}` before the check runs, so the bad point is accepted. `src[i].clone()` keeps the row's real length, so the check sees 3 numbers and rejects it.
+
+Three more things to compare with your version:
+
+- The class is `final`, and so are both fields.
+- The constructor copies first, then checks the copy.
+- `points()` returns a deep copy, and `moved` builds its result through the constructor.
+
+</details>
 
 ---
 

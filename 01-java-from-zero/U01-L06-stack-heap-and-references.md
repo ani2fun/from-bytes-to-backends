@@ -665,6 +665,65 @@ The fix: in `pop`, read the top element into a local variable, set the slot to `
 
 Each comment's number in brackets is the section it illustrates.
 
+**Faded version.** It compiles, but three steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
+
+```java run
+public class RequestLog {
+    static Request[] history = new Request[1_000];   // [2] the array lives on the heap; [5] a static field is a GC root for the whole run
+    static int stored = 0;                           // a primitive static field: just a number, it points to nothing
+    static Request slowest = null;                   // [4] null = no object yet (a static reference field would default to null anyway)
+
+    static void handle(String path, int millis) {    // [1] each call pushes a frame holding path, millis, r and label
+        Request r = new Request(path, millis);       // [2] new object on the heap; r holds only a reference to it
+        String label = path + " (" + millis + " ms)";  // [2] a new String object; only this frame refers to it
+        // TODO 1: also true when r took longer than the slowest so far.
+        if (slowest == null) {   // replace this line
+            slowest = r;                             // [2] aliasing: slowest and r now refer to the same Request
+        }
+        // TODO 2: store r in the next free slot of history, and count it.
+        System.out.println("handled " + label);
+    }                                                // [1] the frame is popped: r and label are gone; [5] nothing refers to that label String now, so it's garbage
+
+    public static void main(String[] args) {
+        System.out.println("slowest before: " + slowest);  // [4] printing null is fine: it prints "null"
+        handle("/home", 40);
+        handle("/search", 250);
+        handle("/cart", 90);
+        // TODO 3: make s an alias of slowest, not a second object.
+        Request s = new Request(slowest.path, slowest.millis);   // replace this line
+        s.millis = 251;                              // [2] changes the one /search object, seen through every alias
+        System.out.println("slowest: " + slowest.path + " " + slowest.millis);
+        System.out.println("same object as history[1]? " + (s == history[1]));  // [3] == on references: same object?
+        System.out.println("requests kept alive: " + stored);  // [6] history keeps every Request reachable forever
+    }
+}
+
+class Request {
+    String path;     // [2] fields live inside the object, on the heap
+    int millis;
+
+    Request(String path, int millis) {
+        this.path = path;
+        this.millis = millis;
+    }
+}
+```
+
+Expected output:
+
+```text
+slowest before: null
+handled /home (40 ms)
+handled /search (250 ms)
+handled /cart (90 ms)
+slowest: /search 251
+same object as history[1]? true
+requests kept alive: 3
+```
+
+<details>
+<summary>Completed example: open it after your own attempt</summary>
+
 ```java run
 public class RequestLog {
     static Request[] history = new Request[1_000];   // [2] the array lives on the heap; [5] a static field is a GC root for the whole run
@@ -729,7 +788,78 @@ What's alive at the end of `main`, and why:
 
 In a real server, `handle` would run millions of times, and `history` would keep every request reachable. Here the array would fill after 1,000 requests and throw `ArrayIndexOutOfBoundsException`; with a collection that grows without limit, the heap would follow the rising sawtooth until `OutOfMemoryError`.
 
+</details>
+
 ### Example 2: an undo stack that leaves nothing behind
+
+**Faded version.** It compiles, but three steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
+
+```java run
+public class Editor {
+    public static void main(String[] args) {
+        UndoStack undo = new UndoStack(4);
+        undo.push("typed A");
+        undo.push("typed B");
+        undo.push(null);                                            // ignored: nothing to undo
+        System.out.println(undo.pop() + " | refs=" + undo.countReferences());   // left to right: pop runs first, then the count
+        System.out.println(undo.peek() + " | refs=" + undo.countReferences());
+        System.out.println(undo.pop() + " | refs=" + undo.countReferences());
+        System.out.println(undo.pop() + " | refs=" + undo.countReferences());   // empty: pop returns null
+        System.out.println(undo.peek());
+    }
+}
+
+class UndoStack {
+    String[] actions;      // the actions, oldest first; every slot from index size onward must hold null
+    int size = 0;          // how many actions are stored
+
+    UndoStack(int capacity) {
+        actions = new String[capacity];   // every slot starts as null
+    }
+
+    void push(String action) {
+        // TODO 1: ignore a null action.
+        actions[size] = action;
+        size = size + 1;
+    }
+
+    String pop() {
+        if (size <= 0) {                  // empty: nothing to remove
+            return null;
+        }
+        // TODO 2: also clear the slot and shrink, so that no reference stays behind.
+        return actions[size - 1];   // replace this line
+    }
+
+    String peek() {
+        // TODO 3: return the newest action, or null when the stack is empty.
+        return null;   // replace this line
+    }
+
+    int countReferences() {               // counts the slots that still hold a reference
+        int count = 0;
+        for (String a : actions) {
+            if (a != null) {
+                count = count + 1;
+            }
+        }
+        return count;
+    }
+}
+```
+
+Expected output:
+
+```text
+typed B | refs=1
+typed A | refs=1
+typed A | refs=0
+null | refs=0
+null
+```
+
+<details>
+<summary>Completed example: open it after your own attempt</summary>
 
 ```java run
 public class Editor {
@@ -802,6 +932,8 @@ null
 ```
 
 If `pop` skipped step 2, `refs` would stay at 2: the leak made visible as a number.
+
+</details>
 
 ---
 
@@ -1129,7 +1261,36 @@ Rule: every slot from index `count()` onward holds `null`, so `refs=` must alway
 
 <details><summary>Answer</summary>
 
-```java
+```java run
+public class Searches {
+    static void show(RecentSearches r) {
+        System.out.println(r.count() + " " + r.latest() + " " + r.oldest() + " refs=" + r.countReferences());
+    }
+
+    public static void main(String[] args) {
+        RecentSearches recent = new RecentSearches(3);
+        show(recent);
+
+        recent.add("java");
+        show(recent);
+
+        recent.add("heap");
+        recent.add(null);
+        recent.add("stack");
+        recent.add("gc");
+        show(recent);
+
+        System.out.println(recent.removeLatest() + " refs=" + recent.countReferences());
+        show(recent);
+
+        RecentSearches one = new RecentSearches(1);
+        one.add("a");
+        one.add("b");
+        show(one);
+        System.out.println(one.removeLatest() + " " + one.removeLatest() + " refs=" + one.countReferences());
+    }
+}
+
 class RecentSearches {
     String[] queries;      // oldest first
     int size = 0;

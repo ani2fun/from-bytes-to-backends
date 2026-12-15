@@ -578,6 +578,146 @@ The same code as a `while` loop fails with `variable paid might not have been in
 
 One hour of an imaginary web server's HTTP status codes. Each numbered section uses one construct.
 
+**Faded version.** It compiles, but six steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
+
+```java run
+// File: ServerReport.java
+public class ServerReport {
+    public static void main(String[] args) {
+        int[] codes = {200, 404, 0, 201, 503, 302, 200, 500};   // one hour of HTTP status codes; 0 is a corrupt log line
+
+        // 1) Enhanced for + continue + a switch EXPRESSION
+        int counted = 0;
+        int errors = 0;
+        for (int code : codes) {                                 // "for each code in codes": a copy of each element, no index
+            if (code < 100 || code > 599) {                      // guard clause: reject bad input first...
+                System.out.println(code + " -> skipped");
+                continue;                                        // ...and jump straight to the next element
+            }
+            String kind = switch (code / 100) {                  // integer division: 404 / 100 is 4
+                case 2 -> "success";
+                case 1, 3 -> "info or redirect";                 // two labels share one arm
+                // TODO 1: use a block arm: 500 and above must yield "server error".
+                case 4, 5 -> "client error";   // replace this line
+                default -> throw new IllegalStateException("impossible class: " + code);  // required: must cover every int
+            };                                                   // the semicolon ends the assignment statement
+            counted++;
+            if (code >= 400) {
+                errors++;
+            }
+            System.out.println(code + " -> " + kind);
+        }
+
+        // 2) if / else if / else: ranges and conditions, checked top to bottom, first true wins
+        String health;                                           // no value yet: javac checks every path assigns one
+        if (errors == 0) {
+            health = "healthy";
+        // TODO 2: degraded means at most a QUARTER failed. Test it without dividing.
+        } else if (errors <= counted) {   // replace this line
+            health = "degraded";
+        } else {
+            health = "failing";
+        }
+        System.out.println("counted " + counted + ", errors " + errors + ", " + health);
+
+        // 3) Index for + break: where is the FIRST server error?
+        int firstServerError = -1;                               // -1 means "not found", the same habit as in C
+        for (int i = 0; i < codes.length; i++) {                 // i = 0 .. length - 1: runs codes.length times
+            if (codes[i] >= 500) {
+                firstServerError = i;
+                // TODO 3: stop at the first match.
+            }
+        }
+        System.out.println("first server error at index " + firstServerError);
+
+        // 4) Old-style switch STATEMENT: colon labels fall through, exactly as in C
+        int severity = 2;                                        // 3 = page someone, 2 = ticket, 1 = log only
+        switch (severity) {
+            case 3:
+                System.out.println("page the on-call engineer");
+                // no break: falls into case 2 on purpose
+            case 2:
+                System.out.println("open a ticket");
+                // no break: falls into case 1 on purpose
+            case 1:
+                System.out.println("write a log line");
+                break;                                           // the only exit; without it control runs into default
+            default:
+                System.out.println("ignore");
+        }
+
+        // 5) do-while: the body runs at least once. A bounded retry.
+        boolean[] paymentReplies = {false, false, true};         // fails twice, then succeeds: fixed, so every run is the same
+        int maxAttempts = 3;
+        int attempt = 0;
+        boolean paid;                                            // unassigned is fine: the body always runs before the test
+        do {
+            paid = paymentReplies[attempt];                      // "call" the payment service
+            attempt++;
+            System.out.println("attempt " + attempt + ": " + (paid ? "paid" : "failed"));
+        // TODO 4: go on while it is not paid AND there are attempts left.
+        } while (false);   // replace this line
+        System.out.println(paid ? "order confirmed" : "gave up after " + attempt + " attempts");
+
+        // 6) while: repeat while a condition holds. Here, an exponential backoff schedule.
+        int delayMs = 100;
+        int totalWaitMs = 0;
+        // TODO 5: repeat while the delay is at most 2,000 ms.
+        while (delayMs < 100) {   // replace this line
+            totalWaitMs += delayMs;
+            delayMs *= 2;                                        // 100, 200, 400, ... doubles every pass
+        }
+        System.out.println("total wait " + totalWaitMs + " ms, next delay would be " + delayMs + " ms");
+
+        // 7) Nested loops + a labeled break: two items that use up a gift card exactly
+        int[] pricesCents = {700, 1_200, 450, 300, 950};
+        int cardCents = 1_500;
+        int first = -1;
+        int second = -1;
+        int comparisons = 0;
+        search:                                                  // a label names the loop on the next line
+        for (int i = 0; i < pricesCents.length; i++) {
+            for (int j = i + 1; j < pricesCents.length; j++) {   // j starts after i: each pair once, never an item with itself
+                comparisons++;
+                if (pricesCents[i] + pricesCents[j] == cardCents) {
+                    first = i;
+                    second = j;
+                    // TODO 6: this leaves only the inner loop. Leave both.
+                    break;   // replace this line
+                }
+            }
+        }
+        System.out.println("items " + first + " and " + second + " after " + comparisons + " comparisons");
+    }
+}
+```
+
+Expected output:
+
+```text
+200 -> success
+404 -> client error
+0 -> skipped
+201 -> success
+503 -> server error
+302 -> info or redirect
+200 -> success
+500 -> server error
+counted 7, errors 3, failing
+first server error at index 4
+open a ticket
+write a log line
+attempt 1: failed
+attempt 2: failed
+attempt 3: paid
+order confirmed
+total wait 3100 ms, next delay would be 3200 ms
+items 1 and 3 after 6 comparisons
+```
+
+<details>
+<summary>Completed example: open it after your own attempt</summary>
+
 ```java run
 // File: ServerReport.java
 public class ServerReport {
@@ -765,6 +905,8 @@ items 1 and 3 after 6 comparisons
 </svg>
 
 **What to notice:** starting `j` at `i + 1` visits each pair once and never pairs an item with itself. A plain `break` would only end row `i = 1`, and the loops would go on to check the four dashed pairs. If one of them had also matched, it would have overwritten `first` and `second` with the *last* match instead of the first.
+
+</details>
 
 ---
 
