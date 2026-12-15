@@ -11,10 +11,11 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # This repo uses Git's SHA-256 object format, which checkout only supports from v6.0.3 on.
+      - uses: actions/checkout@v7
         with:
           path: book
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ani2fun/synapse
           path: synapse
