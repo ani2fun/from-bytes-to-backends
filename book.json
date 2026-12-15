@@ -1,0 +1,13 @@
+{
+    "title": "From Bytes to Backends",
+    "description": "From your first Java program to Staff-level backend engineering. Reference notes from a 47-unit learning path: how Java runs, memory and the language itself, then data structures, the JVM in depth, Spring and databases, distributed systems and technical leadership. Every chapter pairs a mental model with runnable Java 25 code, common pitfalls and questions to test yourself.",
+    "tags": [
+        "java",
+        "jvm",
+        "backend",
+        "computer-science",
+        "interview-prep"
+    ],
+    "estimatedReadingMinutes": 360,
+    "slug": "from-bytes-to-backends"
+}
