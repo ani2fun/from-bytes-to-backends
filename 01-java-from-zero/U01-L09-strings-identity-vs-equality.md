@@ -307,12 +307,17 @@ That's about 20 bytes per cached number: a 16-byte `Integer` object plus a 4-byt
 
 `new Integer(5)` always creates a new object, which defeats the cache. Since Java 16 it's deprecated *for removal*, and `javac` warns: `Integer(int) in Integer has been deprecated and marked for removal`. The deeper reason is a long-running plan (Project Valhalla) to turn the wrappers into **value classes**: objects that are just their value, with no separate identity. A constructor that promises "a brand-new, distinct object" can't survive that. The wrappers are already documented as **value-based classes**, meaning code must not rely on their identity. `String` is *not* value-based: its objects have identity, and the pool depends on it.
 
+> **On Java 25.** The removal mark is gone: `Integer(int)` is still deprecated, but no longer *for removal*. By default, `javac` prints only the general note `uses or overrides a deprecated API`. With `-Xlint:deprecation`, it warns `[deprecation] Integer(int) in Integer has been deprecated`. The advice is the same: use `Integer.valueOf(5)`, or let autoboxing call it.
+
 ### Synchronizing on a boxed value
 
 `synchronized (lock)` where `lock` is an `Integer` compiles with a warning:
 ```
 warning: [synchronization] attempt to synchronize on an instance of a value-based class
 ```
+
+> **On Java 25.** The same warning is tagged `[identity]` instead of `[synchronization]`. `-Xlint:synchronization` still works, as a deprecated alias for `-Xlint:identity`.
+
 At run time nothing happens by default. The diagnostic option `-XX:+UnlockDiagnosticVMOptions -XX:DiagnoseSyncOnValueBasedClasses=2` logs each such lock, and `=1` stops the JVM with a fatal error. The practical danger exists today: a cached `Integer` is shared by the whole JVM, so unrelated code locking on `Integer` 1 secretly shares one lock. And `synchronized (count)` followed by `count++` locks a different object on every pass.
 
 ---
