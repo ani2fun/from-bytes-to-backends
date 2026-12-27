@@ -7,29 +7,35 @@ summary: "Why == on strings passes every test and then fails in production: iden
 
 *Java from Zero · Unit 1 · Lesson 9*
 
-> Every program in this chapter was compiled and run on **OpenJDK 21.0.13**. The rules shown here are the same in Java 25.
+> I compiled and ran every program in this chapter on **OpenJDK 21.0.13**. The rules shown here are the same in Java 25.
 
 ---
 
 ## The short version
 
-- **A `String` is an immutable object.** No method changes it. `toUpperCase()`, `trim()` and the rest return a **new** `String`, so a result you don't store is lost.
-- **`==` on references asks "same object?"; `.equals()` asks "same content?"** For strings and wrappers, compare with `equals`, or with `Objects.equals(a, b)` when either side may be `null`.
-- **The string pool holds one shared object per constant text.** Literals and text that `javac` can compute (literals, and **`final` variables set to a constant expression**) share it. Text built during the run is a new object. **The pool fills at run time:** literals on first use, plus anything passed to `intern()`.
-- **Wrappers (`Integer`, `Long`, …) are objects too.** `javac` inserts `Integer.valueOf(n)` to box and `x.intValue()` to unbox, and unboxing `null` throws a `NullPointerException`.
-- **`valueOf` caches -128..127.** Two boxed values compared with `==` are equal inside that range and usually not outside it. Never use `==` on boxed values.
+- **A `String` is an immutable object:** nothing can change it. `toUpperCase()`, `trim()` and the rest return a **new** `String`, so a result you don't store is lost.
+- **`==` on references asks "same object?"; `.equals()` asks "same content?"** To compare strings and wrappers, use `equals`, or `Objects.equals(a, b)` when either side may be `null`. (A **wrapper** is an object that holds a primitive value, such as an `Integer` around an `int`.)
+- **The string pool holds one shared object per constant text.** Literals share it, and so does any text that `javac` can work out in advance from literals and constants. (A constant is a **`final` variable set to a constant expression**.) Text built during the run is a new object.
+- **The pool fills at run time:** literals go in on first use, plus anything you pass to `intern()`.
+- **Wrappers (`Integer`, `Long`, …) are objects too.** `javac` inserts `Integer.valueOf(n)` to wrap a number ("box" it) and `x.intValue()` to take it out ("unbox" it). Unboxing `null` throws a `NullPointerException`.
+- **`valueOf` caches -128..127.** Inside that range, `==` on two boxed copies of the same number is true. Outside it, it's usually false. Never use `==` on boxed values.
 
 ## Why it matters
 
-Two production bugs come from this lesson again and again. The first is `if (role == "ADMIN")`: it passes every unit test, because test data uses literals, and then fails in production, where the value comes from a request or a database row. The second is ids stored as `Long` and compared with `==`: they match for every id below 128, because test ids are small, and then stop matching at 128.
+The ideas in this lesson are behind two production bugs that appear again and again:
 
-Both bugs come from the same confusion between **"is this the same object?"** and **"does this hold the same value?"**. Once you see which question each operator asks, both bugs become easy to spot in a code review.
+- **`if (role == "ADMIN")`.** It passes every unit test, because the test data uses literals. Then it fails in production, where the value comes from a request or a database row.
+- **Ids stored as `Long` and compared with `==`.** They match for every small id, up to 127, and test ids are small. At 128, they stop matching.
+
+Both bugs come from mixing up two questions: **"is this the same object?"** and **"does this hold the same value?"** Think of two copies of the same book. They have the same words, but they're two books. Once you know which question each operator asks, you can spot both bugs easily in a code review.
 
 ---
 
 ## 1. A `String` is an immutable object
 
-`String s = "hello";` works like any other reference. The variable `s` holds a reference (an arrow), and the characters live in a `String` object on the heap. What sets `String` apart is that **no method ever changes that object**. `toUpperCase()`, `replace()`, `trim()` and `concat()` each build a **new** `String` and return it. "Changing" a string really means pointing the variable at a different object.
+`String s = "hello";` works like any other reference. The variable `s` holds a reference (an arrow), and the characters live in a `String` object on the heap.
+
+What sets `String` apart is that **no method ever changes that object**. `toUpperCase()`, `replace()`, `trim()` and `concat()` never edit the text in place. When the result differs, they build a **new** `String` and return it. So "changing" a string really means pointing the variable at a different object.
 
 ```java
 String t = "hello";
@@ -43,7 +49,9 @@ System.out.println(t);    // HELLO
 
 *What to notice:* object #1 still says `"hello"`. Only the arrow in `s` moved.
 
-**Copying a reference copies the arrow, not the object.** After `String b = a;`, both variables point at one object. Reassigning `a` later (`a = a + "y"`) moves only `a`'s arrow, so `b` still shows the old text. Whether the old object stays alive is a separate question (Lesson 6: it survives while something reaches it). What a variable prints depends only on where its own arrow points.
+**Copying a reference copies the arrow, not the object.** After `String b = a;`, both variables point at one object. If you reassign `a` later (`a = a + "y"`), only `a`'s arrow moves, so `b` still shows the old text.
+
+What a variable prints depends only on where its own arrow points. Whether the old object stays alive is a separate question. (Lesson 6: it survives while something reaches it.)
 
 ```java
 String a = "x";
@@ -52,25 +60,31 @@ a = a + "y";              // a new "xy" object; only a moves
 System.out.println(a + " " + b);   // xy x
 ```
 
-**Under the hood.** A `String` keeps its characters in a `private final byte[] value`. The class is `final`, so no subclass can add a mutating method, and the array is never handed out, so nothing outside can write into it. That's the Lesson 8 immutable recipe, applied by the JDK itself.
+**Under the hood.** A `String` keeps its characters in a `private final byte[] value`. Two things protect that array:
+
+- The class is `final`, so no subclass can add a method that changes it.
+- `String` never hands the array out, so nothing outside can write into it.
+
+That's the immutable recipe from Lesson 8, applied by the JDK itself.
 
 **Why Java made `String` immutable**
-- **Safe sharing:** many variables, and many threads, can point at one object, because nobody can change it. This is what makes the string pool (section 3) possible.
-- **A cached hash:** the hash code is computed once and remembered, which makes `String` a fast `HashMap` key.
-- **Security:** a file path or URL that passed a permission check can't be changed after the check.
 
-> **C bridge.** In C, `char buf[] = "hello"; buf[0] = 'H';` edits the bytes in place, and anyone holding a pointer to `buf` sees the change. A Java `String` can never be edited like that. The C habit of "modify the buffer and the caller sees it" is the one that misleads here. Writing to a C string *literal* (`char *p = "hi"; p[0] = 'H';`) is undefined behavior. In Java, the same idea is enforced for every string.
+- **Safe sharing:** many variables, and many threads, can point at one object, because nobody can change it. This is what makes the string pool (section 3) possible.
+- **A cached hash:** a `String` computes its hash code once and remembers it. That makes `String` a fast `HashMap` key.
+- **Security:** once a file path or URL has passed a permission check, nobody can change it afterwards.
+
+> **C bridge.** In C, `char buf[] = "hello"; buf[0] = 'H';` edits the bytes in place, and anyone holding a pointer to `buf` sees the change. You can never edit a Java `String` like that. So the C habit of "modify the buffer and the caller sees it" will mislead you here. In C, writing to a string *literal* (`char *p = "hi"; p[0] = 'H';`) is undefined behavior. Java goes further, and makes every string read-only.
 
 ## 2. `==` vs `.equals()`
 
-Picture every `String` variable as a small box holding an arrow, and every `String` object as a bigger box holding the characters. Two different questions can be asked:
+Picture every `String` variable as a small box holding an arrow, and every `String` object as a bigger box holding the characters. You can ask two different questions:
 
 - **`a == b`** looks only at the arrows: "do they land on the **same object**?" (identity). It never reads the characters.
 - **`a.equals(b)`** looks inside: "do the objects hold the **same value**?" (equality).
 
 ![Three cases. Case A: a and b point to one "hi" object, so == and equals are both true. Case B: two separate "hi" objects, so == is false and equals is true. Case C: "hi" and "ho", both false.](_assets/U01-L09/sc2a-three-cases.png)
 
-*What to notice:* Case B is the dangerous one. Any string that comes from outside your code (a request, a file, a database, `new String(...)`) is a new object, so comparing it with `==` lands in Case B.
+*What to notice:* Case B is the dangerous one. A string that your code reads from outside (a request, a file, a database) or makes with `new String(...)` is a new object. If you compare it with `==`, you land in Case B.
 
 **How `String.equals` decides.** Every class inherits `equals` from `Object`, where it's just `return this == obj;`. `String` overrides it to compare content:
 
@@ -81,7 +95,7 @@ Picture every `String` variable as a small box holding an arrow, and every `Stri
 **Null safety.** `s.equals("hi")` calls a method *on* `s`. If `s` is `null`, there's no object to run it on, so it throws a `NullPointerException`. There are two safe forms:
 
 - `"hi".equals(s)`: the literal is never `null`, so this returns `false` when `s` is `null`.
-- `Objects.equals(a, b)` (from `java.util.Objects`): true if both are `null`, false if only one is, otherwise `a.equals(b)`.
+- `Objects.equals(a, b)` (from `java.util.Objects`): it's true if both are `null`, and false if only one is. Otherwise, it's `a.equals(b)`.
 
 ![Two panels. Left: s.equals("hi") with s null: the arrow leads nowhere, NullPointerException. Right: "hi".equals(s): the literal runs equals, null arrives as the argument, the result is false.](_assets/U01-L09/sc2c-null-case.png)
 
@@ -101,11 +115,13 @@ The last line fails with:
 Exception in thread "main" java.lang.NullPointerException: Cannot invoke "String.equals(Object)" because "s" is null
 ```
 
-> **C bridge.** `==` on two references is like comparing two `char *` pointers in C, and `.equals()` is like `strcmp(a, b) == 0`. Writing `p == q` when `strcmp` was meant is a bug in C too. Java just makes it easier to miss, because `a == b` looks so natural.
+> **C bridge.** `==` on two references is like comparing two `char *` pointers in C, and `.equals()` is like `strcmp(a, b) == 0`. Writing `p == q` when you meant `strcmp` is a bug in C too. Java just makes it easier to miss, because `a == b` looks so natural.
 
 ### `hashCode()` comes from the characters too
 
-Two different `String` objects with the same text also return the same `hashCode()`. **`String` overrides `hashCode()` to compute it from the characters, not from the object's identity.** It starts at 0, and for each character it multiplies by 31 and adds the character's code:
+A **hash code** is a number computed from an object, like a short summary of it. Collections such as `HashMap` use it to find things quickly.
+
+Two different `String` objects with the same text return the same `hashCode()`. **`String` overrides `hashCode()` to compute it from the characters, not from the object's identity.** It starts at 0. For each character, it multiplies by 31 and adds the character's code:
 
 | step | char | code | hash so far |
 | --- | --- | --- | --- |
@@ -114,17 +130,23 @@ Two different `String` objects with the same text also return the same `hashCode
 | 3 | `r` | 114 | 2,701 × 31 + 114 = 83,845 |
 | 4 | `a` | 97 | 83,845 × 31 + 97 = **2,599,292** |
 
-So `"Tara"` and `new String("Tara")` both hash to 2,599,292. This follows a rule every class must keep: **if `a.equals(b)`, then `a.hashCode() == b.hashCode()`**. A `HashMap` picks a bucket by hash and then confirms with `equals`, so a key typed by a user must land in the same bucket as the stored key.
+So `"Tara"` and `new String("Tara")` both hash to 2,599,292. This follows a rule that every class must keep: **if `a.equals(b)`, then `a.hashCode() == b.hashCode()`**.
+
+A `HashMap` shows why. It picks a bucket by hash, and then confirms with `equals`. So a key typed by a user must land in the same bucket as the stored key.
 
 Two cautions:
-- **A hash code is not an address or an identity.** The per-object number is `System.identityHashCode(obj)`, which is what `Object`'s default `hashCode()` returns. For two `"Tara"` objects, the identity hashes differ.
-- **The same hash doesn't mean equal.** `"Aa".hashCode()` and `"BB".hashCode()` are both 2112, yet `"Aa".equals("BB")` is false. Equal objects must share a hash, but objects sharing a hash need not be equal.
+
+- **A hash code is not an address or an identity.** The per-object number is `System.identityHashCode(obj)`, which is what `Object`'s default `hashCode()` returns. Two separate `"Tara"` objects normally have different identity hashes.
+- **The same hash doesn't mean equal.** `"Aa".hashCode()` and `"BB".hashCode()` are both 2112, yet `"Aa".equals("BB")` is false. Equal objects must share a hash, but objects that share a hash need not be equal. It's like birthdays: one person always has the same birthday, but two people with the same birthday aren't one person.
 
 > **C bridge.** In C you write string hash functions yourself. The well-known djb2 function does `hash = hash * 33 + c` for each character. Java's `String.hashCode` is the same idea with 31.
 
 ## 3. The string pool
 
-Because strings are immutable, the JVM can safely let everyone share **one object per constant text**. It keeps a table, the **string pool**, with one object for `"java"`, one for `"hi"`, and so on. Text that's a constant by the time `javac` finishes uses that shared object. Text built **during the run** is a brand-new object.
+Because strings are immutable, the JVM can safely let everyone share **one object per constant text**. It keeps a table, the **string pool**, with one object for `"java"`, one for `"hi"`, and so on. Think of a library that keeps one copy of each book for everyone to read. That works only because nobody may write in the books.
+
+- If `javac` already knows the finished text, your code uses that shared object.
+- If the text is built **during the run**, you get a brand-new object.
 
 ![Stack and heap. s1 = "java", s2 = "ja" + "va" and s4 = fh + "va" (fh final) all point to one "java" object in the string pool. s3 = half + "va" (not final) and s5 = new String("java") each point to their own "java" object outside the pool.](_assets/U01-L09/sc3-string-pool.png)
 
@@ -132,20 +154,20 @@ Because strings are immutable, the JVM can safely let everyone share **one objec
 
 ### Who glues the text together, and when?
 
-Every `+` between strings gets done by someone, at one of two moments:
+Something has to do the work for every `+` between strings, and it happens at one of two moments:
 
-1. **Before the run, by `javac`.** If `javac` can be *certain* of the final text, it glues the pieces itself and writes the finished text into the class file, exactly as if a literal had been typed. That's called **constant folding**. The result is a literal, so it's pooled.
-2. **During the run, by the JVM.** If `javac` can't be certain, it writes an instruction meaning "glue these when this line runs". Each run of that line makes a **new** `String` object.
+1. **Before the run, by `javac`.** If `javac` can be *certain* of the final text, it glues the pieces itself. It writes the finished text into the class file, exactly as if you'd typed a literal. That's called **constant folding**. The result is a literal, so it's pooled.
+2. **During the run, by the JVM.** If `javac` can't be certain, it writes an instruction that means "glue these when this line runs". Each run of that line makes a **new** `String` object.
 
-**The rule: a variable is a constant only if it is `final` *and* the value after its `=` is a constant expression** (literals, or other constants joined with `+`). Both conditions are needed:
+**The rule: a variable is a constant only if it is `final` *and* the value after its `=` is a constant expression** (literals, or other constants joined with `+`). You need both:
 
-- `String part = "c";` is an ordinary variable, so it's **never** a constant, even if it's never reassigned. `javac` doesn't follow an ordinary variable's value through the code.
+- `String part = "c";` is an ordinary variable, so it's **never** a constant, even if you never reassign it. `javac` doesn't follow an ordinary variable's value through the code.
 - `final String fpart = "c";` is final and set to a literal, so it's a constant. `fpart + "at"` folds to `"cat"`.
-- `final String g = b;` (where `b` is ordinary) is locked, but locked to *whatever `b` holds*. `javac` has no fixed text to use, so `g` is **not** a constant, and `g + "g"` is glued at run time.
+- `final String g = b;` (where `b` is ordinary) is locked, but locked to *whatever `b` holds*. `javac` has no fixed text to use, so `g` is **not** a constant. The JVM glues `g + "g"` at run time.
 
 ![Two columns. Left: String part = "c"; z = part + "at": javac writes an instruction (invokedynamic) to glue at run time, producing a brand-new "cat" object, so x == z is false. Right: final String fpart = "c"; w = fpart + "at": javac writes the finished text "cat" (ldc), so w is the pooled object and x == w is true.](_assets/U01-L09/sc3b-who-glues-the-text.png)
 
-The class file shows it. Compiling those four lines and running `javap -c`, which prints the bytecode, gives:
+The class file shows it. `javap -c` prints the bytecode. Run it on those four lines, and you get:
 
 ```
  4: invokedynamic ... makeConcatWithConstants   // z = part + "at": glued at run time
@@ -153,6 +175,8 @@ The class file shows it. Compiling those four lines and running `javap -c`, whic
 ```
 
 `fpart` has vanished completely, because `javac` pasted in its value.
+
+Here are all the cases together:
 
 ```java
 String x = "cat";
@@ -169,15 +193,17 @@ System.out.println(x == z.intern()); // true
 
 ### `new String("...")`
 
-`new` always creates a fresh object, never the pooled one. So `new String("abc") == "abc"` is false. The first time such a line runs, **two** objects are involved: the pooled literal `"abc"` (created on first use) and the new object. Every later run creates one. The new object shares the literal's character array, so the text itself isn't copied.
+`new` always creates a fresh object, never the pooled one. So `new String("abc") == "abc"` is false.
+
+The first time such a line runs, it involves **two** objects: the pooled literal `"abc"` (created on first use) and the new object. Every later run creates only one, the new object. The new object shares the literal's character array, so the text itself isn't copied.
 
 ### `intern()` and when the pool fills
 
-**The pool is filled while the program runs, not at compile time.**
+**The pool fills while the program runs, not at compile time.**
 
-- `javac` writes each class's literal texts into a list inside *that class's own* `.class` file (its constant pool). That's one file per class, not one per string, and it's only text: no `String` objects exist yet.
-- The first time a line that uses a literal runs, the JVM looks the text up in the pool, creating and adding the object if it's missing, or reusing it if it's found.
-- **`s.intern()` returns the pool's object for the same text, adding the text first only if it's missing.** Strings glued at run time are **not** added to the pool unless `intern()` is called.
+- **At compile time,** `javac` writes each class's literal texts into a list inside *that class's own* `.class` file (its constant pool). That's one list per class file, not one file per string. It's only text: no `String` objects exist yet.
+- **At run time,** the first time a line that uses a literal runs, the JVM looks the text up in the string pool. If the object is there, the JVM reuses it. If it's missing, the JVM creates it and adds it.
+- **`s.intern()` returns the pool's object for the same text,** and adds the text first only if it's missing. Strings glued at run time do **not** go into the pool unless you call `intern()`.
 
 ![Left: Main.class holds a constant pool list of texts "dog" and "do": no objects yet. Right, at run time: the first use of "dog" creates and adds it; a later use reuses it; z.intern() on a new "cat" adds it and returns it; b + "g" creates a new object and leaves the pool untouched.](_assets/U01-L09/sc3c-pool-fills-at-run-time.png)
 
@@ -195,9 +221,11 @@ String again = new StringBuilder("zyx").append("w").toString().intern(); // foun
 System.out.println(first == again);  // true
 ```
 
-`intern()` never changes the string it's called on. It **returns** a reference, so the result must be stored, the same rule as `toUpperCase()`. Application code rarely calls `intern()`. It's a memory trick for programs that hold millions of repeated texts. For comparing strings, `equals` is always the answer.
+`intern()` never changes the string you call it on. It **returns** a reference, so you must store the result, just as with `toUpperCase()`.
 
-> **C bridge.** C compilers do something similar at compile time: adjacent literals (`"ab" "c"`) are joined into one, and identical literals may be merged into one copy in read-only memory (this is up to the compiler). C has no run-time pool and nothing like `intern()`.
+Application code rarely calls `intern()`. It's a memory trick for programs that hold millions of repeated texts. To compare strings, always use `equals`.
+
+> **C bridge.** C compilers do something similar at compile time. They join adjacent literals (`"ab" "c"`) into one, and they may merge identical literals into one copy, often in read-only memory (this is up to the compiler). C has no run-time pool and nothing like `intern()`.
 
 ## 4. Wrappers and autoboxing
 
@@ -212,22 +240,24 @@ Each of the eight primitive types has a matching class, its **wrapper**:
 | `char` | `Character` |
 | `byte`, `short`, `float` | `Byte`, `Short`, `Float` |
 
-An `int` variable holds **the number itself**. An `Integer` variable holds an **arrow to an object** holding the number. Wrapper objects are immutable, like `String`.
+An `int` variable holds **the number itself**. An `Integer` variable holds an **arrow to an object** that holds the number. It's the difference between cash in your hand and cash in a labelled envelope: the envelope can be stored, passed around, or be missing altogether. Wrapper objects are immutable, like `String`.
 
 **Why wrappers exist**
-- **Collections hold only references:** `List<Integer>`, never `List<int>`.
-- **`null` can mean "no value":** a missing age in a database row can be `null` as an `Integer`, which an `int` can't express.
+
+- **Collections hold only references:** you can write `List<Integer>`, never `List<int>`.
+- **`null` can mean "no value":** a missing age in a database row can be `null` as an `Integer`. An `int` can't express that.
 - **Helper methods live there:** `Integer.parseInt("42")`, `Integer.MAX_VALUE`.
 
-**Autoboxing.** The two can be mixed freely because `javac` inserts the conversions:
+**Autoboxing.** You can mix the two freely, because `javac` inserts the conversions:
+
 - **Boxing** (`int` → `Integer`): `Integer x = 5;` becomes `Integer x = Integer.valueOf(5);`
-- **Unboxing** (`Integer` → `int`): `int y = x;` becomes `int y = x.intValue();`. This also happens in arithmetic (`x + 1`), and in `==` when the other side is a primitive, which then compares **numbers**.
+- **Unboxing** (`Integer` → `int`): `int y = x;` becomes `int y = x.intValue();`. This also happens in arithmetic (`x + 1`). It happens in `==` too, when the other side is a primitive, and then `==` compares **numbers**.
 
 ![Stack and heap: int n holds 5 directly; Integer x points to an Integer object holding final int value = 5; Integer z holds null. Below: Integer x = 5 becomes Integer.valueOf(5); int y = x becomes x.intValue().](_assets/U01-L09/sc4-boxing.png)
 
 *What to notice:* `n` holds the value, `x` holds an arrow, and `z` has no object at all.
 
-**The unboxing trap.** Unboxing is a method call on the object, so unboxing `null` throws, and the message names a call that never appears in the source:
+**The unboxing trap.** Unboxing is a method call on the object, so unboxing `null` throws. The message names a call that you never wrote:
 
 ```java
 Integer a = null;
@@ -237,7 +267,9 @@ int c = a;     // NullPointerException
 java.lang.NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because "a" is null
 ```
 
-**An `intValue()` in a stack trace the code never wrote means an unboxing hit `null`.**
+**If a stack trace mentions an `intValue()` that isn't in your code, an unboxing hit `null`.**
+
+When only one side of `==` is boxed, Java unboxes it and compares the numbers:
 
 ```java
 Integer big = 1000;
@@ -245,14 +277,14 @@ int same = 1000;
 System.out.println(big == same);   // true: the int side forces unboxing, numbers compared
 ```
 
-> **C bridge.** C has no boxing. The closest picture is an `int` allocated with `malloc` and passed around by pointer: there's one more indirection, it can be `NULL`, and dereferencing `NULL` crashes. A Java wrapper is that, plus an object header, and the compiler writes the dereference for you.
+> **C bridge.** C has no boxing. The closest picture is an `int` that you allocate with `malloc` and pass around by pointer. There's one more step to reach the number, the pointer can be `NULL`, and dereferencing `NULL` typically crashes. A Java wrapper is like that, plus an object header, and the compiler writes the dereference for you.
 
 ## 5. The `Integer` cache
 
-Boxing calls `Integer.valueOf(n)`. Because `Integer` objects are immutable, they're safe to share. So `valueOf` keeps **256 prebuilt objects, one for each number from -128 to 127**, created once.
+Boxing calls `Integer.valueOf(n)`. `Integer` objects are immutable, so they're safe to share. That's why `valueOf` keeps **256 prebuilt objects, one for each number from -128 to 127**, created once. It works like a shop that keeps its most popular sizes ready on the shelf and makes everything else to order.
 
 - **Inside -128..127,** `valueOf` returns the *same* object every time.
-- **Outside it,** `valueOf` creates a *new* object every time.
+- **Outside it,** `valueOf` normally creates a *new* object every time.
 
 ![Stack and heap: a and b (127) both point to the same slot in a green Integer cache holding -128..127; c and d (128) point to two separate 128 objects. a == b is true, c == d is false, c.equals(d) is true.](_assets/U01-L09/sc5-integer-cache.png)
 
@@ -276,9 +308,9 @@ System.out.println(e.equals(127L)); // true
 | `Boolean` | `TRUE` and `FALSE` |
 | `Float`, `Double` | none |
 
-**The `Long.equals(127)` trap.** `127` is an `int` literal, so it boxes to an `Integer`. `Long.equals` first checks whether the other object is a `Long`, finds it isn't, and returns `false` without comparing the numbers. Write `127L`.
+**The `Long.equals(127)` trap.** `127` is an `int` literal, so it boxes to an `Integer`. `Long.equals` first checks whether the other object is a `Long`. It isn't, so `equals` returns `false` without comparing the numbers. Write `127L`.
 
-**Why only 256 numbers?** Small numbers dominate boxed values: counters, indexes, sizes, ages and ASCII characters. Caching them means the most frequent boxings allocate nothing. It costs about 5 KB, once. Large values rarely repeat, so a bigger cache would mostly hold objects nobody uses. The range -128..127 is guaranteed by the language on every JVM.
+**Why only 256 numbers?** Most boxed values are small numbers: counters, indexes, sizes, ages and ASCII characters. With those in the cache, the most frequent boxings create no new objects. The cost is about 5 KB, once. Large values rarely repeat, so a bigger cache would mostly hold objects nobody uses. The language guarantees the range -128..127 on every JVM.
 
 ---
 
@@ -286,7 +318,9 @@ System.out.println(e.equals(127L)); // true
 
 ### Raising the cache
 
-The JVM option `-XX:AutoBoxCacheMax=<n>` raises `Integer`'s upper bound (the lower bound stays -128). With `-XX:AutoBoxCacheMax=1000`, `Integer` 128 `==` 128 becomes true. That's exactly why code must never depend on `==` for boxed values: the answer can change with a startup option. Measured costs:
+The JVM option `-XX:AutoBoxCacheMax=<n>` raises `Integer`'s upper bound (the lower bound stays -128). With `-XX:AutoBoxCacheMax=1000`, comparing two boxed 128s with `==` gives true. That's exactly why code must never depend on `==` for boxed values: a startup option can change the answer.
+
+A bigger cache has a price. Measured costs:
 
 | `-XX:AutoBoxCacheMax` | heap used at start | JVM startup |
 | --- | --- | --- |
@@ -294,31 +328,45 @@ The JVM option `-XX:AutoBoxCacheMax=<n>` raises `Integer`'s upper bound (the low
 | 10,000,000 | 193 MB | 0.9 s |
 | 50,000,000 | 956 MB | 4.4 s |
 
-That's about 20 bytes per cached number: a 16-byte `Integer` object plus a 4-byte slot in the cache array. The whole cache is built during JVM startup. At 10 million entries, the JVM refused to start until it got a larger young generation (`-Xmn2g`). Scaling to about 2.1 billion numbers would need roughly 43-51 GB of heap and minutes of startup, and the full `int` range can't fit anyway: the lower bound is fixed, and a Java array holds at most about 2^31 slots.
+That's about 20 bytes per cached number: a 16-byte `Integer` object plus a 4-byte slot in the cache array. The JVM builds the whole cache while it starts up. At 10 million entries, it refused to start until it got a larger young generation, the part of the heap for new objects (`-Xmn2g`).
+
+Could you cache every `int`? No:
+
+- About 2.1 billion numbers would need roughly 43-51 GB of heap and minutes of startup.
+- The full `int` range can't fit anyway. The lower bound is fixed, and a Java array holds at most about 2^31 slots.
 
 ### What happens to `final` after compilation
 
-- **A `final` local variable exists only for `javac`.** `javac` checks "assigned once" and then drops the word: two methods that differ only by `final int k` vs `int k` compile to identical bytecode. A local that is a *constant* disappears entirely, because `javac` pastes its value in.
-- **A `final` field is kept in the class file** (`javap` shows the `ACC_FINAL` flag), and **the JVM keeps enforcing it: only the constructor may set an instance `final` field.** It also carries a thread-safety guarantee (covered in the Java Memory Model, U36).
-- **Local vs field decides this, not static vs instance.** A `final` local in a static method, a static block or a constructor is erased the same way. **A `static final` field is kept, and only the class's static initialiser** (a `static { }` block or the field's `= ...`) may set it.
-- Locals live in the method's stack frame and vanish when it's popped. The heap objects they pointed to survive if anything else still references them. Fields outlive any single call, which is why the JVM guards `final` only on fields.
+- **A `final` local variable exists only for `javac`.** `javac` checks "assigned once" and then drops the word. Two methods that differ only by `final int k` vs `int k` compile to the same instructions. A local that is a *constant* disappears entirely, because `javac` pastes its value in.
+- **A `final` field stays in the class file** (`javap` shows the `ACC_FINAL` flag), and **the JVM keeps enforcing it: only the constructor may set an instance `final` field.** It also carries a thread-safety guarantee (covered in the Java Memory Model, U36).
+- **What matters is local vs field, not static vs instance.** `javac` erases a `final` local in a static method, a static block or a constructor in the same way. **A `static final` field stays, and only the class's static initialiser** (a `static { }` block or the field's `= ...`) may set it.
+- **Why the difference?** Locals live in the method's stack frame and vanish when it's popped. (The heap objects they pointed to survive if anything else still references them.) Fields outlive any single call, so the JVM guards `final` only on fields.
 
 ### Why `new Integer(5)` is deprecated for removal
 
-`new Integer(5)` always creates a new object, which defeats the cache. Since Java 16 it's deprecated *for removal*, and `javac` warns: `Integer(int) in Integer has been deprecated and marked for removal`. The deeper reason is a long-running plan (Project Valhalla) to turn the wrappers into **value classes**: objects that are just their value, with no separate identity. A constructor that promises "a brand-new, distinct object" can't survive that. The wrappers are already documented as **value-based classes**, meaning code must not rely on their identity. `String` is *not* value-based: its objects have identity, and the pool depends on it.
+`new Integer(5)` always creates a new object, which defeats the cache. From Java 16, it was deprecated *for removal*, and `javac` warned: `Integer(int) in Integer has been deprecated and marked for removal`.
+
+The deeper reason is a long-running plan (Project Valhalla) to turn the wrappers into **value classes**: objects that are just their value, with no separate identity. A constructor that promises "a brand-new, distinct object" doesn't fit that plan.
+
+The documentation already calls the wrappers **value-based classes**, which means that code must not rely on their identity. `String` is *not* value-based: its objects have identity, and the pool depends on it.
 
 > **On Java 25.** The removal mark is gone: `Integer(int)` is still deprecated, but no longer *for removal*. By default, `javac` prints only the general note `uses or overrides a deprecated API`. With `-Xlint:deprecation`, it warns `[deprecation] Integer(int) in Integer has been deprecated`. The advice is the same: use `Integer.valueOf(5)`, or let autoboxing call it.
 
 ### Synchronizing on a boxed value
 
-`synchronized (lock)` where `lock` is an `Integer` compiles with a warning:
+`synchronized (lock)` makes threads take turns: only one at a time may hold the lock. If `lock` is an `Integer`, the code compiles with a warning:
 ```
 warning: [synchronization] attempt to synchronize on an instance of a value-based class
 ```
 
 > **On Java 25.** The same warning is tagged `[identity]` instead of `[synchronization]`. `-Xlint:synchronization` still works, as a deprecated alias for `-Xlint:identity`.
 
-At run time nothing happens by default. The diagnostic option `-XX:+UnlockDiagnosticVMOptions -XX:DiagnoseSyncOnValueBasedClasses=2` logs each such lock, and `=1` stops the JVM with a fatal error. The practical danger exists today: a cached `Integer` is shared by the whole JVM, so unrelated code locking on `Integer` 1 secretly shares one lock. And `synchronized (count)` followed by `count++` locks a different object on every pass.
+At run time, nothing happens by default. The diagnostic option `-XX:+UnlockDiagnosticVMOptions -XX:DiagnoseSyncOnValueBasedClasses=2` logs each such lock, and `=1` stops the JVM with a fatal error.
+
+The practical danger exists today, in two forms:
+
+- The whole JVM shares a cached `Integer`. So unrelated pieces of code that lock on `Integer` 1 secretly share one lock.
+- `synchronized (count)` followed by `count++` locks a different object on every pass.
 
 ---
 
@@ -326,7 +374,7 @@ At run time nothing happens by default. The diagnostic option `-XX:+UnlockDiagno
 
 ### Worked example 1: `AccessCheck`
 
-A role and user ids arrive from a web request. Each numbered block in `main` uses one section of this chapter.
+A role and some user ids arrive from a web request. Each numbered block in `main` uses one section of this chapter.
 
 **Faded version.** It compiles, but four steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
 
@@ -477,17 +525,22 @@ Output:
 
 ![Memory at the end of main: ADMIN and folded point to the pooled "ADMIN"; role points to a separate "ADMIN" made by toUpperCase(); the request copy "admin" is garbage; failedLogins points to the cached Integer 1; small1 and small2 share the cached Long 100; big1 and big2 point to two separate Long 1000 objects.](_assets/U01-L09/worked-example-memory.png)
 
-- **1:** the first `toUpperCase()` result is discarded. Only the reassignment moves `role`.
+- **1:** the program throws away the first `toUpperCase()` result. Only the reassignment moves `role`.
 - **2:** `role` is a run-time object, so `==` is false although the text is `"ADMIN"`. `equals` is true, and `ADMIN.equals(null)` is simply false.
-- **3:** `folded` was glued by `javac`, so it's the pooled object (true). `role` was built at run time (false). `role.intern()` returns the pooled object (true).
-- **4:** the `null` check guards the unboxing, and `shown + 1` is boxed by `Integer.valueOf(1)`.
+- **3:** `javac` glued `folded`, so it's the pooled object (true). `role` was built at run time (false). `role.intern()` returns the pooled object (true).
+- **4:** the `null` check guards the unboxing, and `Integer.valueOf(1)` boxes the result of `shown + 1`.
 - **5:** 100 is cached (true). Each 1000 is its own object (false). `Objects.equals` compares the numbers (true).
 
 </details>
 
 ### Worked example 2: `LoginAudit`
 
-Count how many entries in a login log are `admin`, ignoring surrounding spaces and letter case and skipping `null` entries. Return `null` when there's no log at all. Two counts are compared by value.
+Count how many entries in a login log are `admin`. The rules:
+
+- Ignore letter case, and spaces around the name.
+- Skip `null` entries.
+- Return `null` when there's no log at all.
+- Compare two counts by value.
 
 **Faded version.** It compiles, but four steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
 
@@ -623,15 +676,15 @@ D: 200 200 same=true ==:false
 E: true false
 ```
 
-The 200-entry arrays matter. With counts of 127 or less, `c1 == c2` would print `true` because of the cache, and a buggy `==` comparison would pass the test. Picking inputs where correct and buggy code give different answers is what makes a test catch the bug.
+Why do the arrays have 200 entries? With counts of 127 or less, `c1 == c2` would print `true` because of the cache, and a buggy `==` comparison would pass the test. To catch a bug, pick inputs where correct and buggy code give different answers.
 
 </details>
 
 ### Faded example: `OrderCheck`
 
-A coupon code, a quantity and order ids arrive from a request. Everything is written except three method bodies.
+A coupon code, a quantity and some order ids arrive from a request. Everything is written except three method bodies.
 
-Line E doesn't depend on those methods: predict it before you look at the expected output.
+Line E doesn't depend on those methods. Predict it before you look at the expected output.
 
 **Faded version.** It compiles, but three steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
 
@@ -752,7 +805,10 @@ D: true true false
 E: false false
 ```
 
-Line E: `big == bigAgain` is false because 5000 is outside the `Long` cache, and `clean == FREE_SHIPPING` is false because `clean` was built at run time, so it isn't the pooled `"FREESHIP"`.
+Why is line E `false false`?
+
+- `big == bigAgain` is false because 5000 is outside the `Long` cache.
+- `clean == FREE_SHIPPING` is false because `clean` was built at run time, so it isn't the pooled `"FREESHIP"`.
 
 </details>
 
@@ -761,9 +817,9 @@ Line E: `big == bigAgain` is false because 5000 is outside the `Long` cache, and
 ## Common pitfalls
 
 **1. `==` on strings passes the tests and fails in production.**
-- *Symptom:* `if (status == "PAID")` works in every unit test, but in production paid orders are never shipped.
-- *Cause:* the literal `"PAID"` in the test and the one in the service are the same pooled object, so `==` happens to be true. In production the value is read from a database, so it's a new object with the same text, and `==` is false.
-- *Fix:* `"PAID".equals(order.getStatus())`. Put the literal first, so a `null` status gives false instead of an NPE. IntelliJ ("String comparison using '=='"), SpotBugs and Sonar all flag the `==` form.
+- *Symptom:* `if (status == "PAID")` works in every unit test, but in production, paid orders never ship.
+- *Cause:* the literal `"PAID"` in the test and the one in the service are the same pooled object, so `==` happens to be true. In production, the program reads the value from a database. That's a new object with the same text, so `==` is false.
+- *Fix:* `"PAID".equals(order.getStatus())`. Put the literal first, so that a `null` status gives false instead of an NPE. IntelliJ ("String comparison using '=='"), SpotBugs and Sonar all flag the `==` form.
 
 **2. Boxed ids compared with `==`.**
 - *Symptom:* a "same user" check works for every test account and fails for a real user with id 1000.
@@ -772,11 +828,11 @@ Line E: `big == bigAgain` is false because 5000 is outside the `Long` cache, and
 
 **3. The hidden unboxing in `? :`.**
 - *Symptom:* `Integer r = flag ? maybe : 0;` throws `Cannot invoke "java.lang.Integer.intValue()" because "maybe" is null`, even though `r` is an `Integer`.
-- *Cause:* mixing `Integer` and `int` in one conditional gives the whole expression the type `int`, so `maybe` is unboxed.
+- *Cause:* if you mix `Integer` and `int` in one conditional, the whole expression has the type `int`. So Java unboxes `maybe`.
 - *Fix:* `flag ? maybe : Integer.valueOf(0)`, or an `if`. The form `qty != null ? qty : 0` is safe, because it unboxes only after the `null` check.
 
 **4. A discarded result.**
-- *Symptom:* `code.trim();` on its own line, and the spaces are still there.
+- *Symptom:* you wrote `code.trim();` on its own line, and the spaces are still there.
 - *Cause:* `String` methods return a new object and never change the old one.
 - *Fix:* `code = code.trim();`. IntelliJ warns "Result of `String.trim()` is ignored".
 
@@ -785,14 +841,14 @@ Line E: `big == bigAgain` is false because 5000 is outside the `Long` cache, and
 - *Cause:* `5` boxes to an `Integer`, and `Long.equals` returns false for anything that isn't a `Long`.
 - *Fix:* `5L`, or compare primitives.
 
-**6. Constant folding assumed through an ordinary variable.**
-- *Symptom:* `"cat" == part + "at"` is expected to be true, or a `final` variable set to another variable is treated as a constant.
-- *Cause:* `javac` folds only literals and `final` variables set to a constant expression. Everything else is glued at run time into a new object.
-- *Fix:* never rely on `==` for strings. The folding rule matters for reading puzzles and bytecode, not for writing comparisons.
+**6. Expecting constant folding through an ordinary variable.**
+- *Symptom:* you expect `"cat" == part + "at"` to be true, or you treat a `final` variable set to another variable as a constant.
+- *Cause:* `javac` folds only literals and `final` variables set to a constant expression. The JVM glues everything else at run time, into a new object.
+- *Fix:* never rely on `==` for strings. The folding rule helps you read puzzles and bytecode, not write comparisons.
 
-**7. Boxing in a hot loop.**
+**7. Boxing in a hot loop** (a loop that runs very often).
 - *Symptom:* a simple summing loop is slow and makes the garbage collector busy.
-- *Cause:* `Long sum = 0L; for (...) sum += i;` unboxes, adds and boxes a new `Long` on every pass.
+- *Cause:* `Long sum = 0L; for (...) sum += i;` unboxes, adds and boxes on every pass. Outside the cache, each boxing makes a new `Long`.
 - *Fix:* use a primitive `long` for arithmetic. Box only when a collection or `null` needs it.
 
 ---
@@ -807,7 +863,7 @@ System.out.println(t);
 ```
 <details><summary>Answer</summary>
 
-`hello`. `toUpperCase()` returns a new string, and this code never stores it.
+It prints `hello`. `toUpperCase()` returns a new string, and this code never stores it.
 
 </details>
 
@@ -820,7 +876,7 @@ System.out.println(a + " " + b);
 ```
 <details><summary>Answer</summary>
 
-`xy x`. `b = a` copied the arrow, so both pointed at `"x"`. `a + "y"` made a new `"xy"` object and moved only `a`'s arrow. `b` still points at `"x"`.
+It prints `xy x`. `b = a` copied the arrow, so both pointed at `"x"`. `a + "y"` made a new `"xy"` object and moved only `a`'s arrow. `b` still points at `"x"`.
 
 </details>
 
@@ -837,14 +893,18 @@ System.out.println(s.equals("hi"));          // 5
 ```
 <details><summary>Answer</summary>
 
-1 `false` (two objects), 2 `true` (same characters), 3 `false` (safe), 4 `true` (both null), 5 `NullPointerException` (no object to call `equals` on).
+1. `false`: two objects.
+2. `true`: same characters.
+3. `false`: this form is safe with `null`.
+4. `true`: both are `null`.
+5. `NullPointerException`: there's no object to call `equals` on.
 
 </details>
 
 **4.** Why do `new String("Tara").hashCode()` and `"Tara".hashCode()` return the same number?
 <details><summary>Answer</summary>
 
-`String.hashCode()` is computed from the characters (`h = 31 × h + c` for each one), not from the object. Equal strings must have equal hash codes, so that a `HashMap` finds a key whichever object it was built from.
+`String.hashCode()` works from the characters (`h = 31 × h + c` for each one), not from the object. Equal strings must have equal hash codes. That's how a `HashMap` finds a key, whichever object it was built from.
 
 </details>
 
@@ -863,7 +923,17 @@ System.out.println(x == z.intern()); // 4
 ```
 <details><summary>Answer</summary>
 
-1 `true`, 2 `false`, 3 `true`, 4 `true`. `part` is an ordinary variable, so `part + "at"` is glued at run time into a new object. `fpart` is `final` and set to a literal, so it's a constant: `javac` folds `fpart + "at"` into the literal `"cat"`, which is pooled. `z.intern()` returns the pooled object.
+1. `true`
+2. `false`
+3. `true`
+4. `true`
+
+Lines 2 and 3 differ because of `final`:
+
+- `part` is an ordinary variable, so the JVM glues `part + "at"` at run time, into a new object.
+- `fpart` is `final` and set to a literal, so it's a constant. `javac` folds `fpart + "at"` into the literal `"cat"`, which is pooled.
+
+On line 4, `z.intern()` returns the pooled object.
 
 </details>
 
@@ -882,7 +952,9 @@ System.out.println(a == h);  // 3
 ```
 <details><summary>Answer</summary>
 
-1 `false`, 2 `true`, 3 `false`. `g` is `final`, but it's set to `b`, an ordinary variable, so it's not a constant. `g + "g"` is glued at run time.
+1. `false`: `b` is an ordinary variable.
+2. `true`: `d` is a constant, so `javac` folds `d + "g"`.
+3. `false`: `g` is `final`, but it's set to `b`, an ordinary variable. So it's not a constant, and the JVM glues `g + "g"` at run time.
 
 </details>
 
@@ -897,14 +969,18 @@ System.out.println("abc" == t + "c");  // 2
 ```
 <details><summary>Answer</summary>
 
-`q` yes, `r` no (final, but set to an ordinary variable), `t` yes (final, set to constant `q` plus a literal). Line 1 `false`, line 2 `true`.
+- `q` is a constant.
+- `r` isn't. It's `final`, but set to an ordinary variable.
+- `t` is. It's `final`, and set to the constant `q` plus a literal.
+
+So line 1 prints `false`, and line 2 prints `true`.
 
 </details>
 
 **8.** Is the string pool filled at compile time?
 <details><summary>Answer</summary>
 
-No. `javac` only writes each class's literal texts into that class's `.class` file. The JVM creates the `String` objects and adds them to the pool at run time: a literal on first use, and any text passed to `intern()` that isn't there yet.
+No. `javac` only writes each class's literal texts into that class's `.class` file. The JVM creates the `String` objects and adds them to the pool at run time. A literal goes in on first use. So does any text you pass to `intern()` that isn't there yet.
 
 </details>
 
@@ -930,7 +1006,9 @@ int c = a;                        // 3
 ```
 <details><summary>Answer</summary>
 
-1 `true` (the `int` side unboxes `big`, so numbers are compared), 2 `true`, 3 `NullPointerException` (`Cannot invoke "java.lang.Integer.intValue()" because "a" is null`).
+1. `true`: the `int` side forces Java to unbox `big`, so it compares numbers.
+2. `true`
+3. `NullPointerException`: `Cannot invoke "java.lang.Integer.intValue()" because "a" is null`.
 
 </details>
 
@@ -947,7 +1025,11 @@ System.out.println(e.equals(127L)); // 5
 ```
 <details><summary>Answer</summary>
 
-1 `true` (cached), 2 `false` (two objects), 3 `true`, 4 `false` (`127` boxes to an `Integer`), 5 `true`.
+1. `true`: one cached object.
+2. `false`: two objects.
+3. `true`: the same number.
+4. `false`: `127` boxes to an `Integer`.
+5. `true`
 
 </details>
 
@@ -964,7 +1046,10 @@ System.out.println(a == d + "c");    // 4
 ```
 <details><summary>Answer</summary>
 
-1 `false`, 2 `true`, 3 `true` (`c` is a constant, so `c + "c"` folds to the pooled `"abc"`), 4 `false` (`d` is ordinary, so it's glued at run time).
+1. `false`: `new` makes a separate object.
+2. `true`: `intern()` returns the pooled one.
+3. `true`: `c` is a constant, so `c + "c"` folds to the pooled `"abc"`.
+4. `false`: `d` is ordinary, so the JVM glues the text at run time.
 
 </details>
 
@@ -982,14 +1067,22 @@ System.out.println(s == 100);       // 5
 ```
 <details><summary>Answer</summary>
 
-1 `true`, 2 `false`, 3 `true` (unboxed, numbers compared), 4 `false` (`Integer` vs `Long`), 5 `true` (`s` is unboxed and compared with 100 as numbers).
+1. `true`: 100 is cached.
+2. `false`: 200 isn't.
+3. `true`: Java unboxes `p` and compares the numbers.
+4. `false`: `Integer` vs `Long`.
+5. `true`: Java unboxes `s` and compares it with 100 as numbers.
 
 </details>
 
 **14.** A service ships an order only when `order.getStatus() == "PAID"`. The tests pass, but in production paid orders are never shipped. Explain why, and give the fix.
 <details><summary>Answer</summary>
 
-In the tests, both `"PAID"` literals are the same pooled object, so `==` is true. In production the status is read from a database, so it's a new object with the same text, and `==` is false. The fix is `"PAID".equals(order.getStatus())`, with the literal first so a `null` status is just false. An `enum` for the status is better still (Unit 4).
+**In the tests,** both `"PAID"` literals are the same pooled object, so `==` is true.
+
+**In production,** the program reads the status from a database. That's a new object with the same text, so `==` is false.
+
+The fix is `"PAID".equals(order.getStatus())`. With the literal first, a `null` status is just false. An `enum` for the status is better still (Unit 4).
 
 ```java run
 public class ShipCheck {
@@ -1025,21 +1118,24 @@ production: buggy=false fixed=true
 no status:  buggy=false fixed=false
 ```
 
-The second line is the production bug. If your fix is `status.equals("PAID")`, the first two lines match, but the third throws a `NullPointerException`.
+The second line is the production bug. If your fix is `status.equals("PAID")`, the first two lines match, but the third call throws a `NullPointerException`.
 
 </details>
 
 **15.** Why does the `Integer` cache hold only -128..127, and what would caching every positive `int` cost?
 <details><summary>Answer</summary>
 
-Small numbers are by far the most common boxed values, so caching them saves most allocations for about 5 KB. Each cached `Integer` costs about 20 bytes, and the cache is built at JVM startup: caching up to 2^31 would take roughly 43-51 GB and minutes of startup.
+Small numbers are by far the most common boxed values. Caching them avoids most of the new objects, for about 5 KB.
+
+Each cached `Integer` costs about 20 bytes, and the JVM builds the cache at startup. Caching up to 2^31 would take roughly 43-51 GB and minutes of startup.
 
 </details>
 
 **16.** Is `final` on a local variable visible to the JVM? On a field?
 <details><summary>Answer</summary>
 
-On a local, no: `javac` checks it and erases it, and the bytecode is the same as without `final`. On a field, yes: the class file keeps `ACC_FINAL`, and the JVM allows only the constructor (or, for a `static final` field, the static initialiser) to set it.
+- **On a local, no.** `javac` checks it and erases it, and the instructions are the same as without `final`.
+- **On a field, yes.** The class file keeps `ACC_FINAL`. The JVM lets only the constructor set it (or the static initialiser, for a `static final` field).
 
 </details>
 

@@ -7,24 +7,34 @@ summary: "Where variables and objects live, how references differ from C pointer
 
 *Java from Zero · Unit 1 · Lesson 6*
 
-> Every program in this chapter was run on OpenJDK 21.0.13, and the outputs shown come from those runs. The programs use only features that behave the same way on Java 25, and several were also run on Java 25.0.5 with identical output. Numbers that differ from run to run, such as identity hash codes, are marked.
+> I ran every program in this chapter on OpenJDK 21.0.13, and the outputs shown come from those runs. The programs use only features that behave the same way on Java 25. I also ran several on Java 25.0.5, with identical output. Some numbers differ from run to run, such as identity hash codes, and the text says so where they appear.
 
 ## The short version
 
-- **Every method call pushes a frame** onto its thread's stack, holding the call's parameters and local variables; the return pops it. A local holds either a primitive value or a *reference*, never an object.
-- **`new` creates objects and arrays on the heap,** fields and elements included. A variable holds only a reference, so `q = p` gives one object two names: *aliasing*.
+- **Every method call pushes a frame** onto its thread's stack. The frame holds the call's parameters and local variables, and the return pops it. A local holds either a primitive value or a *reference*, never an object.
+- **`new` creates objects and arrays on the heap,** fields and elements included. A variable holds only a reference, so `q = p` gives one object two names. That's called *aliasing*.
 - **A Java reference is not a C pointer.** There is no `&`, no arithmetic, and no conversion to or from a number. `==` on two references asks "is this the same object?"
-- **`null` means "no object".** Reaching through it throws `NullPointerException` at the line where the `null` is *used*; walk down the stack trace to find where it was *made*.
-- **The garbage collector frees an object once no path from a root reaches it.** Roots are the locals of methods still running and the static fields. Cycles don't keep objects alive, and there is no `free`.
-- **Java can still leak memory:** an object that stays reachable but is never used again, such as one held by an ever-growing static collection or by an array slot nobody clears.
+- **`null` means "no object".** Reaching through it throws `NullPointerException` at the line where the program *uses* the `null`. Walk down the stack trace to find where the `null` was *made*.
+- **The garbage collector frees an object once no path from a root reaches it.** The main roots are the local variables of methods still running, and the static fields. Cycles don't keep objects alive, and there is no `free`.
+- **Java can still leak memory.** A leak is an object that the program can still reach but never uses again. Examples are an object held by a static collection that only grows, or by an array slot nobody clears.
 
 ## Why it matters
 
-Every request a Java server handles creates objects, and where they live explains three problems you'll meet early on a backend team. `NullPointerException` is the most common crash in Java production logs. A service whose memory grows for days until it dies with `OutOfMemoryError` has a leak, even though Java has a garbage collector. And bugs where one part of a program changes an object "behind the back" of another are aliasing bugs. The picture of the stack and the heap in this chapter is also exactly what you need to explain why Java is always pass-by-value, the subject of the next lesson.
+Every request a Java server handles creates objects. Knowing where they live explains three problems you'll meet early on a backend team:
+
+- **Crashes.** `NullPointerException` is the most common crash in Java production logs.
+- **Memory that keeps growing.** If a service uses more memory for days until it dies with `OutOfMemoryError`, it has a leak, even though Java has a garbage collector.
+- **Data that changes "by itself".** When one part of a program changes an object "behind the back" of another, that's an aliasing bug.
+
+The picture of the stack and the heap in this chapter also prepares you for the next lesson: why Java is always pass-by-value.
+
+**A picture to start with.** Think of the stack as your desk, and of the heap as a warehouse. On the desk, you keep small notes for the job you're doing right now, and you clear them away when the job is done. Big things go into the warehouse. All your desk ever holds is a note saying which one is yours.
 
 ---
 
 ## 1. The stack: one frame per call
+
+Here's a small program with three methods, each calling the next:
 
 ```java run
 public class Frames {
@@ -52,7 +62,11 @@ Output:
 25
 ```
 
-Every thread (one line of execution; simple programs have just one, called `main`) owns a **call stack**. Each method call pushes a new **frame** onto it. A frame holds that call's local variables: its parameters plus anything declared inside the method. When the method returns, its frame is popped and its local variables are gone for good. Only the returned value is handed back, and the caller stores it in one of *its* locals. The frame below then carries on where it was waiting.
+A **thread** is one line of execution; simple programs have just one, called `main`. Every thread owns a **call stack**, and here's how it works:
+
+- **A call pushes a frame.** Each method call puts a new **frame** on top. The frame holds that call's local variables: its parameters, plus anything declared inside the method.
+- **A return pops it.** When the method returns, its frame goes away, and its local variables are gone for good.
+- **Only the returned value survives.** The caller usually stores it in one of *its* locals. The frame below then carries on where it was waiting.
 
 <svg xmlns="http://www.w3.org/2000/svg" width="680" height="280" viewBox="0 0 680 280" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Three stack frames during the second call to square">
 <defs><marker id="l6-arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5"/></marker></defs>
@@ -72,26 +86,26 @@ Every thread (one line of execution; simple programs have just one, called `main
 <text x="40" y="268" font-size="13" fill="#888780">first = 9 is the first call's result; that call's frame is already gone</text>
 </svg>
 
-*What to notice: during the second call, the first call to `square` has already returned. Its frame is gone, and all that's left of it is the value 9, stored in `sumOfSquares`'s `first`.*
+*What to notice: during the second call, the first call to `square` has already returned. Its frame is gone. All that's left of it is the value 9, stored in `first`, a local of `sumOfSquares`.*
 
 ### Reading frames in the debugger
 
-A debugger's Variables pane shows each frame's locals, and two rules decide what you see:
+A debugger's Variables pane shows each frame's locals. Two rules decide what you see:
 
-1. **A breakpoint pauses *before* its line runs.** Paused on `int result = n * n;`, the multiplication hasn't happened yet.
-2. **A local is shown only once its first assignment has run.** Before that, its slot exists but holds nothing meaningful, and the compiler won't even let code read it (*definite assignment*). So `result`, `second` and `total` don't appear in the diagram's pause.
+1. **A breakpoint pauses *before* its line runs.** If you're paused on `int result = n * n;`, the multiplication hasn't happened yet.
+2. **The debugger shows a local only once its first assignment has run.** Before that, its slot exists but holds nothing meaningful. The compiler won't even let code read it (this rule is called *definite assignment*). So the diagram shows `result`, `second` and `total` as "not assigned yet", and the debugger wouldn't list them at all.
 
-To read a pause correctly, **replay the calls in order up to the pause.** Every call that has already returned left its value behind in a caller's local, and only the calls still in progress have frames.
+To read a pause correctly, **replay the calls in order up to the pause.** Every call that has already returned left its value in a local of its caller. Only the calls still in progress have frames.
 
 ### Under the hood: numbered slots, and `this` in slot 0
 
-A frame keeps its locals in numbered **slots**, and the bytecode never uses names: it says "load the int in slot 1" or "store into slot 2". The numbering follows a fixed order:
+You can skip this part on a first read. A frame keeps its locals in numbered **slots**. The bytecode never uses names: it says "load the int in slot 1" or "store into slot 2". The numbering follows a fixed order:
 
 - **Slot 0 is `this`, in an instance method only:** the reference to the object the method was called on.
 - **Next come the parameters,** in the order they're declared.
 - **Last come the other locals,** in the order they first appear.
 
-A static method has no `this`, so its first parameter takes slot 0. You can see this with `javap` (the class-file disassembler that comes with the JDK) on a class compiled with `javac -g`, which keeps variable names:
+A static method has no `this`, so its first parameter takes slot 0. You can see this with `javap`, the JDK's tool for reading class files. Compile the class with `javac -g`, which keeps variable names:
 
 ```java
 public class Counter {
@@ -136,22 +150,32 @@ static int twice(int);
           4       2     1  y
 ```
 
-Two things to notice. First, `before` becomes valid only at offset 5, right after `istore_2` stored into it: that's the "shown only once assigned" rule, written into the class file. Second, `this` exists because a line like `count = before + amount;` doesn't say *which* object's `count` to change. Calling `c.add(5)` passes the reference `c` as a hidden first argument. That's also why a static method can't use `count` without naming an object: it has no slot 0 holding one.
+Two things to notice:
 
-Each frame also has a small **operand stack**, a scratch area where instructions push and pop values while computing something like `n * n`.
+- **`before` becomes valid only at offset 5,** right after `istore_2` stored into it. That's the "shown only once assigned" rule, written into the class file.
+- **`this` is there for a reason.** A line like `count = before + amount;` doesn't say *which* object's `count` to change. So calling `c.add(5)` passes the reference `c` as a hidden first argument. That's also why a static method can't use `count` without naming an object: it has no slot 0 that holds one.
+
+Each frame also has a small **operand stack**. It's scratch paper: instructions push and pop values there while they compute something like `n * n`.
 
 ### Coming from C
 
 Frames work like C's automatic variables, with two differences:
 
-- **In C, a whole struct or array can live inside a frame** (`struct Point p;`, `int a[3];`). In Java, a local is only ever a primitive value or a reference. Objects never live in a frame.
+- **In C, a whole struct or array can live inside a frame** (`struct Point p;`, `int a[3];`). In Java, a local is only ever a primitive value or a reference. In Java's model, objects never live in a frame.
 - **C's classic dangling-pointer bug can't happen.** In C, `int *bad(void) { int x = 5; return &x; }` returns a pointer into a frame that's about to be popped. Java has no `&` operator, so nothing can ever point into a frame.
 
-Each thread's stack has a fixed maximum size, set with `-Xss`. In Java 25 the default is 1024 KB on Linux and macOS on x64, and 2048 KB on Linux and macOS on Aarch64 (ARM, including Apple Silicon). Runaway recursion fills it and ends in `StackOverflowError`.
+Each thread's stack has a fixed maximum size, which you set with `-Xss`. In Java 25, the default depends on the platform:
+
+- 1024 KB on Linux and macOS on x64;
+- 2048 KB on Linux and macOS on Aarch64 (ARM, including Apple Silicon).
+
+If a method keeps calling itself without stopping (runaway recursion), it fills the stack and ends in `StackOverflowError`.
 
 ---
 
 ## 2. The heap, references and aliasing
+
+This program makes two variables point to one object, and then changes the object through one of them:
 
 ```java run
 public class Alias {
@@ -188,13 +212,15 @@ true false
 
 `new Point(1, 2)` does three things:
 
-1. **It finds room for a `Point` on the heap,** one large memory area shared by the whole program and separate from every thread's stack.
-2. **It sets every field to its default** (`0`, `false` or `null`), then runs the constructor, which writes `x = 1` and `y = 2`.
-3. **The whole `new` expression evaluates to a reference:** a small value that tells the JVM where the object is. That reference is what goes into `p`'s slot.
+1. **It finds room for a `Point` on the heap.** The heap is one large memory area that the whole program shares. It's separate from every thread's stack.
+2. **It sets every field to its default** (`0`, `false` or `null`). Then it runs the constructor, which writes `x = 1` and `y = 2`.
+3. **It gives you back a reference:** a small value that tells the JVM where the object is. That reference is what goes into `p`'s slot.
 
-Arrays are objects too: `{1, 2, 3}` is shorthand for `new int[] {1, 2, 3}`, which lives on the heap with its length stored alongside the elements.
+Arrays are objects too. `{1, 2, 3}` is shorthand for `new int[] {1, 2, 3}`. The array lives on the heap, with its length stored alongside the elements.
 
-`Point q = p;` copies the *reference* in `p` into `q`; it does not copy the object. Two variables that refer to one object are **aliases**, and a change made through one is seen through the other, because there's only one object to change.
+`Point q = p;` copies the *reference* in `p` into `q`. It does not copy the object. Two variables that refer to one object are **aliases**. A change made through one is visible through the other, because there's only one object to change.
+
+It's like a shared online document. If you send a friend the link, you both have a link, but there's still only one document. When your friend edits it, you see the edit.
 
 <svg xmlns="http://www.w3.org/2000/svg" width="680" height="290" viewBox="0 0 680 290" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Four references in main's frame pointing at two heap objects">
 <defs><marker id="l6-arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5"/></marker></defs>
@@ -222,11 +248,11 @@ Arrays are objects too: `{1, 2, 3}` is shorthand for `new int[] {1, 2, 3}`, whic
 <line x1="242" y1="224" x2="386" y2="214" stroke="#888780" stroke-width="1.5" marker-end="url(#l6-arr2)"/>
 </svg>
 
-*What to notice: four variables, but only two objects. The changes made through `q` and `b` are the same changes `p` and `a` see. (The second `Point`, `r`, is left out of the drawing.)*
+*What to notice: there are four variables, but only two objects. `p` sees the change made through `q`, and `a` sees the change made through `b`. (The drawing leaves out the second `Point`, `r`.)*
 
 ### What lives where
 
-The slogan "primitives on the stack, objects on the heap" is only half true:
+You may hear the slogan "primitives on the stack, objects on the heap". It's only half true:
 
 | Kind of thing | Where it lives |
 | --- | --- |
@@ -238,7 +264,7 @@ So the `int x` inside `Point` is a primitive, but it lives on the heap, inside i
 
 ### Under the hood: `new`, `dup` and `invokespecial`
 
-For these two lines:
+You can skip this part on a first read. Take these two lines:
 
 ```java
 Point p = new Point(1, 2);
@@ -272,7 +298,7 @@ Here is the operand stack (top on the right) and `main`'s slots (0 = `args`, 1 =
 | 10 | `aload_1` | Pushes the reference in slot 1 | R | |
 | 11 | `astore_2` | Pops it into slot 2 | (empty) | p = R, q = R |
 
-`dup` is needed because the constructor uses up one copy of the reference (as `this`) and returns nothing (`V` in `(II)V` means `void`). Without a second copy, nothing would be left to store in `p`. The constructor itself writes into the heap object through `this`:
+Why is `dup` there? The constructor uses up one copy of the reference (as `this`) and returns nothing (the `V` in `(II)V` means `void`). Without a second copy, nothing would be left to store in `p`. The constructor itself writes into the heap object through `this`:
 
 ```text
 Point(int, int);
@@ -287,21 +313,23 @@ Point(int, int);
 14: return
 ```
 
-And `Point q = p;` compiles to just `aload_1`, `astore_2`: copy one slot's value into another. No `new`, so no second object.
+And `Point q = p;` compiles to just `aload_1`, `astore_2`: copy one slot's value into another. There's no `new`, so there's no second object.
 
 ### Coming from C
 
-`struct Point *p = malloc(sizeof *p); struct Point *q = p;` gives two pointers to one struct, with the same aliasing effect. C splits creation into two steps you write yourself: `malloc`, then an initialization function. Java's `new` and `invokespecial <init>` are the same two steps, but always done together, so a reference to an object whose constructor hasn't run never reaches your code.
+`struct Point *p = malloc(sizeof *p); struct Point *q = p;` gives you two pointers to one struct, with the same aliasing effect.
+
+C splits creation into two steps that you write yourself: `malloc`, then an initialization function. Java's `new` and `invokespecial <init>` are the same two steps, but `javac` always writes them together. So a `new` expression never gives your code a reference before the constructor has run.
 
 ---
 
 ## 3. References vs C pointers
 
-A Java reference is pointer-*like*: it tells the JVM where an object is, and copying one makes an alias, exactly as copying a pointer does. But only a few operations exist, and all of them are safe:
+A Java reference is a bit like a pointer. It tells the JVM where an object is, and copying one makes an alias, exactly as copying a pointer does. But you can do only a few things with it, and all of them are safe:
 
 | In C, a pointer can… | A Java reference… |
 | --- | --- |
-| be made from any variable with `&x` | is only made by `new` (or an array literal); there is no `&` |
+| be made from any variable with `&x` | only comes from creating an object, for example with `new` or an array literal; there is no `&` |
 | be followed with `*p` or `p->x` | is followed with `p.x` or `a[i]`, and every use is **checked**: a null reference throws `NullPointerException`, a bad index throws `ArrayIndexOutOfBoundsException` |
 | be moved with arithmetic: `p + 1` | can't be: compile error |
 | be cast to and from an integer | can't be: compile error |
@@ -310,7 +338,7 @@ A Java reference is pointer-*like*: it tells the JVM where an object is, and cop
 
 ### Two families of types
 
-Java's types come in two families, and no conversion connects them through numbers:
+Java's types come in two families. No conversion turns a member of one family into a number, or a number into a reference:
 
 ```mermaid
 flowchart LR
@@ -325,7 +353,7 @@ flowchart LR
     T -.->|never, even with a cast| L
 ```
 
-*What to notice: conversions exist inside each family, never across it with numbers.*
+*What to notice: conversions exist inside each family. None of them turns a reference into a number, or a number into a reference.*
 
 | Conversion | Allowed? |
 | --- | --- |
@@ -334,7 +362,7 @@ flowchart LR
 | primitive ↔ its wrapper object (`int` ↔ `Integer`) | Yes: *boxing* creates an object; it never gives you an address |
 | reference ↔ number (`int[]` → `int`, `Point` → `long`) | **Never, with or without a cast** |
 
-`javac` checks both sides of an assignment or a cast, finds no rule connecting a reference type to a number, and stops:
+`javac` checks both sides of an assignment or a cast. If it finds no rule that connects a reference type to a number, it stops:
 
 ```java
 int[] p = {1, 2};
@@ -347,21 +375,26 @@ int[] s = null;             // fine
 Point copy = pt;            // fine: copies the reference
 ```
 
-In C, all of this works, because a pointer *is* a number: `long addr = (long) a;` compiles, and so does `int *wild = (int *) 12345;`, which can read or overwrite any memory. Java forbids it for three reasons:
+In C, all of this works, because a C pointer behaves like a number. `long addr = (long) a;` compiles. So does `int *wild = (int *) 12345;`, which can read or overwrite any memory. Java forbids it for three reasons:
 
-1. **Objects move.** The garbage collector moves objects to pack the heap, and updates every reference when it does. It couldn't update an address you'd stored in an `int`, which would silently go stale.
+1. **Objects move.** The garbage collector moves objects to pack the heap, and it updates every reference when it does. It couldn't update an address you'd stored in an `int`, so that address would silently go stale.
 2. **No forged references.** If a number could become a `Point`, any code could treat any memory as a `Point`. Java's safety rests on one guarantee: every reference points at a real object of its type, or is `null`.
 3. **The size isn't fixed.** A reference may take 32 or 64 bits, depending on the JVM and the heap size.
 
-The bytecode enforces this too. The JVM's conversion instructions (`i2l`, `l2i`, `i2d` and the rest) only convert between numeric types, and the *verifier*, which checks every class before it runs, rejects bytecode that stores a reference in an `int` slot or does arithmetic on one.
+The bytecode enforces this too. The JVM's conversion instructions (`i2l`, `l2i`, `i2d` and the rest) convert only between numeric types. And the *verifier*, which checks a class before it runs, rejects bytecode that uses a reference as an `int` or does arithmetic on one.
 
 ### `==` on references
 
-`p == q` asks whether two references point to **the same object**, exactly like comparing two pointers in C. It never looks inside the objects. In `Alias`, `p == q` is `true` (one object, two names), and `p == r` is `false`, even though `r`'s fields hold the same values as `p`'s object. Comparing *contents* is a separate operation, `.equals()`, covered with Strings in a later chapter.
+`p == q` asks whether two references point to **the same object**, exactly like comparing two pointers in C. It never looks inside the objects. In `Alias`:
+
+- `p == q` is `true`: one object, two names.
+- `p == r` is `false`, even though `r`'s fields hold the same values as `p`'s object.
+
+Think of two identical cars in a car park. They're the same model and colour, but they're not the same car. Comparing *contents* is a separate operation, `.equals()`. Lesson 9 covers it with Strings.
 
 ### Going deeper: identity hash codes and debugger IDs
 
-If a reference can never become a number, what are the numbers that sometimes appear next to objects?
+If a reference can never become a number, what are the numbers that sometimes appear next to objects? This program prints some:
 
 ```java
 public class Ids {
@@ -393,7 +426,7 @@ public class Ids {
 }
 ```
 
-(It uses the `Point` class from `Alias`, and a `HashMap`, covered in a later chapter, to spot a repeated number.) Output of one run; the numbers can differ on other JVMs and versions:
+(It uses the `Point` class from `Alias`. To spot a repeated number, it also uses a `HashMap`, which a later chapter covers.) Here's the output of one run. The numbers can differ on other JVMs and versions:
 
 ```text
 p: 789653861
@@ -405,14 +438,19 @@ p after a GC: 789653861
 first repeat: object #103772 has the same number as object #60285
 ```
 
-- **`System.identityHashCode(obj)` returns a number tied to one object.** `p` and `q` give the same number because they're the same object. `r` gets a different one even though its fields are equal.
-- **`Point@2f112965` is that same number in hexadecimal.** Printing an object whose class doesn't define `toString` shows the class name, `@`, and the identity hash in hex. It is **not** a memory address.
-- **The number survives a collection.** In HotSpot, the first request generates a number (pseudo-random by default) and stores it in the object's *header*, a small bookkeeping area at the start of every object. Later requests read the stored number, so it travels with the object when the collector moves it.
-- **Different objects can share a number.** The numbers are random and fairly short, so repeats appear far sooner than you'd expect (the "birthday paradox"): in this run, after about 100,000 objects. Use the number to tell objects apart in a log, never as a unique ID.
+- **`System.identityHashCode(obj)` returns a number tied to one object.** `p` and `q` give the same number because they're the same object. `r` gets a different one, even though its fields are equal.
+- **`Point@2f112965` is that same number in hexadecimal.** If a class doesn't define `toString`, printing one of its objects shows the class name, `@`, and the object's hash code in hex. By default, that's the identity hash. It is **not** a memory address.
+- **The number survives a collection.** In HotSpot, the first request generates a number (pseudo-random by default) and stores it in the object's *header*, a small bookkeeping area at the start of every object. Later requests read the stored number. So the number travels with the object when the collector moves it.
+- **Different objects can share a number.** The numbers are random and fairly short, so repeats appear far sooner than you'd expect (the "birthday paradox"). In this run, it took about 100,000 objects. Use the number to help tell objects apart in a log, never as a unique ID.
 
-A picture that helps: the heap is a hotel, and each object is a guest. The memory address is the guest's room number, and the garbage collector is a manager who moves guests between rooms, so Java never hands out room numbers. The identity hash is a ticket pinned to the guest's coat: it moves with the guest, but two guests can draw the same ticket number.
+Here's a picture that helps. The heap is a hotel, and each object is a guest:
 
-**A debugger's `@` numbers are a third, different thing.** In a Variables pane, objects appear as `p = {Point@812}`. The debugger talks to the running JVM over a connection and asks what each frame holds; the JVM gives every object it reports an ID for that debugging session, and the debugger prints it after the `@`. So within one session, the same object always shows the same `@` number, which makes it a quick way to check whether two variables are aliases. But it isn't an address or an identity hash, and the next session numbers objects afresh.
+- **The memory address is the guest's room number.** The garbage collector is a manager who moves guests between rooms, so Java never hands out room numbers.
+- **The identity hash is a ticket pinned to the guest's coat.** It moves with the guest, but two guests can draw the same ticket number.
+
+**A debugger's `@` numbers are a third, different thing.** In a Variables pane, objects appear as `p = {Point@812}`. The debugger talks to the running JVM over a connection and asks what each frame holds. The JVM gives every object it reports an ID for that debugging session, and the debugger prints it after the `@`.
+
+So within one session, the same object always shows the same `@` number. That's a quick way to check whether two variables are aliases. But the number isn't an address or an identity hash, and the next session numbers objects afresh.
 
 | | C pointer value | `System.identityHashCode` | Debugger `@` number |
 | --- | --- | --- | --- |
@@ -427,12 +465,12 @@ The only reliable test for "same object" is `==`.
 
 ## 4. `null` and `NullPointerException`
 
-`null` is a reference value that means "no object". You can store it, copy it, print it and compare it with `==`. You just can't go *through* it, because there's nothing on the other side.
+`null` is a reference value that means "no object". You can store it, copy it, print it and compare it with `==`. You just can't go *through* it, because there's nothing on the other side. It's like an empty address label: you can hold it and copy it, but you can't deliver a parcel to it.
 
 `null` comes from three places:
 
 - **An assignment:** `String[] songs = null;`
-- **Defaults:** a field or array element of reference type starts as `null`; `new String[3]` holds three `null`s. (Local variables have no default; the compiler makes you assign them first.)
+- **Defaults:** a field or array element of reference type starts as `null`, so `new String[3]` holds three `null`s. (Local variables have no default; the compiler makes you assign them first.)
 - **A method that returns it** to mean "nothing found".
 
 Any use that has to reach the object throws `NullPointerException` (NPE):
@@ -444,13 +482,13 @@ Any use that has to reach the object throws `NullPointerException` (NPE):
 | `x[0]` or `x[0] = 7` | read or write an array element |
 | `x.length` (array) | read the array's length |
 
-These never throw: `x == null`, `y = x`, `System.out.println(x)` (it prints `null`).
+These never throw: `x == null`, `y = x`, and `System.out.println(x)` when `x` is declared as, say, a `String` or a `Point` (it prints `null`).
 
-**Coming from C:** dereferencing `NULL` in C is undefined behavior, usually a segmentation fault that kills the process with no explanation. In Java the check is guaranteed: you get an exception with a stack trace naming the frame and the line.
+**Coming from C:** dereferencing `NULL` in C is undefined behavior. It's usually a segmentation fault that kills the process with no explanation. In Java, the check is guaranteed: you get an exception, with a stack trace that names the frame and the line.
 
 ### Helpful NPE messages
 
-Since Java 15, NPE messages say what was being attempted and what was `null` (JEP 358 added this in Java 14 behind the flag `-XX:+ShowCodeDetailsInExceptionMessages`; Java 15 turned it on by default):
+Since Java 15, NPE messages say what the program tried to do and what was `null`. (JEP 358 added this in Java 14 behind the flag `-XX:+ShowCodeDetailsInExceptionMessages`; Java 15 turned it on by default.) Some examples:
 
 ```text
 Cannot read field "name" because "c" is null
@@ -459,9 +497,11 @@ Cannot load from object array because "names" is null
 Cannot read the array length because "data" is null
 ```
 
-The name in quotes comes from the class file's *debug information*, which `javac -g` writes (IntelliJ compiles with it). Without it, as with plain `javac` or `java File.java`, the message uses placeholders: `"<local2>"` for a local in slot 2, `"<parameter1>"` for a method's first parameter.
+The name in quotes comes from the class file's *debug information*, which `javac -g` writes (IntelliJ compiles with it). Plain `javac` and `java File.java` leave it out. The message then uses placeholders: `"<local2>"` for a local in slot 2, or `"<parameter1>"` for a method's first parameter.
 
 ### Where the `null` is used vs where it was made
+
+In this program, one line creates a `null`, and a different method trips over it. The number at the end of each line is its line number:
 
 ```java
 public class Playlist {                                          // 1
@@ -491,7 +531,10 @@ Exception in thread "main" java.lang.NullPointerException: Cannot load from obje
 	at Playlist.main(Playlist.java:14)
 ```
 
-Compiled with `javac -g`, the message says `"songs" is null` instead of `"<parameter1>"`. And the JVM checks for `null` before it checks the index, so this is an NPE, not an `ArrayIndexOutOfBoundsException`.
+Two details:
+
+- If you compile with `javac -g`, the message says `"songs" is null` instead of `"<parameter1>"`.
+- The JVM checks for `null` before it checks the index. So this is an NPE, not an `ArrayIndexOutOfBoundsException`.
 
 ```mermaid
 flowchart TB
@@ -500,28 +543,30 @@ flowchart TB
     P8 --> S3["songAt, line 3<br/>songs[index]<br/>the null is used here: NPE"]
 ```
 
-*What to notice: the stack trace starts at the bottom box, where the `null` was used. The cause is at the top, two frames further down the trace, at line 13.*
+*What to notice: the stack trace starts at the bottom box, where the program used the `null`. The cause is in the top box, at line 13. In the trace, that's in `main`, two frames further down.*
 
 ---
 
 ## 5. Garbage collection vs `malloc` and `free`
 
-In C, you decide when memory dies, and that leaves three classic bugs:
+In C, you decide when to give memory back. That opens the door to three classic bugs:
 
 - **Leak:** you forget `free`, and the memory is lost until the process exits.
 - **Use-after-free:** you `free` too early and keep using the pointer.
 - **Double free:** you `free` the same memory twice and corrupt the allocator.
 
-Java has no `free`. The JVM reuses memory under one rule: **an object can be reclaimed once no chain of references from a *GC root* reaches it.** In simplified form, the roots are:
+Java has no `free`. The JVM has a **garbage collector** (GC), a part that finds memory the program can't use any more and reuses it. It follows one rule: **an object can be reclaimed once no chain of references from a *GC root* reaches it.** A GC root is a starting point, something the program can always get to directly. In simplified form, the roots are:
 
 - **every reference in a live stack frame:** the locals and parameters of methods that haven't returned yet;
 - **every `static` field** of a loaded class;
 - a few JVM-internal ones.
 
-A collection works, in simplified form, in two phases:
+Picture boats in a harbour. A boat tied to the dock stays, and so does a boat tied to that boat. Two boats tied only to each other drift away. The dock is the set of roots, and the ropes are the references.
 
-1. **Mark:** start at every root, follow every reference, and mark each object reached as alive; then follow *its* reference fields, until nothing new is found.
-2. **Reclaim:** every unmarked object can never be reached by the program again, because code can only reach objects through references. Its memory is reused.
+In simplified form, a collection has two phases:
+
+1. **Mark:** start at every root, follow every reference, and mark each object you reach as alive. Then follow *its* reference fields, until you find nothing new.
+2. **Reclaim:** the program can never reach an unmarked object again, because code can reach objects only through references. So the JVM reuses its memory.
 
 <svg xmlns="http://www.w3.org/2000/svg" width="680" height="360" viewBox="0 0 680 360" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="GC roots, reachable objects and an unreachable cycle">
 <defs><marker id="l6-arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5"/></marker></defs>
@@ -551,17 +596,25 @@ A collection works, in simplified form, in two phases:
 <text x="40" y="346" font-size="13" fill="#888780">Teal: reachable from a root · gray: garbage, a cycle with no path from a root</text>
 </svg>
 
-*What to notice: Cart and Item still point to each other, but no path from a root leads to them, so both are garbage.*
+*What to notice: Cart and Item still point to each other, but no path from a root leads to them. So both are garbage.*
 
 Three details make the rule precise:
 
-- **The two kinds of root are equally strong.** `static` matters only because a static field is one kind of root; a plain local in a running method keeps an object alive just as well.
-- **Objects reached through other objects stay alive too.** A field like `next` isn't a root, but if a root reaches node A, A's `next` leads on to node B, and B stays.
-- **Arrows have a direction.** An object that points *at* a live object gains nothing from it; only a path *into* an object, starting at a root, keeps it alive.
+- **Both kinds of root are equally strong.** `static` matters only because a static field is one kind of root. A plain local in a running method keeps an object alive just as well.
+- **Objects reached through other objects stay alive too.** A field like `next` isn't a root. But if a root reaches node A, and A's `next` leads on to node B, then B stays.
+- **Arrows have a direction.** An object that points *at* a live object gains nothing from it. Only a path *into* an object, starting at a root, keeps it alive.
 
-Because the collector asks "can a root reach it?" rather than counting how many references point *to* an object (*reference counting*), cycles like Cart and Item are collected.
+Some systems count how many references point *to* an object (*reference counting*), and that goes wrong with cycles. Java's collector asks "can a root reach it?" instead, so it does collect cycles like Cart and Item.
 
-**What disappears, and what it costs.** Use-after-free, double free and dangling pointers become impossible, because memory is reused only when nothing can reach it. In exchange, collecting takes CPU time and can briefly pause the program's threads, and you don't decide *when* memory is reclaimed. There are no destructors: Java's old `finalize` method is deprecated (see below). Setting a local to `null` "to help the GC" is rarely useful, because a returning method's locals stop being roots anyway.
+**What you gain.** Use-after-free, double free and dangling pointers become impossible, because the JVM reuses memory only when nothing can reach it.
+
+**What it costs.**
+
+- Collecting takes CPU time, and it can briefly pause the program's threads.
+- You don't decide *when* memory is reclaimed.
+- There are no destructors (code that runs when an object dies). Java's old `finalize` method is deprecated (see below).
+
+Setting a local to `null` "to help the GC" is rarely useful. When a method returns, its locals stop being roots anyway.
 
 ### Going deeper: how much control you have over the GC
 
@@ -573,15 +626,19 @@ Because the collector asks "can a root reach it?" rather than counting how many 
 | **Holding an object "lightly"** | `WeakReference`, `SoftReference` in `java.lang.ref` | A weak reference doesn't count as a path, so the object can be collected once only weak references remain. Soft references are cleared before the heap runs out |
 | **Cleanup work** | `try`-with-resources for files and sockets; `java.lang.ref.Cleaner` (Java 9) as a last-resort safety net | Files and connections must be closed deterministically, not whenever the collector happens to run |
 
-What you can't do: free one particular object, choose the moment it's freed, or force a particular object to be collected.
+You can't free one particular object, choose the moment it's freed, or force the JVM to collect it.
 
-`finalize` was deprecated in Java 9 and marked for removal in Java 18 by JEP 421, which also added `--finalization=disabled` to switch finalization off. Besides running at unpredictable times, a finalizer can bring a dead object back to life by storing `this` somewhere, and it slows collection down.
+`finalize` was deprecated in Java 9. In Java 18, JEP 421 marked it for removal and added `--finalization=disabled` to switch finalization off. It has three problems:
+
+- it runs at unpredictable times;
+- it can bring a dead object back to life by storing `this` somewhere;
+- it slows collection down.
 
 ---
 
 ## 6. How Java still leaks
 
-The collector only follows paths. It can't know whether a program will ever *use* an object again. So:
+The collector only follows paths. It can't know whether a program will ever *use* an object again. It's like a storage company: as long as you hold the key, they keep your boxes, even if you'll never come back for them. So:
 
 > **A Java memory leak is an object that is still reachable but will never be used again.**
 
@@ -592,11 +649,11 @@ It's the opposite of a C leak:
 | What leaks | memory the program **can't** reach any more, but never `free`d | memory the program **can** still reach, but never uses |
 | Why it stays | nobody calls `free` | a path from a root still leads to it |
 
-Three common ways it happens:
+It commonly happens in three ways:
 
-1. **Something that only grows:** a `static` array or collection used as a cache or "history", with no limit. A static field is a root for as long as the program runs, so everything it leads to stays forever.
-2. **Loitering references:** a data structure built on an array that stops *using* a slot but leaves the old reference in it (Joshua Bloch, *Effective Java*, Item 7).
-3. **Registered and never removed:** objects added to a list "to be notified later" (*listeners*) and never taken off.
+1. **Something that only grows:** a `static` array or collection used as a cache or "history", with no limit. A static field is a root for as long as its class stays loaded, which is normally until the program ends. So everything it leads to stays too.
+2. **Loitering references:** a data structure built on an array stops *using* a slot but leaves the old reference in it (Joshua Bloch, *Effective Java*, Item 7).
+3. **Registered and never removed:** objects are added to a list "to be notified later" (*listeners*) and never taken off.
 
 In production, a leak looks like this:
 
@@ -614,9 +671,11 @@ In production, a leak looks like this:
 <text x="80" y="276" font-size="13" fill="#888780">Each drop is a garbage collection · dashed line: heap left after each collection</text>
 </svg>
 
-*What to notice: the low point after each collection keeps rising, because the leaked objects survive every collection. Collections come more and more often, until the heap reaches its limit and the program dies with `java.lang.OutOfMemoryError: Java heap space`.*
+*What to notice: the low point after each collection keeps rising, because the leaked objects survive every collection. Collections come more and more often. In the end, the heap reaches its limit, and the program dies with `java.lang.OutOfMemoryError: Java heap space`.*
 
 ### A loitering reference in code
+
+This small stack looks correct, and its output is correct. But look at the last thing it prints:
 
 ```java run
 public class Leak {
@@ -653,9 +712,17 @@ bye world hello
 size=0 slot0=hello
 ```
 
-The stack *says* it's empty, but its array still holds all three references. The path is `stack` (a root while `main` runs) → the `MessageStack` object → its `items` array → each string. Here they're three short strings; in a server holding such a stack in a static field for weeks, with a large request body in each slot, every message up to the highest point the stack ever reached stays in memory.
+The stack *says* it's empty, but its array still holds all three references. Here's the path that keeps the strings alive: `stack` (a root while `main` runs) → the `MessageStack` object → its `items` array → each string.
 
-The fix: in `pop`, read the top element into a local variable, set the slot to `null`, then return the local. Clearing the slot *before* reading it would make `pop` return `null`. Overwriting a slot with another reference also removes the old path, just as `null` does.
+Here, they're three short strings. Now picture a server that holds such a stack in a static field for weeks, with a large request body in each slot. Every slot, up to the highest point the stack ever reached, still keeps its last message in memory.
+
+**The fix,** in `pop`:
+
+1. Read the top element into a local variable.
+2. Set the slot to `null`.
+3. Return the local.
+
+The order matters. If you clear the slot *before* you read it, `pop` returns `null`. Overwriting a slot with another reference also removes the old path, just as `null` does.
 
 ---
 
@@ -663,7 +730,7 @@ The fix: in `pop`, read the top element into a local variable, set the slot to `
 
 ### Example 1: a request log that uses all six ideas
 
-Each comment's number in brackets is the section it illustrates.
+The number in brackets in each comment is the section it illustrates.
 
 **Faded version.** It compiles, but three steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
 
@@ -786,7 +853,7 @@ What's alive at the end of `main`, and why:
 | Request `/cart` | `history` → slot 2 | yes |
 | The three `label` Strings | none: each frame that referred to one was popped | no: garbage |
 
-In a real server, `handle` would run millions of times, and `history` would keep every request reachable. Here the array would fill after 1,000 requests and throw `ArrayIndexOutOfBoundsException`; with a collection that grows without limit, the heap would follow the rising sawtooth until `OutOfMemoryError`.
+In a real server, `handle` would run millions of times, and `history` would keep every request reachable. This array would fill after 1,000 requests, and the next one would throw `ArrayIndexOutOfBoundsException`. With a collection that grows without limit, heap use would follow the rising sawtooth in section 6 until `OutOfMemoryError`.
 
 </details>
 
@@ -931,7 +998,7 @@ null | refs=0
 null
 ```
 
-If `pop` skipped step 2, `refs` would stay at 2: the leak made visible as a number.
+If `pop` skipped step 2, `refs` would stay at 2. The number makes the leak visible.
 
 </details>
 
@@ -939,41 +1006,77 @@ If `pop` skipped step 2, `refs` would stay at 2: the leak made visible as a numb
 
 ## Common pitfalls
 
-**Reading a later call's frames as if paused in the first one.**
-*Symptom:* at a breakpoint in a method called several times, the values you expect don't match the debugger. *Cause:* earlier calls have already returned, and their results now sit in the caller's locals. *Fix:* replay the calls in order up to the pause, then read the frames.
+**Reading a later call's frames as if paused in the first one**
 
-**Expecting a local that hasn't been assigned yet.**
-*Symptom:* a variable you can see in the code is missing from the Variables pane. *Cause:* a breakpoint pauses before its line runs, and a local exists only from its first assignment. *Fix:* step over the line, or pause one line later.
+- *Symptom:* you're at a breakpoint in a method that's called several times, and the values you expect don't match the debugger.
+- *Cause:* earlier calls have already returned, and their results now sit in the caller's locals.
+- *Fix:* replay the calls in order up to the pause, then read the frames.
 
-**Thinking `q = p` copies the object.**
-*Symptom:* changing `q.x` "also changes" `p.x`. *Cause:* only the reference was copied; there is one object. *Fix:* if you need an independent object, create a new one (copying objects safely is a later topic).
+**Expecting a local that hasn't been assigned yet**
 
-**Treating a reference as a number.**
-*Symptom:* `int addr = p;` or `(long) pt` fails with "incompatible types". *Cause:* references never convert to or from numbers, with or without a cast. *Fix:* use `==` to compare identities; keep a reference in a variable, field or array slot of a reference type.
+- *Symptom:* you can see a variable in the code, but it's missing from the Variables pane.
+- *Cause:* a breakpoint pauses before its line runs, and a local exists only from its first assignment.
+- *Fix:* step over the line, or pause one line later.
 
-**Treating identity hash codes or debugger `@` numbers as addresses or unique IDs.**
-*Symptom:* two different objects show the same hash, or an `@` number "changes" between debugging sessions. *Cause:* the identity hash is a generated, non-unique number; the `@` number is a per-session debugger ID. *Fix:* use `==` to test identity; give business objects an ID field of their own.
+**Thinking `q = p` copies the object**
 
-**Looking for an NPE's cause in the top frame only.**
-*Symptom:* the line in the top frame looks correct. *Cause:* the NPE is thrown where `null` is used, often frames away from where it was made. *Fix:* walk down the stack trace to the frame that produced the `null`, and check method inputs at the entrance with `Objects.requireNonNull(x, "x must not be null")` (from `java.util.Objects`) so the trace points at the real caller.
+- *Symptom:* changing `q.x` "also changes" `p.x`.
+- *Cause:* Java copied only the reference. There is one object.
+- *Fix:* if you need an independent object, create a new one. (Copying objects safely is a later topic.)
 
-**Predicting a stack trace without line numbers.**
-*Symptom:* the prediction "matches", but nothing was really tested. *Cause:* a prediction that can't be wrong can't be checked. *Fix:* predict each frame with its line, such as `songAt:3`, `playNext:8`, `main:14`.
+**Treating a reference as a number**
 
-**Believing static means alive and non-static means garbage.**
-*Symptom:* wrong answers about which objects a collection frees. *Cause:* reachability, not `static`, is the rule; a running method's locals are roots too, and objects reached through fields stay alive. *Fix:* for each object, look for a path from any root.
+- *Symptom:* `int addr = p;` or `(long) pt` fails with "incompatible types".
+- *Cause:* references never convert to or from numbers, with or without a cast.
+- *Fix:* use `==` to ask "is it the same object?" Keep a reference in a variable, field or array slot of a reference type.
 
-**Setting a variable to `null` to "free" memory.**
-*Symptom:* memory doesn't drop. *Cause:* `x = null` removes one path; the object goes only when no path is left. *Fix:* clear references only where they'd otherwise linger, such as an array slot that's no longer used.
+**Treating identity hash codes or debugger `@` numbers as addresses or unique IDs**
 
-**Leaving a reference in a slot after removing an element.**
-*Symptom:* the structure reports itself empty, but memory isn't reclaimed. *Cause:* the slot still points at the removed object. *Fix:* in `pop`-like methods, read the element, set the slot to `null`, then return the element.
+- *Symptom:* two different objects show the same hash, or an `@` number "changes" between debugging sessions.
+- *Cause:* the identity hash is a generated number that isn't unique. The `@` number is a debugger ID that lasts one session.
+- *Fix:* use `==` to test identity. Give business objects an ID field of their own.
 
-**Reading `actions[size]` as the top of an array-backed stack.**
-*Symptom:* `peek` returns `null`, or throws `ArrayIndexOutOfBoundsException` when the stack is full. *Cause:* `size` is the index of the first *free* slot. *Fix:* the newest element is at `size - 1`.
+**Looking for an NPE's cause in the top frame only**
 
-**An ever-growing static cache.**
-*Symptom:* heap use rises for days, then `OutOfMemoryError`. *Cause:* a static root keeps every entry reachable. *Fix:* give the cache a size limit or an expiry; start services with `-XX:+HeapDumpOnOutOfMemoryError` so the JVM writes a heap snapshot when it runs out, showing what filled it.
+- *Symptom:* the line in the top frame looks correct.
+- *Cause:* Java throws the NPE where the program uses the `null`, often several frames away from where the `null` was made.
+- *Fix:* walk down the stack trace to the frame that produced the `null`. You can also check a method's inputs at the entrance with `Objects.requireNonNull(x, "x must not be null")` (from `java.util.Objects`). The trace then points at the real caller.
+
+**Predicting a stack trace without line numbers**
+
+- *Symptom:* the prediction "matches", but it tested nothing.
+- *Cause:* you can't check a prediction that can't be wrong.
+- *Fix:* predict each frame with its line, such as `songAt:3`, `playNext:8`, `main:14`.
+
+**Believing static means alive and non-static means garbage**
+
+- *Symptom:* wrong answers about which objects a collection frees.
+- *Cause:* the rule is about reachability, not `static`. A running method's locals are roots too, and objects reached through fields stay alive.
+- *Fix:* for each object, look for a path from any root.
+
+**Setting a variable to `null` to "free" memory**
+
+- *Symptom:* memory use doesn't drop.
+- *Cause:* `x = null` removes one path. The object goes only when no path is left.
+- *Fix:* clear references only where they'd otherwise linger, such as an array slot that's no longer used.
+
+**Leaving a reference in a slot after removing an element**
+
+- *Symptom:* the structure reports itself empty, but its memory isn't reclaimed.
+- *Cause:* the slot still points at the removed object.
+- *Fix:* in methods like `pop`, read the element, set the slot to `null`, then return the element.
+
+**Reading `actions[size]` as the top of an array-backed stack**
+
+- *Symptom:* `peek` returns `null`, or throws `ArrayIndexOutOfBoundsException` when the stack is full.
+- *Cause:* `size` is the index of the first *free* slot.
+- *Fix:* the newest element is at `size - 1`.
+
+**A static cache that only grows**
+
+- *Symptom:* heap use rises for days, then you get an `OutOfMemoryError`.
+- *Cause:* a static root keeps every entry reachable.
+- *Fix:* give the cache a size limit or an expiry time. Also start services with `-XX:+HeapDumpOnOutOfMemoryError`. When memory runs out, the JVM then writes a heap snapshot that shows what filled it.
 
 ---
 
@@ -1004,13 +1107,13 @@ public class Rooms {
 
 <details><summary>Answer</summary>
 
-Replay first: `main` calls `total(3)`; `total` calls `area(3, 2)`, which returns 6 into `one`; `total` then calls `area(3, 5)`, and that's the pause.
+Replay the calls first. `main` calls `total(3)`. `total` calls `area(3, 2)`, which returns 6 into `one`. Then `total` calls `area(3, 5)`, and that's the pause.
 
 - `area` (top): `w = 3`, `h = 5`; `a` not shown yet.
 - `total`: `x = 3`, `one = 6`; `two` and `sum` not shown yet.
 - `main` (bottom): `args`; `t` not shown yet.
 
-Run to the end, the program prints `21`.
+If you let it run to the end, the program prints `21`.
 
 </details>
 
@@ -1034,7 +1137,13 @@ public class Steps {
 
 <details><summary>Answer</summary>
 
-Call 1: `inc(1)` returns 2 into `p`. Call 2: `inc(2)` returns 3 into `q`. Call 3: `inc(3)`, paused.
+Replay the calls first:
+
+- Call 1: `inc(1)` returns 2 into `p`.
+- Call 2: `inc(2)` returns 3 into `q`.
+- Call 3: `inc(3)` is the one that's paused.
+
+So the frames show:
 
 - `inc` (top): `v = 3`; `r` not shown yet.
 - `main`: `args`, `p = 2`, `q = 3`; `s` not shown yet.
@@ -1045,7 +1154,7 @@ Call 1: `inc(1)` returns 2 into `p`. Call 2: `inc(2)` returns 3 into `q`. Call 3
 
 <details><summary>Answer</summary>
 
-`9 7`. The 9 is pushed onto `main`'s operand stack (`bipush 9`), then `putfield` stores it in the `x` field of the one `Point` object on the heap, which both `p` and `q` refer to.
+It prints `9 7`. Java pushes the 9 onto `main`'s operand stack (`bipush 9`). Then `putfield` stores it in the `x` field of the one `Point` object on the heap. Both `p` and `q` refer to that object.
 
 </details>
 
@@ -1063,7 +1172,13 @@ Point copy = pt;            // E
 
 <details><summary>Answer</summary>
 
-Only C and E. A: "bad operand types for binary operator '+'". B: "incompatible types: int[] cannot be converted to int". D: "incompatible types: Point cannot be converted to long". A reference never converts to or from a number, with or without a cast.
+Only C and E compile. The others fail like this:
+
+- A: "bad operand types for binary operator '+'"
+- B: "incompatible types: int[] cannot be converted to int"
+- D: "incompatible types: Point cannot be converted to long"
+
+A reference never converts to or from a number, with or without a cast.
 
 </details>
 
@@ -1071,7 +1186,9 @@ Only C and E. A: "bad operand types for binary operator '+'". B: "incompatible t
 
 <details><summary>Answer</summary>
 
-`a` and `b` are the same object; `c` is a different object with equal fields. Equal identity hash codes don't prove identity, because different objects can share one; only `a == d` proves it.
+`a` and `b` are the same object. `c` is a different object with equal fields.
+
+For the second question: no. Equal identity hash codes don't prove that two references lead to the same object, because different objects can share one. Only `a == d` proves it.
 
 </details>
 
@@ -1086,7 +1203,7 @@ Exception in thread "main" java.lang.NullPointerException: Cannot load from obje
 	at Playlist.main(Playlist.java:14)
 ```
 
-The `null` is used at `songAt` line 3 and was made at `main` line 13. Compiled with `-g`, the message names `"songs"`.
+`songAt` uses the `null` at line 3, but `main` made it at line 13. If you compile with `-g`, the message names `"songs"`.
 
 </details>
 
@@ -1122,7 +1239,8 @@ public class Reach {
 
 <details><summary>Answer</summary>
 
-A and B can be collected: they point to each other, but no root leads into their cycle (`main`'s locals are all `null`). C stays: the static field `keep`, a root, points to it.
+- **A and B can be collected.** They point to each other, but no root leads into their cycle (`main`'s locals are all `null`).
+- **C stays.** The static field `keep`, a root, points to it.
 
 </details>
 
@@ -1162,7 +1280,10 @@ The only root pointing to a `Node` is `w`, a local in the running `main`.
 
 <details><summary>Answer</summary>
 
-After the pushes: `size = 3`, `items = [hello, world, bye]`. The pops set `size` to 2, 1, 0 and return `bye`, `world`, `hello`, but never clear a slot, so at the end `items` is still `[hello, world, bye]`. All three strings stay reachable: `stack` → the `MessageStack` → `items` → each string. Fix: clear the slot in `pop` after reading it.
+- **After the pushes:** `size = 3`, `items = [hello, world, bye]`.
+- **After the pops:** `size` went to 2, 1, 0, and the pops returned `bye`, `world`, `hello`. But they never cleared a slot, so `items` is still `[hello, world, bye]`.
+
+All three strings stay reachable: `stack` → the `MessageStack` → `items` → each string. The fix is to clear the slot in `pop` after reading it.
 
 </details>
 
@@ -1179,7 +1300,7 @@ System.out.println(n + " " + box[0] + " " + other[0]);
 
 <details><summary>Answer</summary>
 
-`7 6 6`. The frame holds `n = 7` (the value itself) and two references, `box` and `other`, to **one** `int[]` of length 1 on the heap, whose element is 6.
+It prints `7 6 6`. The frame holds `n = 7` (the value itself) and two references, `box` and `other`. Both lead to **one** `int[]` of length 1 on the heap, whose element is 6.
 
 </details>
 
@@ -1203,7 +1324,9 @@ class Order {                                                    // 11
 
 <details><summary>Answer</summary>
 
-Line 6 prints `null`: `orders[0]` holds a copy of `o`'s reference, and that `Order`'s `customer` field defaults to `null`; printing `null` is safe. Line 7 throws `NullPointerException` at line 7 because `orders[1]` is `null`: `new Order[2]` filled both slots with `null`, and line 5 only filled slot 0. With `java Defaults.java` the message is `Cannot read field "customer" because "<local2>[1]" is null`; with `-g`, `"orders[1]"`.
+**Line 6 prints `null`.** `orders[0]` holds a copy of `o`'s reference. That `Order`'s `customer` field defaults to `null`, and printing `null` is safe.
+
+**Line 7 throws `NullPointerException`,** because `orders[1]` is `null`. `new Order[2]` filled both slots with `null`, and line 5 filled only slot 0. With `java Defaults.java`, the message is `Cannot read field "customer" because "<local2>[1]" is null`. With `-g`, it says `"orders[1]"`.
 
 </details>
 
@@ -1211,7 +1334,9 @@ Line 6 prints `null`: `orders[0]` holds a copy of `o`'s reference, and that `Ord
 
 <details><summary>Answer</summary>
 
-Reachable: the static field (a root) → the array → every profile in its slots. The collector marks them as alive at every collection, because it frees only what no path reaches; it can't know they won't be used again. Setting the static field to `null` would discard the whole cache, including profiles still in use; the fix is to remove entries no longer needed, for example with a size limit that evicts the least recently used entry, or an expiry time.
+**They're reachable:** the static field (a root) → the array → every profile in its slots. The collector frees only what no path reaches, so it marks the profiles as alive at every collection. It can't know that nobody will use them again.
+
+**The fix** is to remove entries that are no longer needed. For example, set a size limit and drop the entry that nobody has used for the longest time, or give entries an expiry time. Don't set the static field to `null`: that would throw away the whole cache, including profiles still in use.
 
 </details>
 

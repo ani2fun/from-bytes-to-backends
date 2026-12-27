@@ -10,23 +10,29 @@ summary: "Fields, methods and this, static vs instance members, how javac picks 
 ## The short version
 
 - A **class** bundles data (fields) with the functions that work on it (methods). Every object gets its own copy of the **instance** fields, while a **`static`** field exists once for the whole class.
-- An instance method receives a hidden first parameter, **`this`**: the object it was called on. Static methods have no `this`, which is why static code can't use an instance member without naming an object.
-- **Parameters are copies** of the arguments. A method returns exactly one value, and javac proves that **every path returns one**, even in cases where a C compiler would let it slide.
-- **Overloads** must differ in their parameter lists; the return type doesn't count. javac picks an overload **at compile time** in three phases: exact type or widening, then boxing, then varargs.
-- Short constructors and overloads should **delegate** (`this(label, 100)`, `charge(100)`), so every rule lives in exactly one place.
-- Building an object runs in a fixed order: allocate and zero the fields, then `super()`, then the field initializers, then the constructor body. Static fields are set once, by the class initializer, the first time the class is used.
+- An instance method receives a hidden first parameter, **`this`**: the object it was called on. Static methods have no `this`. That's why static code can't use an instance member without naming an object.
+- **Parameters are copies** of the arguments. A method returns at most one value. If it promises a value, javac checks that **every path returns one**, even in cases where a C compiler would let it slide.
+- **Overloads** are methods that share a name. They must differ in their parameter lists; the return type doesn't count. javac picks an overload **at compile time**, in three phases: exact type or widening, then boxing, then varargs.
+- Short constructors and overloads should **delegate**, which means hand the work to the full version (`this(label, 100)`, `charge(100)`). Then every rule lives in exactly one place.
+- Building an object follows a fixed order: allocate and zero the fields, then `super()`, then the field initializers, then the constructor body. Static fields get their starting values once, from the class initializer, the first time the program uses the class.
 
 ## Why it matters
 
-Every line of a Java backend lives inside a method of some class. Request handlers, price calculations and database queries are all methods on objects. If you can't say whether a piece of data belongs to one object or to the whole program, you'll eventually write the classic server bug in which one user's request sees another user's data. And `non-static method ... cannot be referenced from a static context` is the first compiler error almost every Java beginner meets. This chapter explains what's behind it.
+Every line of a Java backend lives inside a method of some class. Request handlers, price calculations and database queries are all methods on objects.
+
+So you need to know whether a piece of data belongs to one object or to the whole program. If you mix them up, you'll eventually write a classic server bug: one user's request sees another user's data.
+
+The same idea is behind the first compiler error almost every Java beginner meets: `non-static method ... cannot be referenced from a static context`. This chapter explains what it means.
 
 ## The concepts
 
-*Every program in this chapter was compiled and run on OpenJDK 21.0.13 (HotSpot, x86-64). None of them uses a feature newer than Java 21, so Java 25 prints the same output; compiler messages are javac 21's and may be worded slightly differently in other versions. The one Java 25-only example, in "Going deeper", is marked as expected output.*
+*I compiled and ran every program in this chapter on OpenJDK 21.0.13 (HotSpot, x86-64). None of them uses a feature newer than Java 21, so Java 25 prints the same output. The compiler messages come from javac 21, and other versions may word them slightly differently. Only one example needs Java 25: question 7 in "Check yourself", which I compiled with JDK 25.*
 
 ### 1. A class is a struct plus the functions that work on it
 
-In C, you might model a wallet like this:
+A **class** is a blueprint, and an **object** is a thing built from it. One house plan can produce a hundred houses, and each house has its own front door colour.
+
+If you know C, start from there. In C, you might model a wallet like this:
 
 ```c
 struct Wallet { const char *owner; long balance_cents; };   // data only
@@ -43,7 +49,7 @@ wallet_deposit(w, 250);
 free(w);
 ```
 
-Java puts the data and its functions in one unit, the class:
+In C, the data and its functions are separate, and you have to connect them yourself. Java puts them in one unit, the class:
 
 ```java
 class Wallet {
@@ -88,18 +94,20 @@ classDiagram
     }
 ```
 
-*What to notice: the underlined members are static and belong to the class; everything else belongs to each `Wallet` object. One class holds both.*
+*What to notice: the underlined members are static and belong to the class. Everything else belongs to each `Wallet` object. One class holds both.*
 
-Four C habits mislead you here:
+Four C habits will mislead you here:
 
 - **There are no free functions.** Every method lives in a class. A "utility function" is a `static` method, such as `Math.max(a, b)`.
-- **There are no prototypes or headers.** javac reads the whole class first, so a method can call another one declared further down.
-- **A variable never holds an object.** `Wallet w` holds a *reference* to an object on the heap. So `Wallet b = w;` copies the reference, not the fields. In C, assigning one struct to another copies every byte.
-- **There are no default arguments and no out-parameters** (`int *out`). A method returns exactly one value. When you need two results, return an object that holds both.
+- **There are no prototypes or headers.** javac reads the whole class first, so a method can call another one that you declare further down.
+- **A variable never holds an object.** `Wallet w` holds a *reference* to an object on the heap, the memory area where objects live. So `Wallet b = w;` copies the reference, not the fields. You now have two names for one wallet. In C, assigning one struct to another copies every byte.
+- **There are no default arguments and no out-parameters** (`int *out`). A method returns at most one value. When you need two results, return an object that holds both.
 
 ### 2. `this`: the hidden first parameter
 
-An instance method is a C function with a `self` pointer that javac passes for you, and you can see it in the bytecode. Compiling the `Wallet` class from the worked examples and running `javap -c -p Wallet` (javap prints the bytecode javac wrote) shows:
+An instance method is a C function with a `self` pointer that javac passes for you. In plain words: when you write `ana.deposit(250)`, the method needs to know *whose* balance to change. `this` is how it knows.
+
+You can see it in the bytecode, the instructions that javac writes. Compile the `Wallet` class from the worked examples and run `javap -c -p Wallet` (javap prints that bytecode):
 
 ```text
 public void deposit(long);          // one parameter in the source...
@@ -121,20 +129,28 @@ The call `ana.deposit(250)` in `main` became:
   27: invokevirtual Wallet.deposit:(J)V
 ```
 
-So `ana.deposit(250)` is `wallet_deposit(&ana, 250)` with nicer syntax. A call to a static method compiles to `invokestatic` instead, and pushes no object at all.
+So `ana.deposit(250)` is `wallet_deposit(&ana, 250)` with nicer syntax. A call to a static method compiles to `invokestatic` instead, and passes no object.
 
 ### 3. Static vs instance
 
-One rule explains everything here:
+One rule explains everything here. An instance member needs an object, and a static member doesn't:
 
-- An **instance** field exists once per object, so it only exists once there is an object.
-- A **static** field exists once per class, from the moment the class is initialized, which happens the first time the program uses it.
+- An **instance** field exists once per object, so it exists only when there's an object.
+- A **static** field exists once per class, from the moment the class is initialized. That happens the first time the program uses the class.
 - Instance code can use static members, because it can always reach its class.
-- Static code can't use instance members without naming an object, because there's no `this` to put in slot 0.
+- Static code can't use instance members without naming an object, because it has no `this` to put in slot 0.
 
-That last point is the error `non-static method balance() cannot be referenced from a static context`. Note that the problem is *which* object, not *when*. Even after a program has created a hundred wallets, a static method that says `balanceCents` still doesn't say whose balance it means. The fix is almost never "make everything static". Usually the code forgot to create an object, or it called through the class name (`Wallet.balance()`) instead of an object (`ana.balance()`). A static method can also take the object as a parameter and name it: `static void reset(Wallet w) { w.balanceCents = 0; }`. That even works for `private` fields, because `private` means "only code in this class", not "only this object".
+Think of a school. "How many pupils does the school have?" has one answer for the whole school: that's static. "What's the pupil's name?" makes sense only once you say *which* pupil: that's instance.
 
-The same rule explains a launcher detail: when a program's `main` isn't static, there's no object yet, so the launcher first creates one with the no-argument constructor and then calls `main` on it.
+That last rule is behind the error `non-static method balance() cannot be referenced from a static context`. The problem is *which* object, not *when*. Even after a program has created a hundred wallets, a static method that says `balanceCents` still doesn't say whose balance it means.
+
+**How to fix it.** The answer is almost never "make everything static". Look for one of these instead:
+
+- The code forgot to create an object.
+- The code called through the class name (`Wallet.balance()`) instead of an object (`ana.balance()`).
+- The method needs the object as a parameter, so that it can name it: `static void reset(Wallet w) { w.balanceCents = 0; }`. This works even for `private` fields, because `private` means "only code in this class", not "only this object".
+
+The same rule explains a detail about starting a program. When a program's `main` isn't static, there's no object yet. So the launcher first creates one with the no-argument constructor, and then calls `main` on it.
 
 Here is memory while `main` is inside `ana.deposit(250)`:
 
@@ -170,13 +186,22 @@ Here is memory while `main` is inside `ana.deposit(250)`:
 <path d="M244 292 L288 292 L288 240 L326 240" fill="none" stroke="#5F5E5A" stroke-width="1.2" marker-end="url(#u01l05a)"/>
 </svg>
 
-*What to notice: `deposit`'s `this` and `main`'s `ana` point to the same object; each object has its own `balanceCents`; `walletsOpened` exists exactly once, however many wallets there are. (In HotSpot, static fields live in the class's `java.lang.Class` object on the heap, and method bytecode lives in a native memory area called Metaspace. Neither belongs to any single `Wallet`.)*
+*What to notice:*
 
-**When to make something static:** make a method static when it uses only its parameters (`toCents`, `Math.max`). Make a field static only for a genuine class-wide fact, such as a count of objects created. A mutable static field is a C global variable, with all of a global's problems (see Common pitfalls).
+- *`deposit`'s `this` and `main`'s `ana` point to the same object.*
+- *Each object has its own `balanceCents`.*
+- *`walletsOpened` exists exactly once, however many wallets there are.*
+
+*(In HotSpot, static fields live in the class's `java.lang.Class` object on the heap. Method bytecode lives in a native memory area called Metaspace. Neither belongs to any single `Wallet`.)*
+
+**When should you make something static?**
+
+- **A method:** when it uses only its parameters (`toCents`, `Math.max`).
+- **A field:** only for a genuine class-wide fact, such as a count of objects created. A static field that can change is a C global variable, with all of a global's problems (see Common pitfalls).
 
 ### 4. Parameters, return values and scope
 
-**Parameters are local variables that start as copies of the arguments.** In `addFee(price)`, the value of `price` is copied into the parameter `cents`, so changing `cents` inside the method can't touch `price`:
+**Parameters are local variables that start as copies of the arguments.** It's like giving someone a photocopy of a form: whatever they write on it, your original stays the same. In `addFee(price)`, Java copies the value of `price` into the parameter `cents`. So changing `cents` inside the method can't touch `price`:
 
 ```java
 static long addFee(long cents) {   // cents starts as a copy of the caller's argument
@@ -185,23 +210,28 @@ static long addFee(long cents) {   // cents starts as a copy of the caller's arg
 }
 ```
 
-This works exactly as it does in C. For an object parameter, what gets copied is the reference, which is still a copy; the next chapters return to this.
+This works exactly as it does in C. For an object parameter, Java copies the reference. That's still a copy, but it leads to the same object. Lessons 6 and 7 come back to this.
 
-**A method declares one return type,** or `void` for none, and **javac checks that every path ends in a `return` with a value.** If any path can reach the closing brace, the method doesn't compile:
+**A method declares one return type,** or `void` if it returns nothing. **javac checks that every path ends in a `return` with a value,** unless the method is `void`. If any path can reach the closing brace, the method doesn't compile:
 
 ```java
 static int half(int x) { if (x > 0) return x / 2; }   // error: missing return statement
 ```
 
-A C compiler accepts the same function (with `-Wall`, gcc only warns "control reaches end of non-void function"), and using the result of `half(-4)` is undefined behavior. javac's *flow analysis* rejects it outright. That's the same analysis that rejects reading a local variable before it's assigned, and code that can never run (an `unreachable statement`, such as a line right after a `return` in the same block).
+A C compiler accepts the same function. With `-Wall`, gcc only warns "control reaches end of non-void function". If you then use the result of `half(-4)`, you get undefined behavior.
 
-Flow analysis doesn't reason about values. This covers every possible `int`, and it still fails:
+javac rejects it outright, thanks to its *flow analysis*, which follows every path through a method. The same analysis rejects two other mistakes:
+
+- reading a local variable before it has a value;
+- code that can never run (an `unreachable statement`), such as a line right after a `return` in the same block.
+
+Flow analysis doesn't work out what your conditions mean. This method covers every possible `int`, and it still fails:
 
 ```java
 static int sign(int x) { if (x > 0) return 1; if (x <= 0) return 0; }   // error: missing return statement
 ```
 
-All javac sees is two `if` statements that might both be false. Make the last case unconditional, with an `else` or a final `return`.
+All javac sees is two `if` statements that might both be false. To fix it, make the last case unconditional, with an `else` or a final `return`.
 
 ```mermaid
 flowchart TD
@@ -213,27 +243,30 @@ flowchart TD
 
 *What to notice: javac checks paths, not values. If any path through the method reaches the end without a `return`, the method doesn't compile.*
 
-**Varargs.** `static int sum(int... values)` accepts any number of `int`s, including none. Inside the method, `values` is an `int[]`. A varargs parameter must come last. Unlike C's `...`, where `printf("%d", 3.5)` compiles and misbehaves, every argument is type-checked.
+**Varargs** is short for "variable number of arguments". `static int sum(int... values)` accepts any number of `int`s, including none. Inside the method, `values` is an `int[]`. A varargs parameter must come last. Java checks the type of every argument. C's `...` doesn't: `printf("%d", 3.5)` compiles and misbehaves.
 
-**Scope.** A local variable lives from its declaration to the closing `}` of its block. Java adds two rules that C doesn't have:
+**Scope** is the part of the code where a variable exists. A local variable lives from its declaration to the closing `}` of its block. Java adds two rules that C doesn't have:
 
-- A local variable must be *definitely assigned* before it's read, or javac refuses with `variable x might not have been initialized`. In C, you'd silently read stack garbage.
+- A local variable must be *definitely assigned* (given a value on every path) before anything reads it. Otherwise, javac refuses with `variable x might not have been initialized`. In C, you'd silently read stack garbage.
 - Fields, unlike locals, start with a default value: `0`, `0.0`, `false`, `'\u0000'` or `null`. That's the zeroing `new` does.
 
-A parameter or local variable may have the same name as a field. Inside that method, the name then refers to the local and hides (**shadows**) the field. That's why constructors write `this.owner = owner`: `this.owner` is the field, and plain `owner` is the parameter. (One local can't shadow another local, though.)
+A parameter or local variable may have the same name as a field. Inside that method, the name then means the local, which hides (**shadows**) the field. That's why constructors write `this.owner = owner`: `this.owner` is the field, and plain `owner` is the parameter. (One local can't shadow another local, though.)
 
 ### 5. Overloading: how javac picks a method
 
-Overloads share a name but differ in their **parameter lists**: the number of parameters, their types, or the order of their types. Neither the return type nor the parameter names count. Two methods that differ only in their return type don't compile:
+Overloads share a name but differ in their **parameter lists**: the number of parameters, their types, or the order of their types. Neither the return type nor the parameter names count. So two methods that differ only in their return type don't compile:
 
 ```java
 static int twice(int x) { return 2 * x; }
 static long twice(int x) { return 2L * x; }   // error: method twice(int) is already defined in class Counter
 ```
 
-The reason is that javac picks an overload from the *arguments* alone. A call such as `twice(5);` that ignores the result gives javac nothing to choose by, and `long r = twice(5);` would fit both, since an `int` widens to `long`.
+The reason is that javac picks an overload from the *arguments* alone:
 
-Whether a method is static doesn't count either. A static method and an instance method may share a name as long as their parameter lists differ:
+- A call such as `twice(5);` ignores the result, so it gives javac nothing to choose by.
+- `long r = twice(5);` would fit both, since an `int` widens to `long`.
+
+Whether a method is static doesn't count either. A static method and an instance method may share a name, as long as their parameter lists differ:
 
 ```java run
 public class Mixed {
@@ -251,15 +284,17 @@ static f(int)
 instance f(long)
 ```
 
-But `static void g(int x) {}` next to `void g(int x) {}` fails with `method g(int) is already defined in class Clash`. Static methods are overloaded all the time: `Math.max` has four overloads, for `int`, `long`, `float` and `double`.
+But `static void g(int x) {}` next to `void g(int x) {}` fails with `method g(int) is already defined in class Clash`. Overloaded static methods are common: `Math.max` has four overloads, for `int`, `long`, `float` and `double`.
 
-**javac chooses an overload at compile time,** from the *declared* types of the arguments, in up to three phases (JLS §15.12.2). It stops at the first phase that finds any match:
+**javac chooses an overload at compile time,** from the *declared* types of the arguments. It works in up to three phases (JLS §15.12.2), and stops at the first phase that finds any match:
 
 1. **Exact type or widening only:** `int → long → float → double`, `char → int`, or a class to one of its parents. No boxing, no varargs.
-2. **Boxing and unboxing allowed:** `int ↔ Integer`, `double ↔ Double`, and so on.
+2. **Boxing and unboxing allowed:** `int ↔ Integer`, `double ↔ Double`, and so on. (Boxing wraps a primitive value in an object; unboxing takes it out again.)
 3. **Varargs allowed.**
 
-If a phase finds several matches, javac takes the **most specific** one: the one whose parameter types could all be passed on to the others (`int` is more specific than `long`, and `String` more specific than `Object`). If no single method is most specific, the call doesn't compile: `reference to f is ambiguous`.
+It's like finding a parking space. First you look right outside the door. Only if there's nothing there do you try the next street, and only then the car park across town. You never go on to compare all three.
+
+If a phase finds several matches, javac takes the **most specific** one. That's the method whose parameter types could all be passed on to the others: `int` is more specific than `long`, and `String` is more specific than `Object`. If no single method is most specific, the call doesn't compile: `reference to f is ambiguous`.
 
 ```mermaid
 flowchart TD
@@ -274,7 +309,7 @@ flowchart TD
     MS -- no --> E2["Compile error:<br/>reference to f is ambiguous"]
 ```
 
-*What to notice: boxing and varargs are only fallbacks, so a match in an earlier phase wins even when a later phase would fit "better". Every outcome is decided at compile time.*
+*What to notice: boxing and varargs are only fallbacks. A match in an earlier phase wins, even when a later phase would fit "better". javac decides all of this at compile time.*
 
 Overloading explains some output that looks surprising at first:
 
@@ -298,11 +333,16 @@ log(double)
 B
 ```
 
-Overloading is not overriding. **Overloading** is chosen by javac, from declared types, at compile time. **Overriding**, where a subclass replaces a parent's method, is chosen by the JVM, from the object's real class, at run time. With `Object o = "hi";` and the overloads `print(Object)` and `print(String)`, the call `print(o)` runs `print(Object)`.
+**Overloading is not overriding.** The names look alike, but they're different ideas:
+
+- **Overloading:** several methods share a name. *javac* chooses one, from declared types, at compile time.
+- **Overriding:** a subclass replaces a parent's method. The *JVM* chooses, from the object's real class, at run time.
+
+Here's the difference in action. With `Object o = "hi";` and the overloads `print(Object)` and `print(String)`, the call `print(o)` runs `print(Object)`. The object really is a `String`, but javac looks only at the declared type of `o`.
 
 ### 6. Constructors and chaining
 
-A **constructor** has the class's name and no return type. `new` allocates the object and zeroes its fields, then the constructor fills them in. Constructors can be overloaded like methods, and one constructor can hand off to another with `this(...)`:
+A **constructor** is the code that sets up a new object. It has the class's name and no return type. `new` allocates the object and zeroes its fields, and then the constructor fills them in. You can overload constructors like methods, and one constructor can hand off to another with `this(...)`:
 
 ```java
 public Battery(String label, int percent) {   // the full constructor does the work
@@ -316,7 +356,9 @@ public Battery(String label) {
 }
 ```
 
-Delegating matters more than it looks, because the copied alternative prints the same output *today*. Here's what happens later. Version 1 of a ticket system copied the constructor's body instead of delegating. Version 2 then gave every ticket a unique number, but added it only to the constructor its author had open:
+The alternative to delegating is to copy the full constructor's code into the short one. *Today*, both print the same output, so delegating may look like a matter of taste. It isn't. Look at what happens later.
+
+Version 1 of a ticket system copied the constructor's body. Version 2 then gave every ticket a unique number, but its author added that rule only to the constructor they had open:
 
 ```java run
 // Ticket.java (version with a copied constructor body) · run with: java Ticket.java
@@ -361,7 +403,9 @@ public class Ticket {
 #0 match x1
 ```
 
-Two tickets now share number 0. In a real system, that could mean two customers holding the same booking, or a lookup by number returning the wrong one. It compiled without a warning. Replace the 1-parameter constructor's body with one line:
+Two tickets now share number 0. In a real system, that could mean two customers with the same booking, or a lookup by number that returns the wrong one. And it compiled without a warning.
+
+To fix it, replace the body of the 1-parameter constructor with one line:
 
 ```java
     public Ticket(String event) {
@@ -369,7 +413,7 @@ Two tickets now share number 0. In a real system, that could mean two customers 
     }
 ```
 
-and the same program prints:
+Now the same program prints:
 
 ```text
 #1 concert x2
@@ -377,9 +421,13 @@ and the same program prints:
 #3 match x1
 ```
 
-This pattern is called **constructor chaining**: the short constructors fill in defaults and call the full one, so a rule added there reaches every way of building the object. Overloaded methods work the same way. `charge()` should call `charge(100)` rather than set the field itself, so that a rule added to `charge(int)` later (an audit record, a limit) covers both. Making a field `final` catches part of the problem: with `number` declared `final`, javac rejects the copied constructor with `variable number might not have been initialized`. But a rule that isn't a field assignment, such as a check, a log line or a counter, gets skipped silently.
+This pattern is called **constructor chaining**. The short constructors fill in defaults and call the full one. A rule you add there reaches every way of building the object.
 
-**Java supplies a no-argument constructor only when a class declares none.** Once `Wallet(long)` exists, `new Wallet()` fails with `constructor Wallet in class Wallet cannot be applied to given types`.
+Overloaded methods work the same way. `charge()` should call `charge(100)` rather than set the field itself. If you later add a rule to `charge(int)`, such as an audit record or a limit, it covers both.
+
+Making a field `final` catches part of the problem. With `number` declared `final`, javac rejects the copied constructor with `variable number might not have been initialized`. But it can't help with a rule that isn't a field assignment, such as a check, a log line or a counter. The copied constructor skips those silently.
+
+**Java supplies a no-argument constructor only when a class declares no constructor at all.** Once `Wallet(long)` exists, `new Wallet()` fails with `constructor Wallet in class Wallet cannot be applied to given types`.
 
 Here's the full journey of `new Order("Ben", 1_000)`, using the `Order` class from the worked examples:
 
@@ -403,11 +451,11 @@ sequenceDiagram
     Note over M: astore: b now holds a usable object
 ```
 
-*What to notice: the constructor that was called, `Order(String, long)`, is entered first but finishes last. `Object`'s constructor and all the real work run in the middle, exactly once. The parts of this picture that javac adds on its own (the hidden `super()` and the placement of field initializers) are covered next.*
+*What to notice: `Order(String, long)`, the constructor you called, starts first but finishes last. `Object`'s constructor and all the real work run in the middle, exactly once. javac adds some parts of this picture on its own: the hidden `super()` and the placement of field initializers. The next section covers them.*
 
 ### Going deeper: what javac and the JVM do when you build an object
 
-This part goes beyond the core lesson. It draws on the Java Language Specification (JLS §8.8.7 and §12.5), the JVM Specification (JVMS §4.10 and §5.5) and JEP 513. The bytecode comes from compiling the `Order` class in the worked examples and running `javap -c -p Order`.
+This part goes beyond the core lesson, so you can skip it on a first read. It draws on the Java Language Specification (JLS §8.8.7 and §12.5), the JVM Specification (JVMS §4.10 and §5.5) and JEP 513. To see the same bytecode yourself, compile the `Order` class from the worked examples and run `javap -c -p Order`.
 
 #### `new` is two separate steps
 
@@ -423,7 +471,12 @@ This part goes beyond the core lesson. It draws on the Java Language Specificati
 14: astore_1                        // the copy that's left goes into `a`
 ```
 
-This is C's `malloc` followed by an init function, with two differences. First, `new` zeroes the memory, like `calloc` rather than `malloc`. Second, the JVM won't let anything use the object between the two steps. When the class is loaded, the bytecode verifier gives the reference returned by `new` a special type, "uninitialized", until an `<init>` method has run on it (JVMS §4.10.2.4). Bytecode that calls a method on that reference, stores it in a field or passes it anywhere before then is rejected before it ever runs. In C, nothing stops you from reading a field right after `malloc` and getting garbage.
+This is C's `malloc` followed by an init function, with two differences:
+
+- **`new` zeroes the memory,** so it's like `calloc` rather than `malloc`.
+- **The JVM doesn't let anything use the object between the two steps.** It's like a new building that nobody may enter until the inspector has signed it off.
+
+Here's how the second one works. When the JVM loads the class, the bytecode verifier gives the reference returned by `new` a special type, "uninitialized". It keeps that type until an `<init>` method has run on it (JVMS §4.10.2.4). Before then, bytecode may not call a method on that reference, store it in a field or pass it anywhere. If it tries, the verifier rejects it before it ever runs. In C, nothing stops you from reading a field right after `malloc` and getting garbage.
 
 #### A constructor is a method named `<init>`, with a hidden first line
 
@@ -448,9 +501,13 @@ public Order(String, long);
    7: return
 ```
 
-Every class has a parent class; one declared without `extends` gets `java.lang.Object`. A constructor that doesn't start with `this(...)` or `super(...)` gets a `super();` inserted by javac (JLS §8.8.7), which is the `Object.<init>` call at offset 1. The 2-parameter constructor contains no such call: only the constructor at the end of a `this(...)` chain calls `super()`. However long the chain is, `Object`'s constructor runs exactly once per object.
+Every class has a parent class. A class declared without `extends` gets `java.lang.Object`. If a constructor doesn't start with `this(...)` or `super(...)`, javac inserts a `super();` (JLS §8.8.7). That's the `Object.<init>` call at offset 1.
+
+The 2-parameter constructor contains no such call. Only the constructor at the end of a `this(...)` chain calls `super()`. So however long the chain is, `Object`'s constructor runs exactly once per object.
 
 #### Field initializers are pasted into constructors
+
+A **field initializer** is a value you give a field where you declare it, like the `= 1` here:
 
 ```java
 public class Badge {
@@ -474,11 +531,18 @@ Badge(String);
    0: ... invokespecial Badge.<init>(String, int)   // no initializer here
 ```
 
-The `= 1` isn't stored on the field. javac copies instance field initializers into **every constructor that calls `super(...)`**, right after that call and in source order, and leaves them out of constructors that start with `this(...)`. Pasting them there too would run them twice for one object, because the chain still ends in a constructor that has them. JLS §12.5 spells out the full order for one constructor: run any statements before an explicit `this(...)`/`super(...)` call; process that call (for `this(...)`, the whole procedure repeats for the other constructor, and the initializers are skipped here); after a `super(...)` call, run the field initializers; then run the rest of the body.
+Java doesn't store the `= 1` with the field. javac copies instance field initializers into **every constructor that calls `super(...)`**, right after that call and in source order. It leaves them out of constructors that start with `this(...)`. If it pasted them there too, they'd run twice for one object, because the chain always ends in a constructor that has them.
+
+JLS §12.5 spells out the full order for one constructor:
+
+1. Run any statements before an explicit `this(...)` or `super(...)` call.
+2. Process that call. For `this(...)`, the whole procedure repeats for the other constructor, and step 3 is skipped here.
+3. After a `super(...)` call, run the field initializers.
+4. Run the rest of the body.
 
 #### The static side: `<clinit>`, run once
 
-`private static int ordersPlaced = 0;` becomes a separate method, which javap prints as `static {}` and whose real name in the class file is `<clinit>`:
+The line `private static int ordersPlaced = 0;` becomes a separate method. javap prints it as `static {}`, but its real name in the class file is `<clinit>`, short for "class initializer":
 
 ```text
 static {};
@@ -487,11 +551,21 @@ static {};
    4: return
 ```
 
-Nothing is initialized at compile time; javac only writes these instructions. The JVM runs `<clinit>` once, when the class is first actively used (JVMS §5.5): the first `new`, the first call to one of its static methods, or the first read or write of one of its static fields. For a class whose `main` is being launched, that happens before `main` starts. The JVM holds a lock while `<clinit>` runs, so even if many threads touch the class at once, it runs exactly once. (The explicit `= 0` is redundant, since the field was already zeroed when the class was loaded, but javac emits the store anyway.)
+Nothing is initialized at compile time; javac only writes these instructions. The JVM runs `<clinit>` once, when the program first actively uses the class (JVMS §5.5). That's the first time one of these happens:
+
+- a `new` of the class;
+- a call to one of its static methods;
+- a read or write of one of its static fields.
+
+For the class whose `main` you launch, it happens before `main` starts. The JVM holds a lock while `<clinit>` runs. So even if many threads touch the class at once, it runs exactly once.
+
+(The explicit `= 0` is redundant. The JVM already zeroed the field when it prepared the class. javac emits the store anyway.)
 
 #### `++ordersPlaced` is three steps, which matters on a server
 
-Offsets 5-11 above are `getstatic` (read), `iconst_1` + `iadd` (add 1) and `putstatic` (write back). Reading, adding and writing are separate instructions, not one indivisible step. A web server runs many requests at the same time on different **threads** (independent lines of execution that share one heap). Two requests that each create an order at the same moment can interleave like this:
+Look at offsets 5-11 above. They hold `getstatic` (read), `iconst_1` + `iadd` (add 1) and `putstatic` (write back). Reading, adding and writing are separate instructions, not one step that nothing can interrupt.
+
+A web server runs many requests at the same time, on different **threads** (independent lines of execution that share one heap). Suppose two requests each create an order at the same moment. Their steps can mix like this:
 
 ```mermaid
 sequenceDiagram
@@ -506,19 +580,42 @@ sequenceDiagram
     Note over T1,T2: 7 orders exist, the counter says 6, and two orders are #6
 ```
 
-*What to notice: each thread's update is correct on its own; the bug is in the interleaving. One update is lost.*
+*What to notice: each thread's update is correct on its own. The bug is in how they mix. One update is lost.*
 
-This is called a **lost update**. The JIT compiler can make it more likely, since it may keep the value in a CPU register. The standard fixes are `AtomicInteger.incrementAndGet()` or a lock. The takeaway for now is that `++` on a shared field isn't safe with multiple threads, even though it looks like one operation.
+This is called a **lost update**. Picture two people updating one whiteboard counter. Both read "5", both work out "6" in their heads, and both write "6". Two things were counted, but the number went up by one.
+
+The JIT compiler can make a lost update more likely, since it may keep the value in a CPU register. The standard fixes are `AtomicInteger.incrementAndGet()` or a lock. For now, remember this: `++` on a shared field isn't safe with multiple threads, even though it looks like one operation.
 
 #### Small methods cost nothing in hot code
 
-The JIT compiler *inlines* small methods: it copies the called method's body into the caller and removes the call. On OpenJDK 21's HotSpot (x86-64), `-XX:+PrintFlagsFinal` shows the defaults: methods up to 35 bytes of bytecode are inlined (`MaxInlineSize`), and frequently called ones up to 325 bytes (`FreqInlineSize`). So write small, well-named methods, and never hand-inline them for speed.
+The JIT compiler *inlines* small methods: it copies the called method's body into the caller and removes the call. On OpenJDK 21's HotSpot (x86-64), `-XX:+PrintFlagsFinal` shows the default limits:
+
+- methods up to 35 bytes of bytecode (`MaxInlineSize`);
+- methods that are called often, up to 325 bytes (`FreqInlineSize`).
+
+So write small, well-named methods. Never merge them by hand to gain speed.
 
 #### Java 25: code before `this(...)` (JEP 513)
 
-Up to Java 24 (without preview features), `this(...)` or `super(...)` had to be a constructor's first statement; javac 21 rejects `Early() { int v = 2; this(v); }` with `call to this must be first statement in constructor`. JDK 25 makes **flexible constructor bodies** final (JEP 513). Statements may now come before the call, in what the JLS calls the constructor's *prologue*.
+Up to Java 24 (without preview features), `this(...)` or `super(...)` had to be a constructor's first statement. javac 21 rejects `Early() { int v = 2; this(v); }` with `call to this must be first statement in constructor`. JDK 25 makes **flexible constructor bodies** final (JEP 513). Statements may now come before the call, in a part that the JLS calls the constructor's *prologue*.
 
-The prologue runs while the object is still uninitialized, so it can't use the object under construction. That rules out reading its fields, calling its instance methods and passing `this` anywhere. A `return` statement isn't allowed there either. The prologue can compute values from the parameters, validate arguments (and throw an exception) and call static methods. It may also assign the class's own fields that have no initializer, which mostly matters once a class has a real parent. For the exact rules, see the JEP 513 page linked in the references.
+The prologue runs while the object is still uninitialized, so it can't use the object under construction.
+
+**It can't:**
+
+- read the object's fields;
+- call its instance methods;
+- pass `this` anywhere;
+- contain a `return` statement.
+
+**It can:**
+
+- compute values from the parameters;
+- check arguments, and throw an exception if they're wrong;
+- call static methods;
+- assign the class's own fields that have no initializer. That mostly matters once a class has a real parent.
+
+For the exact rules, see the JEP 513 page linked in the references.
 
 ## Worked examples
 
@@ -873,7 +970,13 @@ batteries made: 3
 
 ### Order: a complete class written from a spec
 
-The spec: every order gets a unique id (1, 2, 3… whichever constructor made it); a quantity below 1 becomes 1; `add(int)` ignores 0 and negative amounts; `add()` adds one item through `add(int)`; `size()` is `"single"` for 1 item, `"small"` for 2-9 and `"bulk"` for 10 or more.
+The spec:
+
+- Every order gets a unique id (1, 2, 3…), whichever constructor made it.
+- A quantity below 1 becomes 1.
+- `add(int)` ignores 0 and negative amounts.
+- `add()` adds one item through `add(int)`.
+- `size()` is `"single"` for 1 item, `"small"` for 2-9 and `"bulk"` for 10 or more.
 
 **Faded version.** It compiles, but six steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
 
@@ -1028,7 +1131,10 @@ public class Order {
 orders placed: 3
 ```
 
-Two experiments confirm the compiler rules from this chapter. Adding `int add(int more)` next to `void add(int more)` gives `method add(int) is already defined in class Order`. Deleting the final `else` branch of `size()` gives `missing return statement`.
+Two experiments confirm the compiler rules from this chapter:
+
+- Add `int add(int more)` next to `void add(int more)`, and you get `method add(int) is already defined in class Order`.
+- Delete the final `else` branch of `size()`, and you get `missing return statement`.
 
 </details>
 
@@ -1036,62 +1142,69 @@ Two experiments confirm the compiler rules from this chapter. Adding `int add(in
 
 **Copying a constructor's body instead of delegating**
 - *Symptom:* everything works today. Months later, a new rule (a unique id, a validation check) applies to objects built one way but not another, as with the duplicate `#0` tickets in section 6.
-- *Cause:* the short constructor or overload repeats the full one's logic, so a change made in one place never reaches the copy. Tests that check only today's output can't catch it.
-- *Fix:* short constructors call `this(...)` and short overloads call the full overload. Read the spec's exact words too: "one line" or "by calling X" is part of the requirement, not a suggestion.
+- *Cause:* the short constructor or overload repeats the full one's logic. A change made in one place never reaches the copy. Tests that check only today's output can't catch it.
+- *Fix:* make short constructors call `this(...)`, and make short overloads call the full overload. Read the spec's exact words too: "one line" or "by calling X" is part of the requirement, not a suggestion.
 
 **Overloads that differ only in return type**
 - *Symptom:* `method twice(int) is already defined in class Counter`.
-- *Cause:* overloads are told apart by their parameter lists only. The return type and `static` play no part.
+- *Cause:* javac tells overloads apart by their parameter lists only. The return type and `static` play no part.
 - *Fix:* change the parameter list or the name.
 
 **`missing return statement` when every case seems to be covered**
-- *Symptom:* a method with `if (x > 0) return …;` and nothing after it, or two `if`s that together cover every value, doesn't compile.
-- *Cause:* javac's flow analysis checks paths, not values. A path that can reach the closing brace has no return value. (A C compiler would accept this, and the result would be undefined.)
+- *Symptom:* a method doesn't compile. It has `if (x > 0) return …;` and nothing after it, or two `if`s that together cover every value.
+- *Cause:* javac's flow analysis checks paths, not values. A path that can reach the closing brace has no return value. (A C compiler would accept this, and using the result would be undefined behavior.)
 - *Fix:* make the last case unconditional, with an `else` or a final `return`.
 
 **`non-static … cannot be referenced from a static context`**
 - *Symptom:* a static method (often `main`) uses an instance field or method, or calls one through the class name, such as `Wallet.balance()`.
-- *Cause:* static code has no `this`, so a bare instance member doesn't say which object it belongs to. This holds however many objects exist; it's about *which* object, not *when*.
-- *Fix:* name an object (`ana.balance()`, or a parameter such as `c.count`). Making the member static is the wrong fix unless the data really is class-wide.
+- *Cause:* static code has no `this`, so a bare instance member doesn't say which object it belongs to. It makes no difference how many objects exist: the question is *which* object, not *when*.
+- *Fix:* name an object (`ana.balance()`, or a parameter such as `c.count`). Don't make the member static, unless the data really is class-wide.
 
 **Assuming fields are set when the code compiles**
-- *Symptom:* confusion about when a static field gets its value, or the belief that only the first object's fields get zeroed.
+- *Symptom:* you're not sure when a static field gets its value, or you believe that only the first object's fields get zeroed.
 - *Cause:* mixing up what javac does with what the JVM does.
-- *Fix:* javac only writes instructions. The JVM runs `<clinit>` at run time, on the class's first active use, and `new` zeroes the fields of *every* object it creates.
+- *Fix:* remember that javac only writes instructions. The JVM runs `<clinit>` at run time, on the class's first active use. `new` zeroes the fields of *every* object it creates.
 
 **Self-assignment in a constructor**
 - *Symptom:* a field stays `0` or `null` after construction. `Point(int x, int y) { x = x; this.y = y; }` gives the point `0,4` for `new Point(3, 4)`.
-- *Cause:* the parameter shadows the field, so `x = x` assigns the parameter to itself. javac compiles it without a warning, even with `-Xlint:all`; IntelliJ IDEA does flag it.
-- *Fix:* write `this.x = x`. Declaring the field `final` turns the mistake into a compile error.
+- *Cause:* the parameter shadows the field, so `x = x` assigns the parameter to itself. javac compiles it without a warning, even with `-Xlint:all`. IntelliJ IDEA does flag it.
+- *Fix:* write `this.x = x`. If you declare the field `final`, the mistake becomes a compile error.
 
 **Calling `new` inside a constructor to "init" the object**
-- *Symptom:* the object stays empty, or, with a `final` field, `variable label might not have been initialized`.
+- *Symptom:* the object stays empty. With a `final` field, you get `variable label might not have been initialized`.
 - *Cause:* `new Bat(label, 100);` inside a constructor builds a second, separate object and throws it away.
 - *Fix:* delegate with `this(label, 100);`.
 
 **The missing no-argument constructor**
-- *Symptom:* `constructor Wallet in class Wallet cannot be applied to given types` on `new Wallet()`. Later, frameworks that create objects for you, such as JSON and database libraries, fail the same way.
+- *Symptom:* `constructor Wallet in class Wallet cannot be applied to given types` on `new Wallet()`. Later, frameworks that create objects for you, such as JSON and database libraries, can fail for the same reason.
 - *Cause:* Java supplies a no-argument constructor only when a class declares no constructor at all.
 - *Fix:* declare one explicitly if callers or frameworks need it.
 
-**Mutable static state on a server**
-- *Symptom:* one user sees another user's data; counters lose updates under load; unit tests pass alone but fail when run together.
-- *Cause:* a backend serves many requests at once on different threads, all running the same code. A `static` field, or a field on one shared object, that stores per-request data such as the current user is visible to every request. `++` on a shared field is three separate steps (see "Going deeper").
-- *Fix:* keep per-request data in local variables and parameters; keep static fields for constants and genuinely class-wide facts; use thread-safe types for shared counters.
+**Static state that changes, on a server**
+- *Symptom:* one user sees another user's data. Counters lose updates under load. Unit tests pass alone but fail when run together.
+- *Cause:* a backend serves many requests at once on different threads, all running the same code. Suppose a `static` field, or a field on one shared object, stores data about one request, such as the current user. Every other request can see it. And `++` on a shared field is three separate steps (see "Going deeper").
+- *Fix:* keep per-request data in local variables and parameters. Keep static fields for constants and genuinely class-wide facts. Use thread-safe types for shared counters.
 
 **Calling a static method through a variable**
-- *Symptom:* code that looks object-specific isn't. `Counter c = null; c.created();` even runs without a `NullPointerException`.
-- *Cause:* javac compiles the call to `invokestatic` using only the variable's declared type; the variable's value is never used.
+- *Symptom:* code looks as if it's about one object, but it isn't. `Counter c = null; c.created();` even runs without a `NullPointerException`.
+- *Cause:* javac compiles the call to `invokestatic`, using only the variable's declared type. It never uses the variable's value.
 - *Fix:* call static methods through the class name: `Counter.created()`. IntelliJ IDEA warns about calls through an instance.
 
 **Overload choices that surprise**
 - *Symptom:* `System.out.println('A' + 1)` prints `66`; `log(5)` picks `log(double)` over `log(Object)`.
-- *Cause:* javac picks from declared types in phases: `'A' + 1` is an `int`, and widening wins over boxing.
-- *Fix:* know the three phases, and don't write same-length overloads that behave differently. Effective Java advises using overloading judiciously and giving such methods different names instead.
+- *Cause:* javac picks from declared types, in phases. `'A' + 1` is an `int`, and widening wins over boxing.
+- *Fix:* know the three phases. Don't write overloads with the same number of parameters that behave differently. The book *Effective Java* advises you to use overloading with care, and to give such methods different names instead.
 
 ## Check yourself
 
-**1. Complete the faded example.** In this `Battery` class, write the 1-parameter constructor (one line: a battery made without a percent starts at 100, and `batteriesMade` still goes up by exactly 1), `charge(int points)` (never above 100, reusing `clamp`), `charge()` (fills to 100 by calling `charge(int)`) and a static `made()`. Then predict the output of the `main` shown in the worked example, and say what `Battery.use(10);` in `main` does.
+**1. Complete the faded example.** In this `Battery` class, write four members:
+
+- the 1-parameter constructor, in one line: a battery made without a percent starts at 100, and `batteriesMade` still goes up by exactly 1;
+- `charge(int points)`: never above 100, reusing `clamp`;
+- `charge()`: fills to 100 by calling `charge(int)`;
+- a static `made()`.
+
+Then predict the output of the `main` shown in the worked example, and say what `Battery.use(10);` in `main` does.
 
 <details>
 <summary>Answer</summary>
@@ -1178,11 +1291,11 @@ torch 70%
 batteries made: 3
 ```
 
-For `new Battery("drill")`, `batteriesMade++` runs once: the 1-parameter constructor has no `++` of its own, and the 2-parameter body runs once.
+For `new Battery("drill")`, `batteriesMade++` runs once. The 1-parameter constructor has no `++` of its own, and the 2-parameter body runs once.
 
-`Battery.use(10);` doesn't compile: `non-static method use(int) cannot be referenced from a static context`. `use` reads and writes `percent`, which means `this.percent`, and the call names no battery whose charge to drain. Fix it by naming an object: `phone.use(10)`.
+`Battery.use(10);` doesn't compile: `non-static method use(int) cannot be referenced from a static context`. `use` reads and writes `percent`, which means `this.percent`, and the call doesn't say which battery to drain. Fix it by naming an object: `phone.use(10)`.
 
-Copying the 2-parameter constructor's body into the 1-parameter one, or setting `percent = 100` directly in `charge()`, prints the same four lines, but it duplicates logic (see Common pitfalls).
+You could also copy the 2-parameter constructor's body into the 1-parameter one, or set `percent = 100` directly in `charge()`. The program would print the same four lines, but you'd have the same logic in two places (see Common pitfalls).
 
 </details>
 
@@ -1208,7 +1321,13 @@ public class Lamp {
 <details>
 <summary>Answer</summary>
 
-`3 60`. Two objects exist: `c = a` copies a reference and creates nothing. During `new Lamp()`, `made++` runs twice: first in `Lamp(int)`, during the hand-off, then in `Lamp()` after `this(60)` returns. `new Lamp(100)` adds the third.
+It prints `3 60`.
+
+- **Objects:** two exist. `c = a` copies a reference and creates nothing.
+- **`made++` during `new Lamp()`:** it runs twice. The first time is in `Lamp(int)`, during the hand-off. The second is in `Lamp()`, after `this(60)` returns.
+- **The third count** comes from `new Lamp(100)`.
+
+So `made` is 3 although only two lamps exist. That's the bug that delegating is meant to prevent: count in one constructor only.
 
 </details>
 
@@ -1230,9 +1349,9 @@ public class Pick {
 <details>
 <summary>Answer</summary>
 
-`long Object varargs long`.
+It prints `long Object varargs long`.
 
-- `f(7)`: phase 1, since `int` widens to `long`. `Integer` would need boxing, so it's never considered.
+- `f(7)`: phase 1, since `int` widens to `long`. `Integer` would need boxing, so javac never considers it.
 - `f(3.0)`: phase 2. Turning a `double` into a `long` would be narrowing, so phase 1 finds nothing. Boxing gives a `Double`, which fits `Object` but not `Integer`.
 - `f(7, 8)`: phase 3, since only the varargs method takes two arguments.
 - `f('A')`: phase 1, since `char` widens to `long`.
@@ -1257,21 +1376,34 @@ public class Counter {
 <details>
 <summary>Answer</summary>
 
-- **A compiles.** `add()` is an instance method, so `count++` means `this.count++`, and instance code can always reach the static field `total`.
+- **A compiles.** `add()` is an instance method, so `count++` means `this.count++`. Instance code can always reach the static field `total`.
 - **B is an error:** `non-static variable count cannot be referenced from a static context`. A static method has no `this`, so `count` doesn't say whose count. `static void reset(Counter c) { total = 0; c.count = 0; }` compiles, even though `count` is `private`.
-- **C is an error:** `method twice(int) is already defined in class Counter`. The return type isn't part of what tells overloads apart.
+- **C is an error:** `method twice(int) is already defined in class Counter`. javac doesn't use the return type to tell overloads apart.
 - **D is an error:** `missing return statement`. When `x` is 0 or negative, the method reaches its end without a value.
 
-To check this by compiling, put one marked line in the class at a time. With all four lines present, javac reports only B and C: once earlier checks fail, it doesn't run the flow analysis that finds D.
+To check this yourself, put one marked line in the class at a time. With all four lines present, javac reports only B and C. Once its earlier checks fail, it doesn't run the flow analysis that finds D.
 
 </details>
 
-**5. Write `Order.java` from the spec in the worked examples**, then predict the first three lines of output (each involves an edge case: crossing into "bulk", a negative `add`, a quantity of 0). Finally, add `int add(int more)` next to `void add(int more)`, and separately delete the final `else` of `size()`. What does javac say each time?
+**5. Write `Order.java` from the spec in the worked examples.** Then:
+
+- Predict the first three lines of output. Each one involves an edge case: crossing into "bulk", a negative `add`, and a quantity of 0.
+- Add `int add(int more)` next to `void add(int more)`. What does javac say?
+- Undo that, and delete the final `else` of `size()`. What does javac say now?
 
 <details>
 <summary>Answer</summary>
 
-`#1 Ana x10 bulk 2500`, `#2 Ben x1 single 1000`, `#3 Cy x2 small 198`, then `orders placed: 3`. The key decisions: assign the id in the full constructor (`++ordersPlaced`, prefix, so ids start at 1); have the 2-parameter constructor and `add()` delegate in one line; guard `add(int)` against amounts of 0 or below; end `size()` with an unconditional branch. The experiments give `method add(int) is already defined in class Order` and `missing return statement`.
+The output is `#1 Ana x10 bulk 2500`, `#2 Ben x1 single 1000`, `#3 Cy x2 small 198`, then `orders placed: 3`.
+
+The key decisions:
+
+- Assign the id in the full constructor, with `++ordersPlaced`. The `++` comes first, so ids start at 1.
+- Make the 2-parameter constructor and `add()` delegate in one line.
+- Make `add(int)` ignore amounts of 0 or below.
+- End `size()` with an unconditional branch.
+
+The two experiments give `method add(int) is already defined in class Order` and `missing return statement`.
 
 The full class:
 
@@ -1374,7 +1506,7 @@ public class Seq {
 <details>
 <summary>Answer</summary>
 
-`1 2 2`. The initializer `id = ++next` is pasted only into `Seq(int)`, the constructor that calls `super()`. `Seq()` starts with `this(1)`, so it doesn't run the initializer a second time. Each object runs `++next` exactly once.
+It prints `1 2 2`. javac pastes the initializer `id = ++next` only into `Seq(int)`, the constructor that calls `super()`. `Seq()` starts with `this(1)`, so it doesn't run the initializer a second time. Each object runs `++next` exactly once.
 
 </details>
 
@@ -1395,9 +1527,12 @@ public Order(String customer, long unitCents) {
 ```
 
 <details>
-<summary>Answer (expected on JDK 25; not run)</summary>
+<summary>Answer (compiled with JDK 25)</summary>
 
-Version A compiles: its prologue only computes a value from the parameters. Version B is rejected: `size()` is an instance method, so calling it uses the object before it's initialized. `placed()` is static, so on its own it would be fine. Before Java 25 (without preview features), both versions fail, because the statement before `this(...)` is rejected with `call to this must be first statement in constructor`.
+- **Version A compiles.** Its prologue only computes a value from the parameters.
+- **Version B is rejected,** with `cannot reference size() before supertype constructor has been called`. `size()` is an instance method, so calling it uses the object before it's initialized. `placed()` is static, so on its own it would be fine.
+
+Before Java 25 (without preview features), both versions fail. The statement before `this(...)` is rejected with `call to this must be first statement in constructor`.
 
 </details>
 
@@ -1406,7 +1541,11 @@ Version A compiles: its prologue only computes a value from the parameters. Vers
 <details>
 <summary>Answer</summary>
 
-Yes. Overloading looks only at parameter lists, so static or instance makes no difference: `Math.max` has four static overloads, and a static `f(int)` can sit next to an instance `f(long)`. A static method and an instance method with the *same* parameter list clash, with `method g(int) is already defined`. Static methods can be overloaded but not overridden; a subclass can only hide them.
+Yes. Overloading looks only at parameter lists, so static or instance makes no difference. `Math.max` has four static overloads, and a static `f(int)` can sit next to an instance `f(long)`.
+
+A static method and an instance method with the *same* parameter list clash, with `method g(int) is already defined`.
+
+You can overload a static method, but you can't override it. A subclass can only hide it.
 
 </details>
 

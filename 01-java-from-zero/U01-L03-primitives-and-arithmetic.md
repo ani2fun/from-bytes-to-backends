@@ -7,24 +7,24 @@ summary: "The eight primitive types, numeric promotion, integer division, casts,
 
 *Java from Zero · Unit 1 · Lesson 3*
 
-> **About the examples:** every program in this chapter was compiled and run, and every output and compiler message is copied from a real run on JDK 21. The results are the same on JDK 25, except for line numbers inside the JDK itself, such as `Math.java:992`, which change between Java versions.
+> **About the examples:** I compiled and ran every program in this chapter, and copied every output and compiler message from a real run on JDK 21. The results are the same on JDK 25, with one exception. Line numbers inside the JDK itself, such as `Math.java:992`, change between Java versions.
 
 ## The short version
 
 If you only reread one part, make it this one:
 
-1. **Java has 8 primitive types with fixed sizes on every platform.** `int` is always 32 bits and `long` always 64. There are no unsigned types except `char`.
-2. **The operand types decide an operation's result type.** The variable you store the result in has no say. `long x = a * b;` with two `int`s multiplies in `int`, and can overflow before the `long` ever sees the value.
+1. **Java has 8 primitive types, with fixed sizes on every platform.** `int` is always 32 bits and `long` is always 64. There are no unsigned types (types with no negative values) except `char`.
+2. **The operand types decide an operation's result type.** Operands are the values on each side of an operator. The variable you store the result in has no say. With two `int`s, `long x = a * b;` multiplies in `int`, and can overflow before the `long` ever sees the value.
 3. **`byte`, `short` and `char` arithmetic happens in `int`.** That's why `b = b + 1;` doesn't compile for a `byte`, while `b += 1;` does: a compound assignment hides a cast.
-4. **Integer division truncates toward zero,** and `%` takes the sign of the left operand. `Math.floorDiv` and `Math.floorMod` round down instead.
-5. **Narrowing needs a cast, and casts don't check.** `(byte) 200` is `-56`, and `(int) -3.99` is `-3`.
-6. **Integer overflow wraps silently.** It's defined in Java, unlike C's undefined behavior, but it's still the wrong number. `Math.addExact`, `multiplyExact` and friends turn it into an exception.
+4. **Integer division truncates toward zero:** it drops the fraction. `%` takes the sign of the left operand. `Math.floorDiv` and `Math.floorMod` round down instead.
+5. **Narrowing needs a cast, and casts don't check.** Narrowing means moving a value into a smaller type. `(byte) 200` is `-56`, and `(int) -3.99` is `-3`.
+6. **Integer overflow wraps silently.** The result is well defined in Java, unlike in C, but it's still the wrong number. `Math.addExact`, `multiplyExact` and friends turn it into an exception.
 7. **A `double` can't store 0.1 exactly,** so `0.1 + 0.2` isn't `0.3`. Don't compare computed doubles with `==`, and never use `double` for money.
 8. **Money is whole cents in a `long`, or a `BigDecimal`** built from a `String`, with an explicit `RoundingMode`.
-9. **To round a non-negative `a / b` half up with integers,** add half the divisor first: `(a + b / 2) / b`. Multiply before you divide, so the fraction still exists.
-10. **To split a total exactly,** use both halves of the division: `base = total / n` and `extra = total % n`. Then `extra` people pay `base + 1`. The remainder is always between 0 and `n - 1`.
+9. **To round a non-negative `a / b` half up with integers,** add half the divisor first: `(a + b / 2) / b`. Multiply before you divide, so that the fraction still exists.
+10. **To split a total exactly,** use both halves of the division: `base = total / n` and `extra = total % n`. Then `extra` people pay `base + 1`. For a non-negative total, the remainder is always between 0 and `n - 1`.
 11. **When a loop gives something to *k* of *n* positions,** the loop visits all *n*, and an `if` picks the *k*. The last *k* of positions 1 to *n* start at *n* − *k* + 1.
-12. **Make the output prove the result.** Re-add the shares and print whether they equal the total. A check line turns a silent bug into a visible one.
+12. **Make the output prove the result.** Add the shares up again and print whether they equal the total. A check line turns a silent bug into a visible one.
 
 ## Why numbers get a whole chapter
 
@@ -36,14 +36,16 @@ Here are three bugs, all from real systems:
 
 None of them crashes. None of them prints a warning. Each one is a single line of arithmetic that looks right.
 
-Java removes a whole category of C's number problems: there's no undefined behavior in Java arithmetic, so every operation has exactly one defined result on every machine. But "defined" doesn't mean "what you meant". This chapter is about the gap between the two: what each operation actually does, and the habits that keep your numbers honest.
+Java removes a whole category of C's number problems. Java arithmetic has no undefined behavior, so every operation has exactly one defined result on every machine. But "defined" doesn't mean "what you meant". A calculator that always gives the same wrong answer is consistent, not correct.
+
+This chapter is about that gap. You'll see what each operation actually does, and learn the habits that keep your numbers honest.
 
 ## Two kinds of variable
 
 Java has two kinds of type, and it matters which one you're holding:
 
-- A **primitive** variable holds the value itself. `int count = 3;` puts the bits of 3 directly in `count`.
-- A **reference** variable holds a reference to an object that lives elsewhere, on the **heap**. `String`, arrays, `BigDecimal` and every class you write are reference types.
+- A **primitive** variable holds the value itself. `int count = 3;` puts the bits of 3 directly in `count`. It's like cash in your pocket.
+- A **reference** variable holds a reference to an object that lives elsewhere, in a memory area called the **heap**. It's like a key to a safe-deposit box: you hold the key, and the contents are somewhere else. `String`, arrays, `BigDecimal` and every class you write are reference types.
 
 <svg width="100%" viewBox="0 0 680 190" xmlns="http://www.w3.org/2000/svg" role="img" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title>A primitive variable holds its value; a reference variable holds an arrow to an object</title>
@@ -68,7 +70,7 @@ Java has two kinds of type, and it matters which one you're holding:
 <text x="570" y="158" font-size="12" fill="#5F5E5A" text-anchor="middle">object on the heap</text>
 </svg>
 
-**What to notice:** `count` *is* the number, while `price` only points at an object somewhere else. This chapter is about the left-hand side. References get a full chapter of their own (Lesson 6). The one reference type you'll meet here is `BigDecimal`, because money needs it.
+**What to notice:** `count` *is* the number, while `price` only points at an object somewhere else. This chapter is about the left-hand side. References get a full chapter of their own (Lesson 6). You'll meet one reference type here, `BigDecimal`, because money needs it.
 
 ## The eight primitive types
 
@@ -83,11 +85,15 @@ Java has two kinds of type, and it matters which one you're holding:
 | `char` | 16 bits | one UTF-16 code unit, 0 to 65,535 (unsigned) | `'\u0000'` | `uint16_t`, **not** C's 8-bit `char` |
 | `boolean` | not specified | `true`, `false` | `false` | `bool`, but it isn't a number |
 
-If you're coming from C, four habits need adjusting.
+If you're coming from C, you need to adjust four habits. If you're not, read them as four facts worth knowing.
 
-**Sizes are fixed.** In C, `int` is only guaranteed to be at least 16 bits, and `long` is 32 bits on 64-bit Windows but 64 bits on Linux. In Java, `int` is 32 bits everywhere. There's no `sizeof`; instead there are constants such as `Integer.MAX_VALUE` (2147483647), `Long.MAX_VALUE` (9223372036854775807) and `Integer.SIZE` (32).
+**Sizes are fixed.** In C, `int` is only guaranteed to be at least 16 bits. `long` is 32 bits on 64-bit Windows but 64 bits on Linux. In Java, `int` is 32 bits everywhere. There's no `sizeof`. Instead, there are constants such as:
 
-**There are no unsigned types, except `char`.** A byte you read from a file or a network socket is signed, so the byte `0xFF` arrives as `-1`. To get the 0-255 value back, mask it: `b & 0xFF` gives `255`. For other unsigned work there are helpers such as `Integer.toUnsignedString(-1)`, which prints `4294967295`.
+- `Integer.MAX_VALUE` (2147483647)
+- `Long.MAX_VALUE` (9223372036854775807)
+- `Integer.SIZE` (32)
+
+**There are no unsigned types, except `char`.** A byte you read from a file or a network socket is signed, so the byte `0xFF` arrives as `-1`. To get the 0-255 value back, **mask** it, which means keep only the bits you want: `b & 0xFF` gives `255`. For other unsigned work, there are helpers such as `Integer.toUnsignedString(-1)`, which prints `4294967295`.
 
 **`boolean` is not a number.** You can't use an `int` as a condition:
 
@@ -97,9 +103,9 @@ error: incompatible types: int cannot be converted to boolean
             ^
 ```
 
-A pleasant side effect: C's classic typo `if (x = 0)` is a compile error when `x` is an `int`.
+That has a pleasant side effect. C's classic typo `if (x = 0)`, where you meant `==`, is a compile error when `x` is an `int`.
 
-**Local variables have no default value.** Defaults apply only to fields (variables declared directly in a class) and array elements. Reading a local variable before you assign it doesn't give you garbage, as it would in C. It doesn't compile:
+**Local variables have no default value.** Defaults apply only to fields (variables declared directly in a class) and array elements. In C, reading a local variable before you assign it gives you garbage. In Java, it doesn't compile:
 
 ```
 error: variable x might not have been initialized
@@ -123,24 +129,40 @@ A **literal** is a value written directly in your code, and its type comes from 
 | `3.14f` | `float` | `float f = 3.14;` is `error: incompatible types: possible lossy conversion from double to float` |
 | `'A'`, `'\n'`, `'é'` | `char` | single quotes; double quotes make a `String` |
 
-**`var`**, added in Java 10, is **local variable type inference**: the compiler reads the type from the right-hand side and fixes it at compile time. Java stays statically typed, so the type can't change later:
+**`var`**, added in Java 10, lets you leave out the type of a local variable. The compiler reads the type from the right-hand side and fixes it at compile time. This is called **local variable type inference**. Java stays statically typed, meaning that every variable has one type, known before the program runs. So the type can't change later:
 
 ```java
 var n = 10;      // n is an int, forever
 n = "ten";       // error: incompatible types: String cannot be converted to int
 ```
 
-`var` only works for local variables with an initializer the compiler can read a type from. `var x;` fails with `cannot use 'var' on variable without initializer`, and `var x = null;` fails with `variable initializer is 'null'`. If you know C23 or C++, it's like `auto`.
+`var` works only for local variables whose starting value tells the compiler the type:
 
-The trap is that the type is *exactly* the type of the right-hand side. `var total = 0;` is an `int`, even if you later add billions to it, and `var ratio = 1 / 2;` is the `int` 0. A good rule: use `var` when the type is obvious from the right-hand side, and write the type out when the type is the point. With numbers, it usually is.
+- `var x;` fails with `cannot use 'var' on variable without initializer`.
+- `var x = null;` fails with `variable initializer is 'null'`.
+
+If you know C23 or C++, it's like `auto`.
+
+**The trap** is that the type is *exactly* the type of the right-hand side:
+
+- `var total = 0;` is an `int`, even if you later add billions to it.
+- `var ratio = 1 / 2;` is the `int` 0.
+
+A good rule: use `var` when the type is obvious from the right-hand side, and write the type out when the type is the point. With numbers, it usually is.
 
 ## The rules of arithmetic
 
-The operators are mostly C's: `+ - * / %`, `++ --`, `+= -=` and friends, comparisons, `&& || !`, and the bitwise `& | ^ ~ << >>`. What you need to know are five rules about how they behave.
+The operators are mostly C's:
+
+- arithmetic: `+ - * / %`, `++ --`, `+= -=` and friends;
+- comparisons, and the logical operators `&& || !`;
+- bitwise operators, which work on individual bits: `& | ^ ~ << >>`.
+
+Five rules tell you how they behave.
 
 ### Rule 1: numeric promotion decides the result type
 
-Before an arithmetic operator runs, Java converts both operands to a common type. This is called **binary numeric promotion**, and it follows a short ladder:
+Before an arithmetic operator runs, Java converts both operands to a common type. This is called **binary numeric promotion** ("binary" because there are two operands). It follows a short ladder:
 
 ```mermaid
 flowchart TD
@@ -155,7 +177,7 @@ flowchart TD
 
 **What to notice:** the ladder never looks at the variable on the left of the `=`. Only the two operands matter.
 
-The bottom box is the one that surprises people. `byte`, `short` and `char` are promoted to `int` before any arithmetic, just like C's integer promotions:
+The bottom box is the one that surprises people. Java promotes `byte`, `short` and `char` to `int` before any arithmetic, just like C's integer promotions:
 
 ```java
 byte b = 10;
@@ -179,21 +201,32 @@ System.out.println(c);        // C
 System.out.println('A' + 2);  // 67: 'A' + 2 is an int, so println prints a number
 ```
 
-**The rule to remember: the operand types decide the result type. The variable you store the result in has no say.** You'll see what that costs in the overflow section.
+**The rule to remember: the operand types decide the result type. The variable you store the result in has no say.** Think of mixing drinks in a small glass and then pouring the mix into a big jug. If the glass overflows while you mix, the size of the jug doesn't help. You'll see what that costs in the overflow section.
 
 ### Rule 2: integer division truncates toward zero
 
-`7 / 2` is `3`, and `-7 / 2` is `-3`: the fraction is simply dropped, so the result moves *toward zero*. The remainder operator `%` is defined to match, so it takes the sign of the left operand: `-7 % 2` is `-1`. That's the same as C99.
+`7 / 2` is `3`, and `-7 / 2` is `-3`. Java simply drops the fraction, so the result moves *toward zero*. The remainder operator `%` is defined to match, so it takes the sign of the left operand: `-7 % 2` is `-1`. C99 does the same.
 
-Sometimes you want rounding *down* instead, for example to wrap a negative index into the range 0 to *n* − 1. For that, Java has `Math.floorDiv(-7, 2)`, which is `-4`, and `Math.floorMod(-7, 2)`, which is `1`.
+Sometimes you want to round *down* instead. For example, you may need to wrap a negative index into the range 0 to *n* − 1. Java has two methods for that:
+
+- `Math.floorDiv(-7, 2)` is `-4`.
+- `Math.floorMod(-7, 2)` is `1`.
+
+A clock shows why this is useful. Three hours before 1 o'clock is 10 o'clock, not "minus 2 o'clock". `Math.floorMod(1 - 3, 12)` gives 10, while `(1 - 3) % 12` gives -2.
 
 ### Rule 3: dividing by zero depends on the type
 
-An **integer** division by zero throws `ArithmeticException: / by zero`. In C it's undefined behavior. A **floating-point** division by zero throws nothing: `1.0 / 0` is `Infinity`, and `0.0 / 0` is `NaN` ("not a number").
+- An **integer** division by zero throws `ArithmeticException: / by zero`. In C, it's undefined behavior.
+- A **floating-point** division by zero throws nothing. `1.0 / 0` is `Infinity`, and `0.0 / 0` is `NaN` ("not a number").
 
 ### Rule 4: evaluation order is defined
 
-Java evaluates operands left to right, and every side effect happens in that order. `i++` evaluates to the **old** value of `i` and then increments `i`; `++i` increments first and evaluates to the new value. An assignment evaluates its whole right-hand side before storing anything. Put together, that gives a famous puzzle:
+Java evaluates operands left to right, and every side effect (every change to a variable) happens in that order. Two details matter here:
+
+- `i++` gives you the **old** value of `i`, and then increments `i`. `++i` increments first, and gives you the new value.
+- An assignment evaluates its whole right-hand side before it stores anything.
+
+Put together, they make a famous puzzle:
 
 ```java
 int i = 0;
@@ -201,19 +234,30 @@ i = i++;
 System.out.println(i);   // 0
 ```
 
-Step by step: `i++` saves the old value, 0, then increments `i` to 1. Then the assignment stores the saved 0 back into `i`, overwriting the 1. The increment is lost.
+Step by step:
 
-In C, an expression like `i = i++ + ++i` is undefined behavior. In Java it has exactly one answer. Don't write it anyway: code that needs this paragraph to explain it is code nobody can review.
+1. `i++` saves the old value, 0.
+2. It increments `i` to 1.
+3. The assignment stores the saved 0 back into `i`, overwriting the 1. The increment is lost.
+
+In C, an expression like `i = i++ + ++i` is undefined behavior. In Java, it has exactly one answer. Don't write it anyway. If code needs this section to explain it, nobody can review it.
 
 ### Rule 5: shifts
 
-`<<` shifts left. `>>` shifts right and copies the sign bit in, which is an **arithmetic** shift: `-8 >> 1` is `-4`. `>>>` shifts right and fills with zeros, a **logical** shift: `-8 >>> 1` is `2147483644`. Java needs `>>>` because it has no unsigned types.
+A shift moves all the bits of a number left or right. Java has three:
 
-The shift distance uses only its low 5 bits for an `int` (6 for a `long`), so `1 << 32` is the same as `1 << 0`, which is `1`. In C, shifting by the width of the type or more is undefined behavior.
+- `<<` shifts left.
+- `>>` shifts right and copies the sign bit in. This is an **arithmetic** shift: `-8 >> 1` is `-4`.
+- `>>>` shifts right and fills with zeros. This is a **logical** shift: `-8 >>> 1` is `2147483644`. Java needs `>>>` because it has no unsigned types.
+
+The shift distance uses only its low 5 bits for an `int` (6 for a `long`). So `1 << 32` is the same as `1 << 0`, which is `1`. In C, shifting by the width of the type or more is undefined behavior.
 
 ## Conversions and casts
 
-A **widening** conversion goes to a type that can hold every value of the original, and Java does it automatically. A **narrowing** conversion goes the other way and needs an explicit **cast**, written `(type) value`, just as in C.
+There are two directions you can convert a number in:
+
+- A **widening** conversion goes to a type with a bigger range. Java does it automatically.
+- A **narrowing** conversion goes the other way. It needs an explicit **cast**, written `(type) value`, just as in C. The cast is your way of saying, "I know this might lose something."
 
 ```mermaid
 flowchart LR
@@ -226,9 +270,13 @@ flowchart LR
     long -. "may round" .-> double
 ```
 
-**What to notice:** solid arrows are exact. Dotted arrows compile without a cast but can silently lose precision, because a `float` keeps only 24 bits of precision and a `double` only 53, while an `int` has 31 value bits and a `long` 63. Every move *against* the arrows needs a cast, including between `char` and `short`: both are 16 bits, but neither covers the other's range.
+**What to notice:**
 
-You can watch a dotted arrow lose information. The number 2⁵³ + 1 fits in a `long` but not exactly in a `double`:
+- **Solid arrows are exact.**
+- **Dotted arrows compile without a cast, but can silently lose precision.** A `float` keeps only 24 bits of precision and a `double` only 53, while an `int` has 31 value bits and a `long` 63.
+- **Every move *against* the arrows needs a cast.** So does a move between `char` and `short`: both are 16 bits, but neither covers the other's range.
+
+You can watch a dotted arrow lose information. The number 2⁵³ + 1 fits in a `long`, but not exactly in a `double`:
 
 ```java
 long big = 9_007_199_254_740_993L;
@@ -248,11 +296,16 @@ System.out.println((long) (double) big);   // 9007199254740992: one less than we
 | `(int) Double.NaN` | `0` | defined in Java; undefined behavior in C |
 | `(char) ('A' + 1)` | `'B'` | `'A' + 1` is the `int` 66 (Rule 1), and the cast turns it back into a `char` |
 
-**A cast binds tighter than arithmetic.** `(double) a / b` converts only `a`, so the division then runs in `double`. `(double) (a / b)` converts a result that integer division has already truncated.
+**A cast binds tighter than arithmetic,** so it's applied first:
+
+- `(double) a / b` converts only `a`, and the division then runs in `double`.
+- `(double) (a / b)` is too late: it converts a result that integer division has already truncated.
 
 ## Overflow
 
-An `int` is 32 bits in **two's complement**, the same encoding C uses on every mainstream machine. The top bit is the sign bit. Add 1 to the largest `int`, and the carry ripples left all the way into the sign bit:
+A type has a fixed number of bits, so it has a biggest value. **Overflow** is what happens when a result goes past it. Picture an old car's odometer: after 999999, it rolls over to 000000.
+
+An `int` is 32 bits in **two's complement**, the usual way computers store negative numbers, and the same encoding C uses on every mainstream machine. The top bit is the sign bit. Add 1 to the largest `int`, and the carry ripples left all the way into the sign bit:
 
 <svg width="100%" viewBox="0 0 680 230" xmlns="http://www.w3.org/2000/svg" role="img" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title>Integer overflow at the bit level</title>
@@ -275,13 +328,13 @@ An `int` is 32 bits in **two's complement**, the same encoding C uses on every m
 
 **What to notice:** nothing broke. The bits did exactly what binary addition does, and the largest positive number became the most negative one.
 
-The Java Language Specification defines this precisely (JLS §15.18.2): the result is the low 32 bits of the true answer. There's no exception and no warning.
+The Java Language Specification defines this precisely (JLS §15.18.2): the result is the low 32 bits of the true answer. You get no exception and no warning.
 
-**Coming from C:** in C, signed overflow is undefined behavior, so the compiler is allowed to assume it never happens. GCC, for example, may compile `if (x + 1 > x)` to "always true". In Java the wrap is defined, so the result is predictable. But it's still the wrong number for your business logic, and nothing tells you.
+**Coming from C:** in C, signed overflow is undefined behavior, so the compiler is allowed to assume it never happens. GCC, for example, may compile `if (x + 1 > x)` to "always true". Java defines the wrap, so the result is predictable. But it's still the wrong number for your business logic, and nothing tells you.
 
 ### Widening too late
 
-Here's the most common overflow bug in real code, using Rule 1:
+Here's the most common overflow bug in real code. It follows from Rule 1:
 
 ```java
 int units = 50_000;
@@ -290,7 +343,7 @@ long stillWrong = units * priceCents;        // -1795017296
 long right = (long) units * priceCents;      // 2499950000
 ```
 
-The variable `stillWrong` is a `long`, but both operands are `int`s, so the multiply runs in `int` and wraps *before* the widening to `long` happens. Casting one operand first makes the multiply run in `long`.
+The variable `stillWrong` is a `long`, but both operands are `int`s. So the multiply runs in `int` and wraps *before* the widening to `long` happens. The fix is to cast one operand first, which makes the multiply run in `long`.
 
 The same thing happens with constants. This line looks harmless:
 
@@ -298,25 +351,27 @@ The same thing happens with constants. This line looks harmless:
 long microsPerDay = 24 * 60 * 60 * 1000 * 1000;   // holds 500654080, not 86,400,000,000
 ```
 
-Every literal is an `int`, so the whole product is computed in `int` and wraps. The fix is one letter: `24L * 60 * 60 * 1000 * 1000`. Once the first operand is a `long`, every multiply after it runs in `long`.
+Every literal is an `int`, so Java computes the whole product in `int`, and it wraps. The fix is one letter: `24L * 60 * 60 * 1000 * 1000`. Once the first operand is a `long`, every multiply after it runs in `long`.
 
 ### Making overflow an error
 
-When overflow must never happen silently, as with money, counters and sizes, Java gives you checked versions of the arithmetic:
+Sometimes overflow must never happen silently, as with money, counters and sizes. Java gives you three tools for that:
 
-- `Math.addExact`, `subtractExact`, `multiplyExact`, `incrementExact` and `negateExact` do the same arithmetic, but throw `ArithmeticException: integer overflow` (or `long overflow`) instead of wrapping.
-- `Math.toIntExact(someLong)` narrows a `long` to an `int`, and throws if it doesn't fit.
-- A wider type: `long`, or `BigInteger` for whole numbers of any size.
+- **Checked arithmetic.** `Math.addExact`, `subtractExact`, `multiplyExact`, `incrementExact` and `negateExact` do the same arithmetic, but throw `ArithmeticException: integer overflow` (or `long overflow`) instead of wrapping.
+- **Checked narrowing.** `Math.toIntExact(someLong)` narrows a `long` to an `int`, and throws if it doesn't fit.
+- **A wider type:** `long`, or `BigInteger` for whole numbers of any size.
 
-Watch out for one name: **`Math.divideExact` doesn't keep the remainder.** "Exact" in all these method names means *no overflow*, not *no lost fraction*. `Math.divideExact(11_500L, 3L)` is `3833`, exactly like `11_500 / 3`. The only division that can overflow is `Long.MIN_VALUE / -1`, whose true answer is one too big for a `long`. Plain `/` silently gives `-9223372036854775808` for it; `divideExact` throws `long overflow`.
+Watch out for one name: **`Math.divideExact` doesn't keep the remainder.** In all these method names, "Exact" means *no overflow*, not *no lost fraction*. `Math.divideExact(11_500L, 3L)` is `3833`, exactly like `11_500 / 3`.
 
-One more wrinkle: `Math.abs(Integer.MIN_VALUE)` is still `-2147483648`, because -2,147,483,648 has no positive partner in an `int`. `Math.absExact` (Java 15) throws instead: `Overflow to represent absolute value of Integer.MIN_VALUE`.
+Only one `long` division can overflow: `Long.MIN_VALUE / -1`, whose true answer is one too big for a `long`. Plain `/` silently gives `-9223372036854775808` for it. `divideExact` throws `long overflow`.
+
+There's one more surprise. `Math.abs(Integer.MIN_VALUE)` is still `-2147483648`, because -2,147,483,648 has no positive partner in an `int`. `Math.absExact` (Java 15) throws instead: `Overflow to represent absolute value of Integer.MIN_VALUE`.
 
 ## Floating point
 
-A `double` is IEEE 754 **binary64**, the same as C's `double`: 1 sign bit, 11 exponent bits and 52 fraction bits. The value is ±1.*fraction* × 2^*exponent*, all in binary.
+Computers store numbers with a decimal point in a format called **floating point**. A `double` is IEEE 754 **binary64**, the same as C's `double`. It has 1 sign bit, 11 exponent bits and 52 fraction bits. The value is ±1.*fraction* × 2^*exponent*, all in binary. It works like scientific notation: 6.02 × 10²³ also has a sign, some digits and an exponent.
 
-Just as 1/3 has no exact decimal form (0.333…), 0.1 has no exact binary form. Its binary fraction repeats forever, so it has to be cut off and rounded:
+You can't write 1/3 exactly as a decimal: 0.333… never ends. In the same way, 0.1 has no exact binary form. Its binary fraction repeats forever, so it has to be cut off and rounded:
 
 <svg width="100%" viewBox="0 0 680 150" xmlns="http://www.w3.org/2000/svg" role="img" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title>The double 0.1 at the bit level</title>
@@ -335,7 +390,7 @@ Just as 1/3 has no exact decimal form (0.333…), 0.1 has no exact binary form. 
 <text x="84" y="126" font-size="12" fill="#5F5E5A">the exponent stores -4; the 1001 pattern never ends, so the last bits are rounded up</text>
 </svg>
 
-**What to notice:** the stored value is the nearest `double` to 0.1, about 0.1000000000000000055. Every arithmetic operation then rounds its result to the nearest `double` again, so tiny errors appear and can add up:
+**What to notice:** the stored value is the nearest `double` to 0.1, about 0.1000000000000000055. Every arithmetic operation then rounds its result to the nearest `double` again. Tiny errors appear, and they can add up:
 
 ```java
 System.out.println(0.1 + 0.2);   // 0.30000000000000004
@@ -343,13 +398,13 @@ System.out.println(0.1 + 0.2);   // 0.30000000000000004
 
 Five things follow from that.
 
-1. **Don't compare computed doubles with `==`.** Compare with a tolerance that fits the scale of your numbers, such as `Math.abs(a - b) < 1e-9`.
-2. **Printing can hide the error.** `Double.toString` prints the *shortest* decimal that reads back as the same `double` (guaranteed since Java 19). So a value can print as `1.005` while being stored as slightly less than 1.005. You'll see this cost real money in the worked example.
-3. **Whole numbers are exact only up to a limit:** 2⁵³ (9,007,199,254,740,992) for `double`, and 2²⁴ (16,777,216) for `float`. Beyond that, neighboring values are more than 1 apart, which is what the 2⁵³ + 1 example above showed.
-4. **There are special values.** `Infinity`, `-Infinity` and `NaN`. `NaN` isn't equal to anything, not even itself (`Double.NaN == Double.NaN` is `false`), so test for it with `Double.isNaN(x)`. Also, `-0.0 == 0.0` is `true`.
+1. **Don't compare computed doubles with `==`.** Compare with a tolerance, a small allowed difference that fits the scale of your numbers, such as `Math.abs(a - b) < 1e-9`.
+2. **Printing can hide the error.** `Double.toString` prints the *shortest* decimal that reads back as the same `double` (guaranteed since Java 19). So a value can print as `1.005` while the stored value is slightly less than 1.005. You'll see this cost real money in the worked example.
+3. **Whole numbers are exact only up to a limit:** 2⁵³ (9,007,199,254,740,992) for `double`, and 2²⁴ (16,777,216) for `float`. Beyond that, neighboring values are more than 1 apart. That's what the 2⁵³ + 1 example above showed.
+4. **There are special values:** `Infinity`, `-Infinity` and `NaN`. `NaN` isn't equal to anything, not even itself (`Double.NaN == Double.NaN` is `false`), so test for it with `Double.isNaN(x)`. Also, `-0.0 == 0.0` is `true`.
 5. **Results are identical on every machine.** Since Java 17 (JEP 306), all floating-point arithmetic is strict IEEE 754, so the same code gives bit-identical results everywhere. In C, the compiler may use extra precision or reorder operations (for example with GCC's `-ffast-math`), so results can change with compiler flags.
 
-Use `double` by default. Reach for `float` only in huge arrays where memory matters, as in graphics.
+Use `double` by default. Choose `float` only for huge arrays where memory matters, as in graphics.
 
 ## Money
 
@@ -357,17 +412,25 @@ The rule is short: **never use `double` for money.** There are two correct choic
 
 ### Choice 1: whole minor units in a `long`
 
-Store cents for dollars and euros, yen for yen. Whole numbers are exact, and each operation is a single CPU instruction. The price is that you handle division and rounding yourself, and you must know each currency's minor units: 2 decimals for USD and EUR, 0 for JPY, 3 for KWD.
+Store cents for dollars and euros, and yen for yen. These are a currency's **minor units**, its smallest amounts. Whole numbers are exact, and each operation is a single CPU instruction.
+
+The price is that you handle two things yourself:
+
+- division and rounding;
+- the number of decimals in each currency: 2 for USD and EUR, 0 for JPY, 3 for KWD.
 
 #### Rounding half up with integers only
 
-Integer division always truncates: for non-negative numbers, a fraction of .1 and a fraction of .9 are both thrown away. To round *half up* instead, so that .5 or more goes up and anything less goes down, use one trick:
+Integer division always truncates. For non-negative numbers, it throws away a fraction of .1 and a fraction of .9 alike. Often you want to round *half up* instead: .5 or more goes up, and anything less goes down. One trick does it:
 
 ```java
 long rounded = (a + b / 2) / b;   // round a / b half up, for a ≥ 0 and b > 0
 ```
 
-Adding half the divisor to `a` is the same as adding 0.5 to the true quotient `a / b`. A fraction that was at least .5 becomes at least 1.0 and carries into the whole part. A fraction below .5 stays below 1.0 and is truncated away as before.
+Why does it work? Adding half the divisor to `a` is the same as adding 0.5 to the true quotient `a / b`.
+
+- A fraction that was at least .5 becomes at least 1.0, and carries into the whole part.
+- A fraction below .5 stays below 1.0, and is truncated away as before.
 
 Here's the trick rounding seconds to whole minutes. The divisor is 60, so half the divisor is 30:
 
@@ -379,18 +442,18 @@ Here's the trick rounding seconds to whole minutes. The divisor is 60, so half t
 
 Two conditions make it correct:
 
-- **The fraction must still exist when you divide.** If the value is a product divided by something, multiply first, then add half the divisor, then divide. Dividing early throws the fraction away before you can round it.
+- **The fraction must still exist when you divide.** If the value is a product divided by something, multiply first, then add half the divisor, then divide. If you divide early, you throw the fraction away before you can round it.
 - **The values must be non-negative.** For negative numbers, truncation goes toward zero, so the trick rounds in the wrong direction. The "Going further" section below shows what to do instead.
 
-Writing the half as `100 / 2` or `60 / 2`, rather than `50` or `30`, shows the next reader where the number comes from.
+Write the half as `100 / 2` or `60 / 2`, rather than `50` or `30`. That shows the next reader where the number comes from.
 
 ### Choice 2: `BigDecimal`
 
-[`BigDecimal`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html), from `java.math`, is an exact decimal number of any size. It's an object, not a primitive, so instead of operators you call methods: `a.add(b)`, `a.multiply(b)`, `a.setScale(2, RoundingMode.HALF_UP)`. Three rules keep you out of trouble.
+[`BigDecimal`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html), from `java.math`, is an exact decimal number of any size. It's an object, not a primitive, so you call methods instead of using operators: `a.add(b)`, `a.multiply(b)`, `a.setScale(2, RoundingMode.HALF_UP)`. Four rules keep you out of trouble.
 
-**1. Build it from a `String`.** Write `new BigDecimal("19.99")`, or `BigDecimal.valueOf(19.99)`. Never `new BigDecimal(19.99)`: that copies the binary error of the `double` faithfully, and gives you `19.989999999999998436805981327779591083526611328125`.
+**1. Build it from a `String`.** Write `new BigDecimal("19.99")`, or `BigDecimal.valueOf(19.99)`. Never write `new BigDecimal(19.99)`. That copies the binary error of the `double` faithfully, and gives you `19.989999999999998436805981327779591083526611328125`.
 
-**2. It's immutable.** A `BigDecimal` never changes after it's created. `a.add(b)` returns a *new* `BigDecimal` and leaves `a` alone, so this line on its own does nothing:
+**2. It's immutable.** A `BigDecimal` never changes after it's created. `a.add(b)` returns a *new* `BigDecimal` and leaves `a` alone. So the first line here does nothing useful:
 
 ```java
 total.add(price);          // the sum is computed, then thrown away
@@ -399,15 +462,25 @@ total = total.add(price);  // keep it
 
 In C terms, `add` is a function that returns a new struct, not one that changes yours through a pointer.
 
-**3. Always say how to round.** `new BigDecimal("10").divide(new BigDecimal("4"))` is `2.5`, because that's exact. But dividing 10 by 3 has no exact decimal answer, so `divide` throws:
+**3. Always say how to round.** `new BigDecimal("10").divide(new BigDecimal("4"))` is `2.5`, because the answer is exact. But 10 divided by 3 has no exact decimal answer, so `divide` throws:
 
 ```
 java.lang.ArithmeticException: Non-terminating decimal expansion; no exact representable decimal result.
 ```
 
-Pass a scale (the number of decimal places to keep) and a `RoundingMode`. `HALF_UP` is school rounding. `HALF_EVEN`, "banker's rounding", sends an exact .5 to the even neighbor, so rounding errors don't all drift the same way over millions of operations.
+To avoid that, pass a scale (the number of decimal places to keep) and a `RoundingMode`:
 
-**And one more: compare with `compareTo`, not `equals`.** `equals` also compares the **scale**, the number of digits after the point. `new BigDecimal("1.50").equals(new BigDecimal("1.5"))` is `false`, even though the values are equal. This bug likes to hide. Adding `19.99` to `BigDecimal.ZERO` gives `19.99` with scale 2, so an `equals` check against `"19.99"` happens to pass. Then someone multiplies by a quantity of `1.0` instead of `1`: the scales add, the result is `19.990`, and the same check silently returns `false`. `a.compareTo(b) == 0` compares values only, and is right in every case.
+- `HALF_UP` is the rounding you learned at school.
+- `HALF_EVEN`, "banker's rounding", sends an exact .5 to the even neighbor. Over millions of operations, rounding errors then don't all drift the same way.
+
+**4. Compare with `compareTo`, not `equals`.** `equals` also compares the **scale**, the number of digits after the point. So `new BigDecimal("1.50").equals(new BigDecimal("1.5"))` is `false`, even though the values are equal.
+
+This bug likes to hide:
+
+- Adding `19.99` to `BigDecimal.ZERO` gives `19.99` with scale 2. An `equals` check against `"19.99"` happens to pass.
+- Then someone multiplies by a quantity of `1.0` instead of `1`. The scales add up, the result is `19.990`, and the same check silently returns `false`.
+
+`a.compareTo(b) == 0` compares only the values, and it's right in every case.
 
 ### Which one?
 
@@ -420,7 +493,7 @@ flowchart TD
     BD --> ST["Round once, then store<br/>the result as long minor units"]
 ```
 
-**What to notice:** the two choices aren't rivals. Many systems store `long` minor units and calculate with `BigDecimal`, rounding once, at a step the business has defined.
+**What to notice:** the two choices aren't rivals. Many systems store `long` minor units and calculate with `BigDecimal`. They round once, at a step the business has defined.
 
 ## Worked example: a checkout
 
@@ -584,17 +657,17 @@ Exception in thread "main" java.lang.ArithmeticException: integer overflow
 	at Checkout.main(Checkout.java:47)
 ```
 
-Three lines deserve a second look.
+Look again at three things:
 
-- **`double prints: 1.005`** is the dangerous one. The value looks right in logs and in the debugger, but it's stored as 1.00499999…, so rounding goes *down* and the customer is charged $1.00 instead of $1.01. The `BigDecimal` built from Strings holds exactly 1.005, so it rounds correctly.
-- **`long, int math: -1795017296`.** The variable is a `long`, but both operands are `int`s, so the multiply ran in `int` and wrapped before the widening. That's Rule 1 again.
-- **The stack trace.** The exception was thrown inside the JDK's `Math.multiplyExact`, and the first frame in your own code is `Checkout.main`, line 47. That's the line to look at.
+- **`double prints: 1.005`** is the dangerous one. The value looks right in logs and in the debugger, but it's stored as 1.00499999…. So rounding goes *down*, and the customer is charged $1.00 instead of $1.01. The `BigDecimal` built from Strings holds exactly 1.005, so it rounds correctly.
+- **`long, int math: -1795017296`.** The variable is a `long`, but both operands are `int`s. The multiply ran in `int` and wrapped before the widening. That's Rule 1 again.
+- **The stack trace.** The exception was thrown inside the JDK's `Math.multiplyExact`. The first frame in your own code is `Checkout.main`, line 47. That's the line to look at.
 
 </details>
 
 ## Case study 1: payroll, or why the order of operations matters
 
-A worker did three shifts, and is paid $25.50 an hour. The minutes are `int`s, and the rate is a `long` in cents:
+A worker did three shifts and earns $25.50 an hour. The minutes are `int`s, and the rate is a `long` in cents:
 
 ```java run
 // File: Payroll.java
@@ -638,15 +711,20 @@ pay, divide last:   63197 cents
 pay, rounded:       63198 cents
 ```
 
-**Dividing first cost the worker $19.97.** `1487 / 60` is 24 whole hours, so the leftover 47 minutes vanish before the multiply. Those 47 minutes are worth 47 × 2550 / 60 = 1997.5 cents, which is exactly the gap between 61,200 and 63,197 (63,197 is itself truncated from 63,197.5). Multiplying first keeps the fraction alive until the very last step.
+**Dividing first cost the worker $19.97.** `1487 / 60` is 24 whole hours, so the leftover 47 minutes vanish before the multiply. Let's check the numbers:
 
-**The divide-last line is overflow-safe for a reason worth noticing.** `totalMinutes * rateCents` is an `int` times a `long`, so Rule 1 promotes the multiply to `long`. If `rateCents` had been an `int`, the multiply would have run in `int`. With these numbers, 3,791,850 would still fit, but with a year of minutes and a higher rate it wouldn't.
+- Those 47 minutes are worth 47 × 2550 / 60 = 1997.5 cents.
+- The gap between the two results is 63,197 − 61,200 = 1,997 cents. (The half cent is missing because 63,197 is itself truncated from 63,197.5.)
+
+Multiplying first keeps the fraction alive until the very last step.
+
+**The divide-last line avoids `int` overflow, and it's worth seeing why.** `totalMinutes * rateCents` is an `int` times a `long`, so Rule 1 promotes the multiply to `long`. If `rateCents` had been an `int`, the multiply would have run in `int`. With these numbers, 3,791,850 would still fit. With a year of minutes and a higher rate, it wouldn't.
 
 **The rounded line** is the half-up trick: multiply first, add half the divisor, then divide. The true pay is 63,197.5 cents, and it rounds up to 63,198.
 
 ## Case study 2: splitting a bill without losing a cent
 
-Here's a more realistic task. Split a restaurant bill, plus a tip, among a group of people, exactly to the cent, with `long` arithmetic only. The rules:
+Here's a more realistic task. A group shares a restaurant bill, plus a tip. Split it exactly to the cent, with `long` arithmetic only. The rules:
 
 1. The tip is `billCents × tipPercent / 100`, rounded half up.
 2. The total is the bill plus the tip.
@@ -684,11 +762,14 @@ Exception in thread "main" java.lang.ArithmeticException: long overflow
 	at BillSplitFirstTry.main(BillSplitFirstTry.java:14)
 ```
 
-A lot of this is right. The tip rounds half up: for the $9.99 bill, the true tip is 149.85 cents, and it becomes 150. Every multiply and add is checked, and the huge bill in the last run throws `long overflow` instead of producing nonsense.
+A lot of this is right:
 
-But look at the first run. Three people paying 3,833 cents each pay 11,499 cents in total, one cent short of 11,500. And nothing on screen says so: with one `shares` number and no check, the lost cent is invisible. You only find it by doing the multiplication yourself.
+- The tip rounds half up. For the $9.99 bill, the true tip is 149.85 cents, and it becomes 150.
+- Every multiply and add is checked. The huge bill in the last run throws `long overflow` instead of producing nonsense.
 
-Note that `Math.divideExact` doesn't help here. As the overflow section explained, "exact" means *no overflow*. It truncates just like `/`.
+But look at the first run. Three people paying 3,833 cents each pay 11,499 cents in total, one cent short of 11,500. And nothing on screen says so. With one `shares` number and no check, the lost cent is invisible. You find it only by doing the multiplication yourself.
+
+`Math.divideExact` doesn't help here. As the overflow section explained, "exact" means *no overflow*. It truncates just like `/`.
 
 ### Integer division gives you two numbers
 
@@ -701,9 +782,9 @@ base  = total / people     (the quotient)
 extra = total % people     (the remainder)
 ```
 
-`/` on its own gives only `base`, and `base × people` comes up short by exactly `extra` cents. That's the missing cent.
+`/` on its own gives you only `base`. `base × people` then comes up short by exactly `extra` cents. That's the missing cent.
 
-**Think of dealing cards.** Deal 11,500 cards to 3 players, one round at a time, each round giving every player one card. After 3,833 rounds, one card is left: not enough for another full round. So the first player takes it.
+**Think of dealing cards.** You deal 11,500 cards to 3 players, and in each round every player gets one card. After 3,833 rounds, one card is left. That's not enough for another full round, so the first player takes it.
 
 <svg width="100%" viewBox="0 0 680 250" xmlns="http://www.w3.org/2000/svg" role="img" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title>Splitting 11,500 cents among 3 people</title>
@@ -729,11 +810,11 @@ extra = total % people     (the remainder)
 <text x="640" y="222" font-size="13" font-weight="500" fill="#2C2C2A" text-anchor="end" font-family="ui-monospace, Menlo, Consolas, monospace">3,833 × 3 + 1 = 11,500</text>
 </svg>
 
-**What to notice:** nothing is rounded anywhere. Everyone pays `base`, the `extra` leftover cents are handed out one each, and the sum is `base × people + extra`, which is the total by definition.
+**What to notice:** nothing is rounded anywhere. Everyone pays `base`, and the `extra` leftover cents are handed out one each. The sum is `base × people + extra`, which is the total by definition.
 
 ### Why the remainder is always less than the divisor
 
-You might wonder whether `extra` could ever equal `people`, so that someone would need *two* extra cents. It can't. The remainder is what's left after everyone has received as much as possible: dealing continues while at least `people` cents remain, because that's enough for one more full round. It stops only when fewer than `people` are left.
+Could `extra` ever equal `people`, so that everyone would need to pay one more? It can't. The remainder is what's left after everyone has received as much as possible. Dealing continues while at least `people` cents remain, because that's enough for one more full round. It stops only when fewer than `people` are left.
 
 Watch what happens as the total grows, split among 4 people:
 
@@ -746,13 +827,13 @@ Watch what happens as the total grows, split among 4 people:
 | **12** | **3** | **0** | 12 |
 | 13 | 3 | 1 | 13 |
 
-The remainder never reaches 4. At the moment it would, `base` steps up from 2 to 3 and the remainder starts again at 0. It cycles through 0, 1, 2, 3, which is 0 to `people - 1`. So there are always enough people to take one leftover cent each.
+The remainder never reaches 4. At the moment it would, `base` steps up from 2 to 3, and the remainder starts again at 0. It cycles through 0, 1, 2, 3, which is 0 to `people - 1`. So there are always enough people to take one leftover cent each.
 
-This holds for a non-negative total. For a negative one, `%` takes the sign of the left operand (Rule 2), so the remainder runs from `-(people - 1)` to 0: `-11 % 4` is `-3`. A bill is never negative, but a refund split would be.
+This holds for a non-negative total. For a negative one, `%` takes the sign of the left operand (Rule 2), so the remainder runs from `-(people - 1)` to 0. For example, `-11 % 4` is `-3`. A bill is never negative, but the total of a refund can be.
 
 ### Who gets the extra cents?
 
-The first `extra` people pay `base + 1`, and everyone else pays `base`. If the loop numbers people from 1, then "the first `extra` people" are persons 1, 2, …, `extra`, which is every person with `person <= extra`. Those are exactly `extra` numbers, so exactly `extra` people pay one more cent.
+The first `extra` people pay `base + 1`, and everyone else pays `base`. How do you write that as a condition? If the loop numbers people from 1, then "the first `extra` people" are persons 1, 2, …, `extra`. That's every person with `person <= extra`. There are exactly `extra` such numbers, so exactly `extra` people pay one more cent.
 
 Two traces make it concrete. First, the bill above: 11,500 cents among 3, so `base = 3833` and `extra = 1`.
 
@@ -771,11 +852,11 @@ Then a case with more leftovers: 11 cents among 4, so `base = 2` and `extra = 3`
 | 3 | 3 <= 3: yes | 3 | 9 |
 | 4 | 4 <= 3: no | 2 | 11 |
 
-When `extra` is 0, as with 11,000 cents among 4, `person <= 0` is never true for a person numbered from 1, so everyone pays `base`.
+When `extra` is 0, as with 11,000 cents among 4, `person <= 0` is never true for a person numbered from 1. So everyone pays `base`.
 
-The `<=` depends on counting from 1. A loop that counts from 0, the way C loops usually do, numbers the first `extra` people `0` to `extra - 1`, so the condition becomes `person < extra`. Mixing the two, a 0-based loop with `<=`, gives one person too many an extra cent.
+**The `<=` depends on counting from 1.** C loops usually count from 0. A loop like that numbers the first `extra` people `0` to `extra - 1`, so the condition becomes `person < extra`. If you mix the two, a 0-based loop with `<=`, one person too many pays an extra cent.
 
-Who pays the extra cent is a business rule, not arithmetic. "The first people" is one choice; payment systems also give it to the last person, or to the person who owns the bill. The arithmetic only guarantees that the sum is right.
+**Who pays the extra cent is a business rule, not arithmetic.** "The first people" is one choice. Payment systems also give it to the last person, or to the person who owns the bill. The arithmetic guarantees only that the sum is right.
 
 ### The working version
 
@@ -838,7 +919,9 @@ Exception in thread "main" java.lang.ArithmeticException: long overflow
 	at BillSplit.main(BillSplit.java:31)
 ```
 
-The `?:` in the check line is the conditional operator, which works exactly as in C. ("1 people" is left as it is; fixing singular and plural is a small exercise.)
+The `?:` in the check line is the conditional operator: "if this is true, use the first value; otherwise use the second". It works exactly as in C.
+
+The program prints "1 people", which isn't good English. Fixing singular and plural is a small exercise: try it before you open the answer.
 
 <details>
 <summary>Answer: singular and plural</summary>
@@ -899,17 +982,17 @@ tip $1.50, total $11.49, 1 person
   check: $11.49 = total
 ```
 
-Only the wording changed, so it gets its own small method. The overflow call is left out here so that the program finishes normally.
+Only the wording changed, so it gets its own small method. This version leaves out the overflow call, so that the program finishes normally.
 
 </details>
 
-**Why re-add `sum` at all,** when you could just print `total`? Because the point of the check line is **proof**. Re-adding the shares and comparing them with the total makes the output show that the split is exact, instead of asking the reader to trust it. If someone later breaks the `if`, the check line prints `!= total` straight away. (`sum` can't actually overflow here, since it never exceeds `total`; the `addExact` is a defensive habit.)
+**Why add up `sum` at all,** when you could just print `total`? Because the point of the check line is **proof**. It's what a cashier does when they count your change back to you. The output shows that the split is exact, instead of asking the reader to trust it. If someone later breaks the `if`, the check line prints `!= total` straight away. (`sum` can't actually overflow here, since it never exceeds `total`. The `addExact` is a defensive habit.)
 
 ### Edge cases worth thinking about
 
 Good code reviews ask what happens at the edges. This program has three:
 
-- **Nobody at the table.** With `people == 0`, the line `long base = total / people;` throws `ArithmeticException: / by zero`. Guard it before dividing, as the next case study does.
+- **Nobody at the table.** With `people == 0`, the line `long base = total / people;` throws `ArithmeticException: / by zero`. Check for it before you divide, as the next case study does.
 - **Negative amounts.** `dollars` and the rounding trick both assume `cents ≥ 0`, because `/` and `%` truncate toward zero. Real runs show the damage:
 
   ```
@@ -918,11 +1001,14 @@ Good code reviews ask what happens at the edges. This program has three:
   (-105 * 15 + 100 / 2) / 100     →  -15        (the true tip is -15.75, which should round to -16)
   ```
 
-- **A negative number of people.** The loop never runs, `sum` stays 0, and the check line prints `!= total`. Wrong, but caught, thanks to the check line.
+- **A negative number of people.** The loop never runs, `sum` stays 0, and the check line prints `!= total`. The result is wrong, but the check line catches it.
 
 ## Case study 3: a payment plan, and picking the last *k*
 
-A shop sells an item on a payment plan. The rules are the bill split's, with two changes: a `months` value below 1 must print `months must be at least 1` instead of dividing, and when the total doesn't divide evenly, the **last** months each pay one extra cent.
+A shop sells an item on a payment plan. The rules are the same as for the bill split, with a fee in place of the tip and two changes:
+
+- If `months` is below 1, the program must print `months must be at least 1` instead of dividing.
+- If the total doesn't divide evenly, the **last** months each pay one extra cent.
 
 ### A first attempt
 
@@ -955,7 +1041,9 @@ Check: $7.50 != total
 months must be at least 1
 ```
 
-The guard works, and the fee and the total are right: `$34.34` means a total of 20,600 cents, exactly 20,000 + 600. And the check line earns its place immediately: both runs print `!= total`, so the program reports its own bug.
+Some of it works. The guard does its job, and the fee and the total are right: `$34.34` is the share for a total of 20,600 cents, which is exactly 20,000 + 600.
+
+The check line proves its worth immediately. Both runs print `!= total`, so the program reports its own bug.
 
 Here's what the first run actually did. The total was 20,600 among 6 months, so `base = 3433` and `extra = 2`:
 
@@ -968,17 +1056,19 @@ Here's what the first run actually did. The total was 20,600 among 6 months, so 
 Two separate things went wrong:
 
 1. **The loop runs only `extra` times, not once per month.** Its test compares `month` with `extra` instead of `months`. That's why there are 2 lines instead of 6, and 3 instead of 4.
-2. **Even with every month printed, the wrong months would pay extra.** `month <= extra` picks months 1 and 2, the *first* ones, and the task asks for the *last* ones.
+2. **Even if the loop printed every month, the wrong months would pay extra.** `month <= extra` picks months 1 and 2, the *first* ones. The task asks for the *last* ones.
 
-The two bugs share a root: one variable, `extra`, was doing two jobs. Keep them apart. **The loop counts the months; the `if` picks the months that pay extra.**
+Both bugs come from the same place: one variable, `extra`, was doing two jobs. Keep them apart. **The loop counts the months; the `if` picks the months that pay extra.**
 
-It's also worth saying what would have caught this sooner. A full prediction written *before* running, "six lines, the last two at $34.34", makes a two-line output look wrong at a glance. Without a written prediction, almost any output looks plausible.
+What would have caught this sooner? A full prediction, written *before* running the program: "six lines, the last two at $34.34". Next to that, a two-line output looks wrong at a glance. Without a written prediction, almost any output looks plausible.
 
 ### Seats in a cinema row
 
-Picking "the last *k*" out of a numbered row is a counting question, not a money question. Picture a row with seats 1 to 6, where the last 2 are reserved. They're seats 5 and 6, not 1 and 2. To find the first reserved seat, count the free ones: 6 − 2 = 4 seats are free, so the reserved block starts right after them, at seat 4 + 1 = 5.
+Picking "the last *k*" out of a numbered row is a counting question, not a money question. Picture a cinema row with seats 1 to 6, where the last 2 are reserved. The reserved seats are 5 and 6, not 1 and 2.
 
-In general, the last *k* of positions 1 to *n* are *n* − *k* + 1, …, *n*. That's exactly *k* numbers, so the test is `position >= n - k + 1`, or equivalently `position > n - k`.
+To find the first reserved seat, count the free ones. 6 − 2 = 4 seats are free, so the reserved block starts right after them, at seat 4 + 1 = 5.
+
+In general, the last *k* of positions 1 to *n* are *n* − *k* + 1, …, *n*. That's exactly *k* numbers. So the test is `position >= n - k + 1`, which is the same as `position > n - k`.
 
 If you count from 0 instead, every position moves down by one, and so does the start of the block. The last *k* of positions 0 to *n* − 1 start at *n* − *k*:
 
@@ -1018,7 +1108,7 @@ If you count from 0 instead, every position moves down by one, and so does the s
 <text x="436" y="178" font-size="12" fill="#5F5E5A" font-family="ui-monospace, Menlo, Consolas, monospace">month &gt;= months - extra</text>
 </svg>
 
-**What to notice:** the highlighted block is the same two seats in both rows; only the labels moved. Counting from 0 drops the `+ 1`, just as the loop test changes from `<=` to `<`. It's the same pair you know from C: `for (i = 1; i <= n; i++)` against `for (i = 0; i < n; i++)`.
+**What to notice:** the highlighted block is the same two seats in both rows; only the labels moved. Counting from 0 drops the `+ 1`, just as the loop test changes from `<=` to `<`. You may know the same pair from C: `for (i = 1; i <= n; i++)` against `for (i = 0; i < n; i++)`.
 
 Applied to the payment plan, *n* is `months` and *k* is `extra`:
 
@@ -1030,7 +1120,7 @@ Applied to the payment plan, *n* is `months` and *k* is `extra`:
 
 ### The working version
 
-The whole method, as a flow:
+Here's the whole method as a flowchart:
 
 ```mermaid
 flowchart TD
@@ -1048,7 +1138,10 @@ flowchart TD
     L -- "no, all done" --> K["print the check: sum == total?"]
 ```
 
-**What to notice:** the guard comes first, so nothing below it can ever divide by zero; and the loop's question ("next month?") is separate from the `if`'s question ("does this one pay extra?").
+**What to notice:**
+
+- The guard comes first, so nothing below it can ever divide by zero.
+- The loop's question ("next month?") is separate from the `if`'s question ("does this one pay extra?").
 
 ```java run
 public class Installments {
@@ -1107,7 +1200,7 @@ Check: $9.99 = total
 months must be at least 1
 ```
 
-And the 0-based version of the loop, for 5 months with 2 extra cents:
+And here's the 0-based version of the loop, for 5 months with 2 extra cents:
 
 ```java
 for (long month = 0; month < months; month++) {     // visits 0 .. months - 1
@@ -1122,18 +1215,18 @@ position 3 pays extra
 position 4 pays extra
 ```
 
-Exactly two positions, the last two of 0 to 4.
+It picks exactly two positions, the last two of 0 to 4.
 
 ## Going further: negative amounts and banker's rounding
 
-The integer tricks in this chapter assume non-negative amounts and half-up rounding. Refunds and accounting rules break both assumptions. Here's how to think about each.
+The integer tricks in this chapter assume non-negative amounts and half-up rounding. Refunds and accounting rules break both assumptions. This section shows how to handle each one. You can skip it on a first read.
 
 ### First, decide what "half up" means for a negative number
 
-For -2.5, there are two reasonable answers, and which one is right is a business decision:
+For -2.5, there are two reasonable answers. Which one is right is a business decision:
 
-- **Away from zero, giving -3.** This is what `BigDecimal`'s `RoundingMode.HALF_UP` does, and usually what people mean by "half up".
-- **Toward positive infinity, giving -2.** This is what `Math.round` does. `RoundingMode` has no mode with exactly this behavior.
+- **Away from zero, giving -3.** `BigDecimal`'s `RoundingMode.HALF_UP` does this, and it's usually what people mean by "half up".
+- **Toward positive infinity, giving -2.** `Math.round` does this. `RoundingMode` has no mode with exactly this behavior.
 
 A real run shows the common modes side by side:
 
@@ -1149,8 +1242,8 @@ Only exact halves differ. `HALF_EVEN` sends 2.5 down and 3.5 up, always to the e
 
 ### Rounding negatives with `long`s
 
-- **Away from zero:** split off the sign, round the absolute value with `(a + b / 2) / b`, then put the sign back. Use `Math.absExact` for the absolute value, because `Math.abs(Long.MIN_VALUE)` stays negative.
-- **Toward positive infinity:** `Math.floorDiv(a + b / 2, b)` does it in one step, because `floorDiv` rounds down instead of toward zero. For the -15.75-cent tip from the edge cases, `(-1575 + 50) / 100` truncates to `-15`, while `Math.floorDiv(-1575 + 50, 100)` gives the correct `-16`.
+- **Away from zero:** split off the sign, round the absolute value (the number without its sign) with `(a + b / 2) / b`, then put the sign back. Use `Math.absExact` for the absolute value, because `Math.abs(Long.MIN_VALUE)` stays negative.
+- **Toward positive infinity:** `Math.floorDiv(a + b / 2, b)` does it in one step, because `floorDiv` rounds down instead of toward zero. Take the -15.75-cent tip from the edge cases. `(-1575 + 50) / 100` truncates to `-15`, while `Math.floorDiv(-1575 + 50, 100)` gives the correct `-16`.
 - **Formatting:** print the sign yourself, then format the absolute value with `"$%d.%02d"`. That fixes both `$-1.-5` and `$0.-5`.
 
 ### Banker's rounding with `long`s
@@ -1163,18 +1256,32 @@ Only exact halves differ. `HALF_EVEN` sends 2.5 down and 3.5 up, always to the e
 
 ### What production code does
 
-Once negatives, banker's rounding or several rounding steps are involved, hand-written `long` tricks become a source of bugs of their own. Use `BigDecimal` with an explicit `RoundingMode` for the calculation, and store the result as `long` minor units. Each mode is documented with a table of examples in the [`RoundingMode` API docs](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/RoundingMode.html).
+With negatives, banker's rounding or several rounding steps, hand-written `long` tricks become a source of bugs of their own. Use `BigDecimal` with an explicit `RoundingMode` for the calculation, and store the result as `long` minor units. The [`RoundingMode` API docs](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/RoundingMode.html) explain each mode with a table of examples.
 
 ## In production
 
 Number bugs rarely announce themselves in testing. They wait for scale, or for time.
 
-- **Every counter of time overflows eventually, so work out when.** The Boeing 787's generator control units counted 10-millisecond ticks in a signed 32-bit counter. 2³¹ ticks is 2³¹ / 100 / 86,400 ≈ 248 days, after which the units could shut down and the aircraft could lose its AC electrical power. In 2015 the FAA ordered airlines to power-cycle them regularly. The same arithmetic gives 24.8 days for milliseconds in an `int`, and 19 January 2038 for Unix seconds in a signed 32-bit number, the "Y2038 problem". That's why `System.currentTimeMillis()` returns a `long`.
-- **The binary search midpoint.** `int mid = (low + high) / 2;` overflows once `low + high` passes 2³¹ − 1, which can happen with arrays of over about a billion elements. With `low = 1,500,000,000` and `high = 2,000,000,000`, it gives `-397483648`. This bug sat in the JDK's own `Arrays.binarySearch` for years, until Joshua Bloch wrote it up in 2006 ("Nearly All Binary Searches and Mergesorts are Broken"). The fixes, `low + (high - low) / 2` and `(low + high) >>> 1`, both give `1750000000`.
-- **YouTube's view counter** was a signed 32-bit integer. In December 2014, "Gangnam Style" approached 2,147,483,647 views, and YouTube moved to 64-bit counters.
-- **Ariane 5, 1996.** About 37 seconds after its first launch, software converted a 64-bit floating-point value into a 16-bit signed integer. The value didn't fit, the error wasn't handled, and the rocket was lost. A Java `(short)` cast would have produced a wrong number silently instead of failing. The symptom would differ, but the root cause is the same: a narrowing nobody checked.
-- **Hash partitioning.** Spreading keys over *n* servers with `Math.abs(key.hashCode()) % n` works for months, until a key hashes to `Integer.MIN_VALUE`. `Math.abs` leaves it negative, `% 10` gives `-8`, and the code crashes on a negative array index. `Math.floorMod(h, n)` gives `2`, a valid index, and so does `(h & 0x7fffffff) % n`.
-- **Cost.** Primitive arithmetic happens in CPU registers, one instruction per operation. Every `BigDecimal` operation creates a new object, and multiplying works through the digits in a loop. That's irrelevant at checkout scale, but it matters in a numeric loop over millions of values.
+**Every counter of time overflows eventually, so work out when.**
+
+- **The Boeing 787, 2015.** Its generator control units counted 10-millisecond ticks in a signed 32-bit counter. 2³¹ ticks is 2³¹ / 100 / 86,400 ≈ 248 days. After that, the units could shut down, and the aircraft could lose its AC electrical power. In 2015, the FAA ordered airlines to power-cycle them regularly.
+- **Milliseconds in an `int`** run out after 24.8 days, by the same arithmetic.
+- **Unix seconds in a signed 32-bit number** run out on 19 January 2038, the "Y2038 problem".
+
+That's why `System.currentTimeMillis()` returns a `long`.
+
+**The binary search midpoint.** `int mid = (low + high) / 2;` overflows once `low + high` passes 2³¹ − 1. That can happen with arrays of over about a billion elements. With `low = 1,500,000,000` and `high = 2,000,000,000`, it gives `-397483648`. This bug sat in the JDK's own `Arrays.binarySearch` for years, until Joshua Bloch wrote it up in 2006 ("Nearly All Binary Searches and Mergesorts are Broken"). There are two fixes, `low + (high - low) / 2` and `(low + high) >>> 1`. Both give `1750000000`.
+
+**YouTube's view counter** was a signed 32-bit integer. In December 2014, "Gangnam Style" approached 2,147,483,647 views, and YouTube moved to 64-bit counters.
+
+**Ariane 5, 1996.** About 37 seconds after the start of the rocket's first launch, its software converted a 64-bit floating-point value into a 16-bit signed integer. The value didn't fit, nothing handled the error, and the rocket was lost. A Java `(short)` cast would have produced a wrong number silently instead of failing. The symptom would differ, but the root cause is the same: a narrowing nobody checked.
+
+**Hash partitioning.** Suppose you spread keys over *n* servers with `Math.abs(key.hashCode()) % n`. (A **hash code** is a number computed from an object's contents.) It works for months, until a key hashes to `Integer.MIN_VALUE`:
+
+- `Math.abs` leaves it negative, `% 10` gives `-8`, and the code crashes on a negative array index.
+- `Math.floorMod(h, n)` gives `2`, a valid index. So does `(h & 0x7fffffff) % n`, though it may pick a different valid index.
+
+**Cost.** Primitive arithmetic happens in CPU registers, one instruction per operation. Every `BigDecimal` operation creates a new object, and multiplying works through the digits in a loop. That doesn't matter at a checkout. It does matter in a numeric loop over millions of values.
 
 ## Common traps, and the habit that avoids each
 
@@ -1203,6 +1310,8 @@ Number bugs rarely announce themselves in testing. They wait for scale, or for t
 
 ## What interviewers ask
 
+Try to answer each one out loud, in a sentence or two:
+
 - "Why is `0.1 + 0.2` not `0.3`?"
 - "How do you represent money in Java, and why?"
 - "What happens on integer overflow in Java? And in C?"
@@ -1223,7 +1332,9 @@ Try each question before opening the answer.
 <details>
 <summary>Answer</summary>
 
-Every literal is an `int`, so the whole product is computed in 32-bit `int` arithmetic and wraps to 500,654,080 before it's widened to `long` on assignment. Fix: `long microsPerDay = 24L * 60 * 60 * 1000 * 1000;`. Once the first operand is a `long`, every multiply after it runs in `long`.
+Every literal is an `int`, so Java computes the whole product in 32-bit `int` arithmetic. It wraps to 500,654,080 before the assignment widens it to `long`.
+
+Fix: `long microsPerDay = 24L * 60 * 60 * 1000 * 1000;`. Once the first operand is a `long`, every multiply after it runs in `long`.
 
 </details>
 
@@ -1232,7 +1343,7 @@ Every literal is an `int`, so the whole product is computed in 32-bit `int` arit
 <details>
 <summary>Answer</summary>
 
-In `b + 1`, numeric promotion converts `b` to `int`, so the result is an `int`, and `int` to `byte` could lose data, so it needs a cast. A compound assignment includes that cast automatically: `b += 1` means `b = (byte) (b + 1)`.
+In `b + 1`, numeric promotion converts `b` to `int`, so the result is an `int`. Going from `int` to `byte` could lose data, so it needs a cast. A compound assignment includes that cast automatically: `b += 1` means `b = (byte) (b + 1)`.
 
 </details>
 
@@ -1250,7 +1361,9 @@ In `b + 1`, numeric promotion converts `b` to `int`, so the result is an `int`, 
 <details>
 <summary>Answer</summary>
 
-`-3` (a cast drops the fraction toward zero), `-56` (only the low 8 bits, `11001000`, are kept and read as signed), and `-1` (`%` takes the sign of the left operand).
+- `(int) -3.99` is `-3`: a cast drops the fraction, toward zero.
+- `(byte) 200` is `-56`: the cast keeps only the low 8 bits, `11001000`, and reads them as signed.
+- `-7 % 2` is `-1`: `%` takes the sign of the left operand.
 
 </details>
 
@@ -1259,7 +1372,9 @@ In `b + 1`, numeric promotion converts `b` to `int`, so the result is an `int`, 
 <details>
 <summary>Answer</summary>
 
-Most decimal fractions, such as 0.1 or 2.01, have no exact binary form, so a `double` stores the nearest value and every operation rounds again. `Double.toString` prints the shortest text that reads back as the same `double`, so `1.005` can print while the stored value is 1.00499999…, and rounding it then goes down.
+Most decimal fractions, such as 0.1 or 2.01, have no exact binary form. So a `double` stores the nearest value, and every operation rounds again.
+
+Printing hides this. `Double.toString` prints the shortest text that reads back as the same `double`. So `1.005` can print while the stored value is 1.00499999…, and rounding it then goes down.
 
 </details>
 
@@ -1274,7 +1389,7 @@ if (total.equals(new BigDecimal("19.99"))) { System.out.println("total is right"
 <details>
 <summary>Answer</summary>
 
-1. `BigDecimal` is immutable, so `total.add(…)` returns a new value that's thrown away; `total` stays 0. Write `total = total.add(…);`.
+1. `BigDecimal` is immutable. `total.add(…)` returns a new value, which is thrown away, and `total` stays 0. Write `total = total.add(…);`.
 2. `new BigDecimal(19.99)` copies the `double`'s binary error (19.98999999…). Use `new BigDecimal("19.99")` or `BigDecimal.valueOf(19.99)`.
 3. `equals` compares the scale too, so equal values with different scales, such as `19.99` and `19.990`, aren't `equals`. Use `total.compareTo(new BigDecimal("19.99")) == 0`.
 
@@ -1285,7 +1400,7 @@ if (total.equals(new BigDecimal("19.99"))) { System.out.println("total is right"
 <details>
 <summary>Answer</summary>
 
-`(a + b / 2) / b`. Adding half the divisor carries any fraction of .5 or more into the whole part. If `a` is a product, multiply first: dividing early throws the fraction away before you can round it.
+Use `(a + b / 2) / b`. Adding half the divisor carries any fraction of .5 or more into the whole part. If `a` is a product, multiply first. If you divide early, you throw the fraction away before you can round it.
 
 </details>
 
@@ -1303,7 +1418,7 @@ if (total.equals(new BigDecimal("19.99"))) { System.out.println("total is right"
 <details>
 <summary>Answer</summary>
 
-The remainder is what's left after as many full rounds as possible. If `n` cents were left, there'd be enough for one more round: `base` would go up by 1 and the remainder would drop to 0. So the remainder is always between 0 and `n - 1`, and nobody ever needs more than one extra cent.
+The remainder is what's left after as many full rounds as possible. If `n` cents were left, there'd be enough for one more round: `base` would go up by 1, and the remainder would drop to 0. So the remainder is always between 0 and `n - 1`, and nobody ever needs to pay more than one extra cent.
 
 </details>
 
@@ -1312,7 +1427,10 @@ The remainder is what's left after as many full rounds as possible. If `n` cents
 <details>
 <summary>Answer</summary>
 
-`position >= n - k + 1` (or `position > n - k`) for 1-based, and `position >= n - k` for 0-based. For `n = 6, k = 2`, that's positions 5 and 6, or 4 and 5 counting from 0. Either way, the loop itself still visits all `n` positions.
+- **Counting from 1:** `position >= n - k + 1` (or `position > n - k`).
+- **Counting from 0:** `position >= n - k`.
+
+For `n = 6, k = 2`, that's positions 5 and 6, or 4 and 5 counting from 0. Either way, the loop itself still visits all `n` positions.
 
 </details>
 
@@ -1321,7 +1439,7 @@ The remainder is what's left after as many full rounds as possible. If `n` cents
 <details>
 <summary>Answer</summary>
 
-`3833`, exactly like `11_500 / 3`: it truncates. "Exact" means no overflow, so it throws only for `Long.MIN_VALUE / -1` (or `Integer.MIN_VALUE / -1` for `int`s), whose true answer doesn't fit in the type.
+It returns `3833`, exactly like `11_500 / 3`: it truncates. "Exact" means no overflow. So apart from division by zero, it throws only for `Long.MIN_VALUE / -1` (or `Integer.MIN_VALUE / -1` for `int`s), whose true answer doesn't fit in the type.
 
 </details>
 

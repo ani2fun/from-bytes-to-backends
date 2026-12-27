@@ -10,23 +10,28 @@ summary: "Every Java call copies its arguments, and for an object the copy is th
 ## The short version
 
 - **Every Java call copies each argument's value into a brand-new parameter variable** in the called method's frame. There are no exceptions: Java has no `&` on a variable and no `ref` or `out` parameters.
-- **For an object, the value that gets copied is the reference, never the object.** After the call there are two arrows in two frames and still only one object.
+- **For an object, the value that gets copied is the reference, never the object.** Think of a reference as an arrow to the object. After the call, there are two arrows in two frames, and still only one object.
 - **Look at the left side of `=` inside the method.** A dot or a bracket (`p.score = …`, `a[i] = …`) goes through the arrow and changes the shared object, so the caller sees it. A bare parameter name (`p = …`) re-points only the method's own slot, so the caller sees nothing.
-- **That's why no Java method can swap its caller's two variables.** It would need an arrow to a variable, and Java only has arrows to objects.
-- **To hand a new value back, return it and assign it at the call site.** For several values, return a small record, or let one object own the state.
-- **Sharing doesn't need a method call.** Any `y = x;` between reference variables creates it, and `x == y` asks exactly one question: "same object?"
+- **That's why no Java method can swap its caller's two variables.** It would need an arrow to a variable, and Java has only arrows to objects.
+- **To hand a new value back, return it, and assign it where you make the call.** For several values, return a small record, or let one object own the data.
+- **Sharing doesn't need a method call.** Any `y = x;` between reference variables creates it. `x == y` asks exactly one question: "same object?"
 
 ## Why it matters
 
-Backend code passes orders, requests, lists and arrays into methods all day. If you misjudge what a method can change, you get one of two bugs. The first is a "fix" that silently does nothing, because the method reassigned its parameter: a normalized email that never gets saved, or a grown array the caller never sees. The second is a caller whose data changed behind its back, because a helper mutated a shared object: a list sorted by a method that was only supposed to print it, or a cached object one request changed for every other request.
+Backend code passes orders, requests, lists and arrays into methods all day. If you misjudge what a method can change, you get one of two bugs:
+
+- **A "fix" that silently does nothing.** The method reassigned its parameter, and the caller never sees it. A cleaned-up email never gets saved, or an array grows but the caller still has the old one.
+- **Data that changes behind the caller's back.** A helper changed a shared object. A method that was only supposed to print a list also sorted it, or one request changed a cached object for every other request.
 
 "Is Java pass-by-reference for objects?" is also a classic interview question, and the popular answer is wrong. This chapter gives you the precise answer, the picture that proves it, and the patterns that work instead.
 
-All Java outputs in this chapter come from real runs on OpenJDK 21.0.13. The programs use nothing newer than Java 16, so JDK 25 prints the same. Each one runs as a single file with `java FileName.java`.
+All Java outputs in this chapter come from real runs on OpenJDK 21.0.13. The programs use nothing newer than Java 16, so JDK 25 prints the same. You can run each complete program as a single file, with `java FileName.java`.
 
 ## 1. Pass-by-value, precisely
 
-A parameter is just a local variable of the method being called. It lives in that method's own frame, and when the call starts, it's filled with a **copy of the argument's value**. After that copy, the caller's variable and the parameter are two unrelated slots.
+A parameter is just a local variable of the method you call. It lives in that method's own frame. When the call starts, Java fills it with a **copy of the argument's value**. After that copy, the caller's variable and the parameter are two separate slots, with no link between them.
+
+It's like reading a number to a friend over the phone. They write it on their own paper. If they cross it out and write another number, your paper doesn't change.
 
 The Java Language Specification says exactly this (JLS §8.4.1): "When the method or constructor is invoked, the values of the actual argument expressions initialize newly created parameter variables, each of the declared type, before execution of the body of the method or constructor."
 
@@ -63,7 +68,7 @@ flowchart LR
 
 *What to notice: the arrow is a one-time copy. After it, only the slot in `addTip`'s frame ever changes.*
 
-**The two terms, defined precisely:**
+**The two terms, defined precisely.** (The **callee** is the method being called.)
 
 | | Pass-by-value | Pass-by-reference |
 | --- | --- | --- |
@@ -78,18 +83,20 @@ int n = 5;
 inc(n);                     // n is now 6
 ```
 
-**C only ever passes by value, even with pointers.** In `void inc(int *p) { (*p)++; }` called as `inc(&n)`, the call copies a value into `p`, and that value happens to be an address. Two separate things happen:
+**C only ever passes by value, even with pointers.** Take `void inc(int *p) { (*p)++; }`, called as `inc(&n)`. The call copies a value into `p`, and that value happens to be an address. Two separate things happen:
 
 1. **The call copies a value.** That's pass-by-value, the only kind C has.
-2. **`*p` follows the copied address.** Dereferencing is a separate operation, and it's why `n` changes.
+2. **`*p` follows the copied address.** Following an address is called dereferencing. It's a separate operation, and it's the reason `n` changes.
 
-You can see the difference by reassigning the parameter. `p = NULL;` inside `inc` changes only `inc`'s copy, and the caller's pointer is untouched. Keep this split in mind ("the call copies; a later step follows the copy"), because Java works the same way.
+You can see the difference by reassigning the parameter. `p = NULL;` inside `inc` changes only `inc`'s copy, and the caller's pointer is untouched. Keep this split in mind: **the call copies; a later step follows the copy.** Java works the same way.
 
-**Under the hood:** for `addTip(bill)`, the caller pushes the *value* stored in `bill` onto its operand stack. `invokestatic` creates `addTip`'s frame and copies that value into the new frame's first local slot. The caller hands over a value, never the variable.
+**Under the hood.** For `addTip(bill)`, the caller pushes the *value* stored in `bill` onto its operand stack. `invokestatic` creates `addTip`'s frame and copies that value into the new frame's first local slot. The caller hands over a value, never the variable.
 
 ## 2. Passing a reference: the copy is the arrow
 
-A variable whose type is a class never holds the object itself. It holds a **reference**, an arrow to an object on the heap. The rule from section 1 doesn't change: a call copies the variable's value, and here that value *is* the arrow. After the call, two slots in two frames hold equal arrows, and both point at **one** object.
+A variable whose type is a class never holds the object itself. It holds a **reference**, an arrow to an object on the heap. The rule from section 1 doesn't change: a call copies the variable's value. Here, that value *is* the arrow. After the call, two slots in two frames hold equal arrows, and both point at **one** object.
+
+Picture a house and its address. You write the address on a card and give a friend a copy of the card. There are two cards now, but still one house. If your friend paints the front door red, you'll see a red door too.
 
 ```java run
 public class Hits {
@@ -139,11 +146,13 @@ class Counter {
 </g>
 </svg>
 
-*What to notice: two slots and two arrows, but only one object. Nothing about the `Counter` was copied.*
+*What to notice: there are two slots and two arrows, but only one object. Nothing copied the `Counter`.*
 
-**The C bridge.** Java's `Counter hits` behaves like C's `struct counter *hits`, and Java's `c.n++` is C's `c->n++`. Java needs no separate `->`, because an object variable is always a reference. What Java removes is `&` on a variable. In C, `struct counter **pp` can reach the caller's own pointer slot. In Java, nothing can point at a variable, so a method can reach the caller's **object** but never the caller's **slot**.
+**The C bridge.** Java's `Counter hits` behaves like C's `struct counter *hits`, and Java's `c.n++` is C's `c->n++`. Java needs no separate `->`, because an object variable is always a reference.
 
-C can also do something Java can't: copy a whole object into the callee's frame. `void bump(struct counter c) { c.n++; }` receives a private copy of the struct, so calling it twice leaves the caller's `h.n` at 0. A Java variable can only ever hold an arrow, so the only thing a call can copy is the arrow. If you want a copy of an object, you have to make one yourself.
+What Java removes is `&` on a variable. In C, `struct counter **pp` can reach the caller's own pointer slot. In Java, nothing can point at a variable. So a method can reach the caller's **object**, but never the caller's **slot**.
+
+C can also do something Java can't: copy a whole object into the callee's frame. `void bump(struct counter c) { c.n++; }` receives a private copy of the struct. Call it twice on a struct `h`, and the caller's `h.n` is still 0. A Java variable can only ever hold an arrow, so the only thing a call can copy is the arrow. If you want a copy of an object, you have to make one yourself.
 
 **Under the hood**, from `javap -c` on `Hits`:
 
@@ -158,11 +167,11 @@ bump:  aload_0            // push c's arrow
        putfield n         // follow it again: write the field
 ```
 
-`aload` copies a reference exactly the way `iload` copies an `int`. A reference is just another value.
+`aload` copies a reference in exactly the way `iload` copies an `int`. A reference is just another value.
 
 ## 3. Mutate vs reassign
 
-Inside a method, you can use a reference parameter in two ways, and they have opposite effects on the caller:
+**To mutate** an object is to change what's inside it. **To reassign** a variable is to make it point at something else. Inside a method, you can do either with a reference parameter, and they have opposite effects on the caller:
 
 | You write | What happens | Does the caller see it? |
 | --- | --- | --- |
@@ -177,12 +186,16 @@ flowchart TD
     R --> R2["Re-points this method's slot only:<br/>the caller's variable and<br/>the object are untouched"]
 ```
 
-*What to notice: one glance at the left side of `=` tells you whether the caller can be affected.*
+*What to notice: one glance at the left side of `=` tells you whether the method can affect the caller.*
+
+In terms of the house: mutating is painting the door, and everyone with the address sees it. Reassigning is crossing out the address on *your own* card and writing a different one. Nobody else's card changes.
 
 Two more facts:
 
-- **Arrays are objects.** An `int[]` variable holds an arrow to an array on the heap, so `a[0] = 9` goes through the arrow exactly like `p.score = 15`.
-- **Order matters.** After a reassignment, the parameter points somewhere else, so every later dot or bracket reaches the new object instead of the caller's.
+- **Arrays are objects.** An `int[]` variable holds an arrow to an array on the heap. So `a[0] = 9` goes through the arrow, exactly like `p.score = 15`.
+- **Order matters.** After a reassignment, the parameter points somewhere else. Every later dot or bracket then reaches the new object instead of the caller's.
+
+This program does all three, one after another:
 
 ```java run
 public class Fill {
@@ -204,11 +217,16 @@ public class Fill {
 9 2
 ```
 
-Just before `fill` returns, two arrays exist: `nums`'s array, now `{9, 2}`, and the new one, `{7, 8}`. After the return, `fill`'s frame is gone. The array `{7, 8}` is unreachable, because its only arrow lived in `a`'s slot, and the garbage collector will reclaim it. The array `{9, 2}` stays reachable from the root `nums` in `main`'s frame. Move `a = new int[] {7, 7};` up to be the first line of `fill`, and the program prints `1 2`: the method never touches `nums`'s array at all.
+Just before `fill` returns, two arrays exist: `nums`'s array, now `{9, 2}`, and the new one, `{7, 8}`. After the return, `fill`'s frame is gone:
 
-**The C bridge.** C behaves the same way with a pointer parameter. If `fill` did `a = malloc(...)`, the caller's array would be untouched, and the `malloc`'d block would leak, because no pointer to it survives and nobody calls `free`. In Java, the unreachable array is simply garbage.
+- **`{7, 8}` is unreachable,** because its only arrow lived in `a`'s slot. The garbage collector will reclaim it.
+- **`{9, 2}` stays reachable** through `nums`, a root in `main`'s frame.
 
-**Sharing doesn't need a method call.** `int[] y = x;` copies the arrow too, inside one frame, and a bracket through either name changes the one shared array:
+Now move `a = new int[] {7, 7};` up to be the first line of `fill`. The program prints `1 2`, because the method never touches `nums`'s array at all.
+
+**The C bridge.** C behaves the same way with a pointer parameter. If `fill` did `a = malloc(...)`, the caller's array would be untouched. The `malloc`'d block would leak, because no pointer to it survives and nobody calls `free`. In Java, the unreachable array is simply garbage.
+
+**Sharing doesn't need a method call.** `int[] y = x;` copies the arrow too, inside one frame. A bracket through either name then changes the one shared array:
 
 ```java run
 public class Aliases {
@@ -234,11 +252,11 @@ false true 6 5
 1 7 9 0 false
 ```
 
-`x == y` is `false` even though both arrays held `{5}`: they're two arrays. The JLS (§15.21.3) defines `==` on references this way: "the result of `==` is `true` if the operand values are both `null` or both refer to the same object or array; otherwise, the result is `false`." It compares identity, never contents.
+`x == y` is `false`, even though both arrays started as `{5}`: they're two arrays. The JLS (§15.21.3) defines `==` on references this way: "the result of `==` is `true` if the operand values are both `null` or both refer to the same object or array; otherwise, the result is `false`." It compares identity (is it the same object?), never contents.
 
 ## 4. The swap puzzle
 
-This is the classic interview question. In C++, `void swap(Box& x, Box& y)` swaps the caller's two variables, because those parameters *are* the caller's variables. People who believe "Java passes objects by reference" expect this Java version to do the same:
+This is the classic interview question. In C++, `void swap(Box& x, Box& y)` can swap the caller's two variables, because those parameters *are* the caller's variables. People who believe "Java passes objects by reference" expect this Java version to do the same. What do you think it prints?
 
 ```java run
 public class SwapPuzzle {
@@ -266,7 +284,7 @@ class Box {
 A B
 ```
 
-Trace it statement by statement:
+Nothing was swapped. To see why, trace it one statement at a time:
 
 | Moment | `x` | `y` | `tmp` | `main`'s `a` | `main`'s `b` |
 | --- | --- | --- | --- | --- | --- |
@@ -276,7 +294,7 @@ Trace it statement by statement:
 | After `y = tmp;` | #2 | #1 | #1 | #1 | #2 |
 | After the return | gone | gone | gone | #1 | #2 |
 
-Note that `tmp` holds nothing on entry, not even `null`. Java gives local variables no default value; only fields and array elements start out as `null`, `0` or `false`. Reading `tmp` before its first assignment doesn't compile: "variable tmp might not have been initialized".
+Look at `tmp` on entry. It holds nothing, not even `null`. Java gives local variables no default value; only fields and array elements start out as `null`, `0` or `false`. If you read `tmp` before its first assignment, the code doesn't compile: "variable tmp might not have been initialized".
 
 Here are the stack and heap at the moment `swap` reaches its closing brace:
 
@@ -322,9 +340,13 @@ Here are the stack and heap at the moment `swap` reaches its closing brace:
 </g>
 </svg>
 
-*What to notice: the swap really happened, but only between `swap`'s own slots. `main`'s `a` and `b` point exactly where they always did, and both objects are unchanged, because no line in `swap` has a dot or bracket on the left of `=`. When `swap` returns, its frame is popped and the swap is discarded with it.*
+*What to notice: the swap really happened, but only between `swap`'s own slots. `main`'s `a` and `b` point exactly where they always did. Both objects are unchanged, because no line in `swap` has a dot or bracket on the left of `=`. When `swap` returns, its frame is popped, and the swap goes with it.*
 
-**Why no Java method can swap the caller's variables.** To change `main`'s `a`, a method would need an arrow to the *variable* `a`, meaning the slot itself, not the object in it. C can build that arrow with `&a` and a pointer-to-pointer parameter (see "Going deeper"). C++ can do it with `Box*& x`. Java has neither: every Java arrow points at an object on the heap, never at a slot in a frame.
+**Why no Java method can swap the caller's variables.** To change `main`'s `a`, a method would need an arrow to the *variable* `a`. That means the slot itself, not the object it points to.
+
+- C can build that arrow, with `&a` and a pointer-to-pointer parameter (see "Going deeper").
+- C++ can do it with `Box*& x`.
+- Java has neither. Every Java arrow points at an object on the heap, never at a slot in a frame.
 
 **What works instead:**
 
@@ -338,8 +360,8 @@ Here are the stack and heap at the moment `swap` reaches its closing brace:
    }
    ```
 
-   After `Box keep = a; swapLabels(a, b);`, the line `a.label + " " + b.label + " " + keep.label + " " + (keep == a)` prints `B A B true`. Nothing moved: `a` still points to #1, which now holds `"B"`, and every other arrow to #1, such as `keep`, sees the change.
-2. **Swap slots inside an object the caller can see.** An array is an object, so a method that does `arr[i] = arr[j]` changes the array's own slots, and the caller reads them through its arrow to that same array. The JDK's `Collections.swap(list, i, j)` works this way, as do the swaps inside sorting algorithms.
+   Say you run `Box keep = a; swapLabels(a, b);`. Then `a.label + " " + b.label + " " + keep.label + " " + (keep == a)` prints `B A B true`. No arrow moved. `a` still points to #1, which now holds `"B"`, and every other arrow to #1, such as `keep`, sees the change.
+2. **Swap slots inside an object the caller can see.** An array is an object, so a method that does `arr[i] = arr[j]` changes the array's own slots. The caller reads them through its own arrow to that same array. The JDK's `Collections.swap(list, i, j)` works this way, and so do the swaps inside sorting algorithms.
 3. **Do it in the method that owns the variables:** `Box t = a; a = b; b = t;`.
 
 ## Worked examples
@@ -523,7 +545,12 @@ class Player {                                       // a plain class: two field
 7 Ana=15
 ```
 
-Lines 1-2 show plain pass-by-value and the usual fix: return the value and assign it in the caller. Lines 3-4 show mutate vs reassign: the dot changed Ana, and re-pointing `p` to the Ghost did nothing visible. Line 5 is the swap puzzle. Lines 6-7 show a swap inside a shared array, while `main`'s own variable `ana` still points at Ana.
+Here's what each line shows:
+
+- **Lines 1-2:** plain pass-by-value, and the usual fix. Return the value and assign it in the caller.
+- **Lines 3-4:** mutate vs reassign. The dot changed Ana. Re-pointing `p` to the Ghost did nothing that the caller can see.
+- **Line 5:** the swap puzzle.
+- **Lines 6-7:** a swap inside a shared array, while `main`'s own variable `ana` still points at Ana.
 
 </details>
 
@@ -653,7 +680,7 @@ alias=23 wanted=26
 
 ### Debugging a grown array that never arrives
 
-A sensor sends readings one at a time, and the program stores them in an array that doubles when it's full:
+A sensor sends readings one at a time. The program stores them in an array, and it's supposed to double the array when it's full:
 
 ```java
 public class SensorLog {
@@ -688,11 +715,11 @@ Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 2 out
 	at SensorLog.main(SensorLog.java:20)
 ```
 
-Line 10, `values = bigger;`, re-points only `ensureRoom`'s parameter. `main`'s `values` still points at the length-2 array, so line 20, `values[count] = reading;`, fails on the third reading. Each doubled array becomes garbage the moment `ensureRoom` returns.
+**What went wrong.** Line 10, `values = bigger;`, re-points only `ensureRoom`'s parameter. `main`'s `values` still points at the length-2 array. So line 20, `values[count] = reading;`, fails on the third reading. Each doubled array becomes garbage the moment `ensureRoom` returns.
 
-Notice that the stack trace has a single frame, `main` at line 20, and never mentions `ensureRoom`, even though the cause is in `ensureRoom`. The trace points at where the damage showed up, not where it was done. The culprit had already returned, so only a correct model of references leads you to line 10.
+**Why it's hard to find.** The stack trace has a single frame, `main` at line 20. It never mentions `ensureRoom`, even though the cause is there. The trace points at where the damage showed up, not at where it was done, and the culprit had already returned. So the trace alone can't lead you to line 10. You need a correct picture of references.
 
-The fix returns the array and has the caller re-point its own variable:
+**The fix.** Return the array, and let the caller re-point its own variable:
 
 **Faded version.** It compiles, but two steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
 
@@ -769,17 +796,23 @@ public class SensorLogFixed {
 5 readings, last = 25, capacity = 8
 ```
 
-Returning `bigger` directly is clearer than writing `values = bigger;` and then returning `values`. It avoids reassigning a parameter at all, which also lets you declare the parameters `final`. This is C's `realloc` pattern: `p = realloc(p, n);`. `realloc` may move the block and returns the new address, so ignoring its result is the same bug. In C, using the old pointer afterwards is undefined behavior instead of a clean exception.
+Why return `bigger` directly, instead of writing `values = bigger;` and then returning `values`? It's clearer, and it never reassigns a parameter. That also lets you declare the parameters `final`.
+
+If you know C, this is the `realloc` pattern: `p = realloc(p, n);`. `realloc` may move the block, and it returns the new address, so ignoring its result is the same bug. In C, though, using the old pointer afterwards is undefined behavior instead of a clean exception.
 
 </details>
 
 ## Common pitfalls
 
 **"Objects are passed by reference."**
-*Symptom:* you expect a method that reassigns its parameter, or a `swap`, to change the caller's variables. *Cause:* mixing up "the method can change the object" with "the method has the caller's variable". *Fix:* use the precise version: Java passes everything by value, and for objects the value is a reference. Some people call this "call by sharing", a term from Barbara Liskov's CLU language.
 
-**Reassigning a parameter is a silent no-op.**
-*Symptom:* a method "fixes" its argument, yet the caller still has the old value. It compiles and gives no warning:
+- *Symptom:* you expect a method that reassigns its parameter, or a `swap`, to change the caller's variables.
+- *Cause:* mixing up "the method can change the object" with "the method has the caller's variable".
+- *Fix:* use the precise version: Java passes everything by value, and for objects the value is a reference. Some people call this "call by sharing", a term from Barbara Liskov's CLU language.
+
+**Reassigning a parameter is a silent no-op** (it does nothing for the caller)
+
+- *Symptom:* a method "fixes" its argument, yet the caller still has the old value. It compiles and gives no warning:
 
 ```java
 static void normalize(String email) {
@@ -788,25 +821,44 @@ static void normalize(String email) {
 // caller: normalize(form.email); save(form.email);  → " Ana@X.com" is saved as typed
 ```
 
-*Cause:* a bare parameter name on the left of `=`. *Fix:* return the new value and assign it at the call site (`form.email = normalize(form.email);`), or mutate through the arrow when the type allows it (`list.clear()` instead of `list = new ArrayList<>()`). Some teams make parameter reassignment fail the build, by declaring parameters `final` or with a lint check such as IntelliJ's "Assignment to method parameter" inspection.
+- *Cause:* a bare parameter name on the left of `=`.
+- *Fix:* return the new value and assign it where you make the call (`form.email = normalize(form.email);`). Or mutate through the arrow, when the type allows it (`list.clear()` instead of `list = new ArrayList<>()`).
 
-**Calling C's `inc(&n)` pass-by-reference.**
-*Symptom:* concluding that Java must pass objects by reference, because "C passes addresses and the callee changes the data". *Cause:* treating the call and the dereference as one step. *Fix:* the call copies a value (the address); `*p` is a separate step that follows it. The real difference is that C can make the address of a *variable* with `&`, and Java can't.
+Some teams make parameter reassignment fail the build. They declare parameters `final`, or use a check such as IntelliJ's "Assignment to method parameter" inspection.
 
-**Forgetting that `y = x;` shares.**
-*Symptom:* after `int[] z = x; z[0] = 6;`, you expect `x[0]` to be unchanged. *Cause:* thinking only method calls create sharing. *Fix:* any assignment between reference variables copies the arrow, and a dot or bracket through either name changes the one object.
+**Calling C's `inc(&n)` pass-by-reference**
 
-**Reading `==` as a comparison of contents or of identity hashes.**
-*Symptom:* expecting two separately created `{5}` arrays to be `==`, or explaining `==` through `System.identityHashCode`. *Cause:* confusing identity with equal contents, or with a label. *Fix:* `==` asks only "same object?" The identity hash is a separate number that can collide (see "Going deeper").
+- *Symptom:* you conclude that Java must pass objects by reference, because "C passes addresses and the callee changes the data".
+- *Cause:* treating the call and the dereference as one step.
+- *Fix:* separate the two. The call copies a value (the address). `*p` is a later step that follows it. The real difference is that C can take the address of a *variable* with `&`, and Java can't.
 
-**Thinking an unassigned local holds `null`.**
-*Symptom:* a trace says "`tmp`: null" on entry. *Cause:* carrying over the rule for fields. *Fix:* locals have no value until their first assignment, and javac rejects any read before it ("variable tmp might not have been initialized"). Only fields and array elements get default values.
+**Forgetting that `y = x;` shares**
 
-**Drawing a reference to a variable.**
-*Symptom:* sketching `y → x → array` after `int[] y = x;`. *Cause:* a C double-pointer picture. *Fix:* `y` gets a copy of `x`'s arrow and points straight at the array. A Java reference only ever points to an object.
+- *Symptom:* after `int[] z = x; z[0] = 6;`, you expect `x[0]` to be unchanged.
+- *Cause:* thinking that only method calls create sharing.
+- *Fix:* remember that any assignment between reference variables copies the arrow. A dot or bracket through either name changes the one object.
 
-**Surprise mutation of an argument.**
-*Symptom:* the caller's data changes after calling a method that was only supposed to read it:
+**Reading `==` as a comparison of contents or of identity hashes**
+
+- *Symptom:* you expect two separately created `{5}` arrays to be `==`, or you explain `==` through `System.identityHashCode`.
+- *Cause:* confusing "the same object" with "equal contents", or with a label.
+- *Fix:* `==` asks only "same object?" The identity hash is a separate number, and two objects can share one (see "Going deeper").
+
+**Thinking an unassigned local holds `null`**
+
+- *Symptom:* your trace says "`tmp`: null" on entry.
+- *Cause:* carrying over the rule for fields.
+- *Fix:* locals have no value until their first assignment, and javac rejects any read before it ("variable tmp might not have been initialized"). Only fields and array elements get default values.
+
+**Drawing a reference to a variable**
+
+- *Symptom:* you sketch `y → x → array` after `int[] y = x;`.
+- *Cause:* you're picturing a C double pointer.
+- *Fix:* `y` gets a copy of `x`'s arrow and points straight at the array. A Java reference only ever points to an object.
+
+**Changing an argument by surprise**
+
+- *Symptom:* the caller's data changes after a call to a method that was only supposed to read it:
 
 ```java
 static void printSorted(int[] scores) {
@@ -815,34 +867,65 @@ static void printSorted(int[] scores) {
 }
 ```
 
-*Cause:* the method mutated through a shared arrow. On a server, the dangerous version is a shared object, such as a cached price list or a config object, that one request changes for every other request. *Fix:* a method changes its arguments only when its name says so (`sortInPlace`, `addTo…`); otherwise it works on a copy (see the next lesson on defensive copies).
+- *Cause:* the method mutated through a shared arrow. On a server, the dangerous version is a shared object, such as a cached price list or a config object, that one request changes for every other request.
+- *Fix:* a method should change its arguments only when its name says so (`sortInPlace`, `addTo…`). Otherwise, it should work on a copy (see the next lesson on defensive copies).
 
-**Expecting a String parameter to change.**
-*Symptom:* `s = s + "!"` inside a method has no effect on the caller. *Cause:* `String` and the wrapper types such as `Integer` have no methods that change the object, so the only thing a method can do is reassign, which never reaches the caller. *Fix:* return the new string and assign it.
+**Expecting a String parameter to change**
 
-**Ignoring a returned replacement.**
-*Symptom:* the `SensorLog` bug comes back after the fix. *Cause:* a caller writes `ensureRoom(values, count);` and drops the result; plain `javac` doesn't warn. *Fix:* review every call site, or have a tool flag ignored results (Error Prone's `@CheckReturnValue`). Another design keeps the array and the count inside one object whose method updates its own field.
+- *Symptom:* `s = s + "!"` inside a method has no effect on the caller.
+- *Cause:* `String` and the wrapper types such as `Integer` have no methods that change the object. So the only thing a method can do is reassign, and that never reaches the caller.
+- *Fix:* return the new string and assign it.
 
-**Senior notes.** Passing a million-element array costs one reference copy, 4 or 8 bytes, because Java never copies an object behind your back. (C copies a struct passed by value, which is why C code passes `const struct big *`.) And two threads holding arrows to the same mutable object is the root of data races; immutable objects are the main defense, because no arrow can change them.
+**Ignoring a returned replacement**
+
+- *Symptom:* the `SensorLog` bug comes back after the fix.
+- *Cause:* a caller writes `ensureRoom(values, count);` and drops the result. Plain `javac` doesn't warn.
+- *Fix:* check every place that calls the method, or have a tool flag ignored results (Error Prone's `@CheckReturnValue`). Another design keeps the array and the count inside one object, whose method updates its own field.
+
+**Senior notes**
+
+- **Passing a big object is cheap.** A million-element array costs one reference copy, 4 or 8 bytes, because Java never copies an object behind your back. (C copies a struct passed by value, which is why C code passes `const struct big *`.)
+- **Shared, changeable objects are dangerous across threads.** Two threads that hold arrows to the same mutable object are the root of data races, bugs where the result depends on which thread gets there first. Immutable objects are the main defense, because nothing can change them through any arrow.
 
 ## Going deeper
 
 ### What a reference actually holds
 
-**In the language, a reference has no number you can see.** The JLS (§4.3.1) says "the reference values (often just references) are pointers to these objects, and a special null reference, which refers to no object". The JVM specification (JVMS §2.4) leaves the representation open: it "does not mandate a concrete value encoding `null`". Your code can do exactly four things with a reference: copy it, compare it with `==` or `!=`, set it to `null`, and follow it with `.` or `[]`. `int addr = p;` doesn't compile, with or without a cast.
+**In the language, a reference has no number you can see.** The JLS (§4.3.1) says "the reference values (often just references) are pointers to these objects, and a special null reference, which refers to no object". The JVM specification (JVMS §2.4) leaves the representation open: it "does not mandate a concrete value encoding `null`".
 
-**Inside HotSpot, the JVM in the standard JDK, a reference is an address.** It's a direct pointer to the object's header, and `null` is 0. On a 64-bit JVM with a heap under 32 GB, references stored in fields and array slots are compressed to 32 bits. Every object starts at a multiple of 8 bytes, so the JVM stores the address divided by 8 (relative to a base, often 0) and multiplies by 8 again when it follows the arrow. 2³² × 8 bytes = 32 GB, hence the limit. While code runs, locals and CPU registers hold the full 64-bit address. You can check the setting with `java -XX:+PrintFlagsFinal -version`:
+Your code can do only a few things with a reference:
+
+- copy it, or set a variable to `null`;
+- compare it with `==` or `!=`;
+- follow it with `.` or `[]`;
+- check or change the type it's treated as, with `instanceof` or a cast to a related type.
+
+Turning it into a number isn't on the list. `int addr = p;` doesn't compile, with or without a cast.
+
+**Inside HotSpot, the JVM in the standard JDK, a reference is an address.** It's a direct pointer to the object's header, and `null` is 0. (This describes the default setup. Some collectors, such as ZGC, store extra bits in their references.)
+
+On a 64-bit JVM with a heap under 32 GB, HotSpot compresses the references in fields and array slots to 32 bits. Here's the trick:
+
+- Every object starts at a multiple of 8 bytes. So the JVM can store the address divided by 8 (relative to a base, often 0).
+- When it follows the arrow, it multiplies by 8 again.
+- 32 bits can hold 2³² different numbers, and 2³² × 8 bytes = 32 GB. That's where the limit comes from.
+
+While code runs, locals and CPU registers hold the full 64-bit address. You can check the setting with `java -XX:+PrintFlagsFinal -version`:
 
 ```text
 default heap:  UseCompressedOops = true    ObjectAlignmentInBytes = 8
 -Xmx40g:       UseCompressedOops = false
 ```
 
-**Why Java hides the number: the garbage collector moves objects.** Most HotSpot collectors, including the default G1, copy live objects to new addresses to compact the heap, then rewrite every reference to them, in every frame slot, field and array. That works only because the JVM knows exactly which slots hold references. A reference copied into an `int` would be invisible to the collector and would point at garbage after the next collection: a dangling pointer, the C bug Java was designed to rule out. Three consequences follow:
+**Why Java hides the number: the garbage collector moves objects.** Most HotSpot collectors, including the default G1, copy live objects to new addresses to pack the heap together. Then they rewrite every reference to them, in every frame slot, field and array. That works only because the JVM knows exactly which slots hold references.
 
-- The bits inside a variable can change while it still refers to the same object, and `==` keeps working because the collector updates every copy.
-- The identity hash can't be the address, because the address changes. The JVM makes up a number the first time `hashCode()` (when not overridden) or `System.identityHashCode` is called, and keeps it in the object's header.
-- Because it's made up, two live objects can share one. This program keeps creating arrays until two of them do:
+Suppose you could copy a reference into an `int`. The collector wouldn't know about it, and after the next collection it would point at garbage. That's a dangling pointer, the C bug Java was designed to rule out.
+
+Three things follow:
+
+- The bits inside a variable can change while it still refers to the same object. `==` keeps working, because the collector updates every copy.
+- The identity hash can't be the address, because the address changes. The JVM makes up a number the first time you call `hashCode()` (when the class doesn't override it) or `System.identityHashCode`. It keeps that number in the object's header.
+- Because the number is made up, two live objects can share one. This program keeps creating arrays until two of them do:
 
 ```java
 import java.util.HashMap;
@@ -871,11 +954,16 @@ hashes equal: true
 earlier == arr: false
 ```
 
-The exact count depends on the JVM version and settings. The lesson doesn't: equal identity hashes never mean "same object".
+The exact count depends on the JVM version and settings. The lesson doesn't: equal identity hashes never prove "same object".
 
 ### Double pointers in C, step by step
 
-Think of memory as a row of numbered lockers. Each locker has a number (its address) and something inside (its value), and a variable is a locker with a name. `&n` asks "what's `n`'s locker number?" and opens nothing. `*p` says "read the number inside `p`, then go to that locker": one walk. A pointer is a locker holding another locker's number, and a double pointer holds the number of a locker that itself holds a locker number:
+You can skip this part if you don't use C. Think of memory as a row of numbered lockers. Each locker has a number (its address) and something inside (its value). A variable is a locker with a name.
+
+- `&n` asks "what's `n`'s locker number?" It opens nothing.
+- `*p` says "read the number inside `p`, then go to that locker". That's one walk.
+- A **pointer** is a locker that holds another locker's number.
+- A **double pointer** is a locker that holds the number of a pointer's locker:
 
 ```c
 int n = 5;        // locker 100 holds 5
@@ -888,9 +976,13 @@ flowchart LR
     PP["pp · locker 300<br/>holds 200"] --> P["p · locker 200<br/>holds 100"] --> N["n · locker 100<br/>holds 5"]
 ```
 
-*What to notice: each `*` in an expression is one walk along an arrow. `pp` is locker 300; `*pp` lands on locker 200, so it names the same locker as `p`; `**pp` lands on `n`. So `**pp = 9;` sets `n` to 9, and `*pp = &m;` would make `p` point somewhere else.*
+*What to notice: each `*` in an expression is one walk along an arrow.*
 
-A declaration reads the same way, right to left: `struct box **x` means "`x` is a pointer to a pointer to a `struct box`", or "two walks from `x` reach a box".
+- *`pp` is locker 300.*
+- *`*pp` lands on locker 200, so it names the same locker as `p`. `*pp = &m;` would make `p` point somewhere else.*
+- *`**pp` lands on `n`. So `**pp = 9;` sets `n` to 9.*
+
+You read a declaration the same way, from right to left. `struct box **x` means "`x` is a pointer to a pointer to a `struct box`", or "two walks from `x` reach a box".
 
 That's how C swaps a caller's two pointer variables:
 
@@ -934,11 +1026,13 @@ after swap1(a, b):   A B
 after swap(&a, &b):  B A
 ```
 
-The call `swap(&a, &b)` is still pass-by-value: it copies two addresses. It works because those addresses belong to *variables*, so `*x = …` writes into `main`'s slot. The boxes never move and their labels never change; only the numbers inside `main`'s two pointer variables do. Java's `Box x` is C's `struct box *x`: one level of arrow, and no way to add a second.
+The call `swap(&a, &b)` is still pass-by-value: it copies two addresses. It works because those addresses belong to *variables*, so `*x = …` writes into `main`'s slot. The boxes never move, and their labels never change. Only the numbers inside `main`'s two pointer variables change.
+
+Java's `Box x` is C's `struct box *x`: one level of arrow, and no way to add a second.
 
 ### Handing back more than one value
 
-Since a method can't reach its caller's variables, it hands results back through its return value. For several results, return a **record**, a short immutable class whose fields Java writes for you (records became a standard feature in Java 16, JEP 395):
+A method can't reach its caller's variables, so it hands results back through its return value. For several results, return a **record**: a short, immutable class whose fields and accessor methods Java writes for you. (Records became a standard feature in Java 16, JEP 395.)
 
 ```java run
 public class TwoResults {
@@ -966,7 +1060,10 @@ public class TwoResults {
 MinMax[min=-2, max=9]
 ```
 
-Two other patterns are common. The most object-oriented one lets one object own the state and update it through its own methods: a proper `SensorLog` class would keep its array and count as fields, and `log.add(reading)` would replace its own array internally, which is exactly what `ArrayList` does. The C-style alternative passes in an object for the method to fill. It works, but a returned record is usually clearer.
+Two other patterns are common:
+
+- **Let one object own the data and update it through its own methods.** This is the most object-oriented way. A proper `SensorLog` class would keep its array and count as fields, and `log.add(reading)` would replace its own array internally. That's exactly what `ArrayList` does.
+- **Pass in an object for the method to fill.** This is the C style. It works, but a returned record is usually clearer.
 
 ## Check yourself
 
@@ -982,7 +1079,7 @@ No. `x` is a separate slot in `inc`'s frame, filled with a copy of 5. Java has n
 
 <details><summary>Answer</summary>
 
-Pass-by-value: `n`'s address is copied into `p`. `(*p)++` changes `n` because it follows that copied address, which is a separate step from the call. Assigning `p = NULL;` inside `inc` would not affect the caller.
+It's pass-by-value. The call copies `n`'s address into `p`. `(*p)++` changes `n` because it follows that copied address, which is a separate step from the call. If `inc` did `p = NULL;`, that would not affect the caller.
 
 </details>
 
@@ -1004,7 +1101,7 @@ int main(void) {
 
 <details><summary>Answer</summary>
 
-`5 ptr still -> n`. `reset` re-points its own copy of the pointer and never follows it.
+It prints `5 ptr still -> n`. `reset` re-points its own copy of the pointer and never follows it.
 
 </details>
 
@@ -1012,7 +1109,11 @@ int main(void) {
 
 <details><summary>Answer</summary>
 
-It prints `9 2`. On entry, `a == nums` is `true`: two arrows to the same array. Just before the return, two arrays exist: `nums`'s array, now `{9, 2}`, and the new `{7, 8}`. Afterwards `{9, 2}` is reachable from `nums` in `main`'s frame, and `{7, 8}` is unreachable, because its only arrow was in `fill`'s slot.
+It prints `9 2`.
+
+- **On entry,** `a == nums` is `true`: two arrows to the same array.
+- **Just before the return,** two arrays exist: `nums`'s array, now `{9, 2}`, and the new `{7, 8}`.
+- **Afterwards,** you can still reach `{9, 2}` from `nums` in `main`'s frame. You can't reach `{7, 8}`, because its only arrow was in `fill`'s slot.
 
 </details>
 
@@ -1020,7 +1121,7 @@ It prints `9 2`. On entry, `a == nums` is `true`: two arrows to the same array. 
 
 <details><summary>Answer</summary>
 
-`1 2`. `a` is re-pointed before any bracket goes through it, so `nums`'s array is never touched.
+It prints `1 2`. `fill` re-points `a` before any bracket goes through it, so it never touches `nums`'s array.
 
 </details>
 
@@ -1028,7 +1129,7 @@ It prints `9 2`. On entry, `a == nums` is `true`: two arrows to the same array. 
 
 <details><summary>Answer</summary>
 
-No. Two array creations make two objects, so `x == y` is `false` in every run. Equal identity hashes are a collision between two labels, and `==` never looks at labels.
+No. Two array creations make two objects, so `x == y` is `false` in every run. If the identity hashes are equal, two objects happen to carry the same label. `==` never looks at labels.
 
 </details>
 
@@ -1036,7 +1137,7 @@ No. Two array creations make two objects, so `x == y` is `false` in every run. E
 
 <details><summary>Answer</summary>
 
-`tmp` holds nothing yet: locals have no default value, and reading it before `tmp = x;` wouldn't compile. `main` prints `A B`, because only `swap`'s slots traded objects.
+`tmp` holds nothing yet. Locals have no default value, and reading it before `tmp = x;` wouldn't compile. `main` prints `A B`, because only `swap`'s slots traded objects.
 
 </details>
 
@@ -1068,7 +1169,7 @@ class Node {
 
 <details><summary>Answer</summary>
 
-`11 2`. `advance` re-points only its own `head`, so `main`'s `list` still points at the first node, and `bumpFirst` changes that node through the arrow.
+It prints `11 2`. `advance` re-points only its own `head`, so `main`'s `list` still points at the first node. `bumpFirst` then changes that node through the arrow.
 
 </details>
 
@@ -1103,7 +1204,13 @@ public static void main(String[] args) {
 
 <details><summary>Answer</summary>
 
-`0 8 | 0 4`. Call the first array A. `reset` re-points only its own slot, so A stays `{3, 4}`. `zeroFirst(y)` receives an arrow to A (not to `x`: `y` points straight at A) and makes it `{0, 4}`. `doubled(x)` reads A and returns a new array `{0, 8}`, which `main` stores in `x`. At the end, `x` points to the new array and `y` to A, so `x == y` is `false`.
+It prints `0 8 | 0 4`. Call the first array A:
+
+1. `reset` re-points only its own slot, so A stays `{3, 4}`.
+2. `zeroFirst(y)` receives an arrow to A and makes it `{0, 4}`. (The arrow doesn't go through `x`: `y` points straight at A.)
+3. `doubled(x)` reads A and returns a new array `{0, 8}`, which `main` stores in `x`.
+
+At the end, `x` points to the new array and `y` to A, so `x == y` is `false`.
 
 </details>
 
@@ -1111,7 +1218,7 @@ public static void main(String[] args) {
 
 <details><summary>Answer</summary>
 
-Objects are never passed at all. Java passes everything by value, and for an object the value passed is a reference, so the method can change the object through its copy but can never make the caller's variable point somewhere else. A swap proves it:
+Java never passes objects at all. It passes everything by value, and for an object, the value is a reference. So the method can change the object through its copy, but it can never make the caller's variable point somewhere else. A swap proves it:
 
 ```java run
 public class SwapProof {
@@ -1141,7 +1248,7 @@ class Box {
 A B
 ```
 
-Using a class you can change, like `Box`, rules out the objection "it's only because Strings are immutable".
+Why use a class like `Box`, which you can change? It rules out the objection "it's only because Strings are immutable".
 
 </details>
 
@@ -1149,7 +1256,10 @@ Using a class you can change, like `Box`, rules out the objection "it's only bec
 
 <details><summary>Answer</summary>
 
-`n` is 9, and `*pp` names `p`. Inside `swap`, `*x` names `main`'s `a` (`x` is `swap`'s own slot and `**x` is the box). Java's `Box x` behaves like `struct box *x`.
+- `n` is 9.
+- `*pp` names `p`.
+- Inside `swap`, `*x` names `main`'s `a`. (`x` is `swap`'s own slot, and `**x` is the box.)
+- Java's `Box x` behaves like `struct box *x`.
 
 </details>
 
@@ -1162,7 +1272,9 @@ Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 2 out
 	at SensorLog.main(SensorLog.java:20)
 ```
 
-The cause is line 10, `values = bigger;`, which re-points only `ensureRoom`'s parameter. The fix makes `ensureRoom` return the array (`bigger` when it doubles, `values` otherwise) and has the caller write `values = ensureRoom(values, count);`. The fixed program prints `5 readings, last = 25, capacity = 8`.
+**The cause** is line 10, `values = bigger;`, which re-points only `ensureRoom`'s parameter.
+
+**The fix** has two halves. `ensureRoom` returns the array (`bigger` when it doubles, `values` otherwise), and the caller writes `values = ensureRoom(values, count);`. The fixed program prints `5 readings, last = 25, capacity = 8`.
 
 </details>
 

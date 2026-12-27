@@ -8,36 +8,42 @@ summary: "From your first Java program to Staff-level backend engineering: what 
 *From your first Java program to Staff-level backend engineering.*
 
 ## What this book is
-These are my reference notes from a structured learning path of 47 units.
-It starts with how Java runs and goes all the way to designing and running
-production systems. Each chapter turns one lesson into a reference I can come back to.
+These are my reference notes from a structured learning path of 47 units. The path starts with how
+Java runs, and goes all the way to designing and running production systems (the live systems that
+real users depend on). Each chapter turns one lesson into a reference that I, and now you, can come
+back to.
 
 ## Who it's for
-- Developers starting Java, especially those coming from C
+- Developers starting Java, especially those coming from C. If you don't know C, you can skip the notes about it
 - Juniors who want to understand *why* things work, not only *how*
 - Anyone preparing for Senior or Staff backend interviews
 
 ## What it covers
-1. **Foundations**: how Java runs, memory, types, control flow, OOP, strings, collections
-2. **CS core**: data structures, algorithms, complexity, concurrency
-3. **The JVM in depth**: garbage collection, the memory model, performance
+The path has six parts:
+
+1. **Foundations**: how Java runs, memory, types, control flow, object-oriented programming (OOP), strings, collections
+2. **CS core**: data structures, algorithms, complexity (how the cost of a program grows with its input), concurrency (doing several things at once)
+3. **The JVM in depth**: garbage collection, the memory model, performance. The JVM is the program that runs your Java code
 4. **Backend engineering**: Spring, databases, messaging, APIs, testing
 5. **Systems at scale**: distributed systems, system design, reliability, incidents
 6. **Senior → Staff**: trade-offs, architecture decisions, technical leadership
 
 ## How each chapter teaches
 - **Why it matters**: the problem the concept solves
-- **Mental model**: what happens under the hood, with diagrams
-- **Worked example**: complete, runnable Java 25 code with its output
-- **Pitfalls & Senior depth**: common bugs, production impact, interview probes
+- **Mental model**: what happens under the hood, with diagrams and everyday comparisons
+- **Worked example**: a program with gaps for you to fill in, then the complete, runnable Java 25 code with its output
+- **Pitfalls & Senior depth**: common bugs, what they do in production, and the questions interviewers ask
 - **Key points**: a short summary to review later
 - **Check questions**: to test your own understanding
 
 ## How to read it
-Read it in order. Each unit builds on the last. Type and run the examples
-rather than just reading them, and predict the output before you run each one.
-Use the Key points to review a chapter on its own.
+- **Go in order.** Each unit builds on the last.
+- **Type and run the examples.** Don't just read them.
+- **Predict the output before you run each one.** A wrong guess shows you exactly what to look at again.
+- **Come back to the Key points.** They're enough to review a chapter on their own.
+
+Learning to program is like learning to cook: reading recipes helps, but you learn at the stove.
 
 ## How it's organized
-Chapters are named `Uxx-Lyy-topic.md` (unit, lesson, topic), and they're
-grouped into parts by unit.
+Chapters are named `Uxx-Lyy-topic.md`. `Uxx` is the unit, `Lyy` is the lesson, and `topic` says what
+it's about. They're grouped into parts by unit.

@@ -7,32 +7,32 @@ summary: "Conditions, switch statements and expressions, loops, break and contin
 
 *Java from Zero · Unit 1 · Lesson 4*
 
-> **About the examples:** every program in this chapter was compiled and run, and every output and compiler message is copied from a real run on JDK 21. Everything here has been in the language since Java 14 (switch expressions) or Java 21 (`case null`), so the results are the same on JDK 25. Newer compilers sometimes word their error messages slightly differently.
+> **About the examples:** I compiled and ran every program in this chapter, and copied every output and compiler message from a real run on JDK 21. The newest features used here arrived in Java 14 (switch expressions) and Java 21 (`case null`), so the results are the same on JDK 25. Newer compilers sometimes word their error messages slightly differently.
 
 ## The short version
 
 If you only reread one part, make it this one:
 
-1. **A condition must be a `boolean`.** Java has no "truthiness": `if (count)` and `if (ptr)` don't compile, and neither does C's classic typo `if (x = 5)` for an `int`.
-2. **`&&` and `||` short-circuit; `&` and `|` don't.** On booleans, `&` and `|` always evaluate both sides. On integers they're bitwise operators, which is why `case 2 | 3` quietly means `case 3`.
+1. **A condition must be a `boolean`.** Java has no "truthiness", the C rule that any non-zero value counts as true. `if (count)` and `if (ptr)` don't compile, and neither does C's classic typo `if (x = 5)` for an `int`.
+2. **`&&` and `||` short-circuit; `&` and `|` don't.** To short-circuit is to stop as soon as the answer is known. On booleans, `&` and `|` always evaluate both sides. On integers they're bitwise operators, which is why `case 2 | 3` quietly means `case 3`.
 3. **An else-if chain runs the first branch whose test is true,** and skips the rest. Put the narrower test first.
-4. **A `switch` compares one value against constants.** The value can be an `int` or a smaller integer type, a `String` or an enum, but not a `long`, `float`, `double` or `boolean`.
-5. **Colon labels fall through; arrow labels don't.** With `case 2:`, control runs on into the next case until a `break`, exactly as in C. With `case 2 ->`, exactly one arm runs. Default to arrows.
-6. **A switch expression produces a value.** Commas list several labels, a block arm hands back its value with `yield`, and the expression must cover every possible input.
-7. **In an enum switch expression, list every constant and leave out `default`.** Then the compiler tells you about every switch you need to update when someone adds a constant.
+4. **A `switch` compares one value against constants.** The value can be an `int` or a smaller integer type, a `String` or an enum. It can't be a `long`, `float`, `double` or `boolean`.
+5. **Colon labels fall through; arrow labels don't.** With `case 2:`, control runs on into the next case until a `break`, exactly as in C. With `case 2 ->`, exactly one arm runs. Use arrows by default.
+6. **A switch expression produces a value.** Commas list several labels. An arm with a block hands back its value with `yield`. The expression must cover every possible input.
+7. **In an enum switch expression, list every constant and leave out `default`.** Then, when someone adds a constant, the compiler tells you about every switch you need to update.
 8. **`while` tests first, so it may run zero times. `do-while` tests last, so it runs at least once.** `for` is a `while` with its counting on one line.
 9. **`for (int i = a; i < b; i++)` runs `b - a` times.** Before you write a loop body, write down its first value, last value and number of passes.
 10. **The enhanced `for` gives you a copy of each element, and no index.** Assigning to the copy changes nothing in the array.
-11. **`continue` jumps to the update in a `for`, but straight to the test in a `while`,** so a `continue` above your `i++` can loop forever.
+11. **`continue` jumps to the update in a `for`, but straight to the test in a `while`.** So a `continue` above your `i++` can loop forever.
 12. **`break` leaves the innermost loop or switch.** To leave an outer loop, label it and `break` the label.
-13. **javac follows every path through your code.** Reading an unassigned local, unreachable statements, a missing `return` and a non-exhaustive switch expression are all compile errors.
-14. **Predict the output, then copy the real output from the console.** A retyped "actual" output tends to repeat the prediction, bugs included.
+13. **javac follows every path through your code.** All of these are compile errors: reading a local variable before it has a value, statements that can never run, a missing `return`, and a switch expression that doesn't cover every input.
+14. **Predict the output, then copy the real output from the console.** If you retype the "actual" output, you tend to repeat your prediction, bugs included.
 
 ---
 
 ## 1. Conditions: booleans only
 
-`if (...) { } else if (...) { } else { }` reads exactly as it does in C, with one hard rule: the condition must have type `boolean`. C treats 0 and `NULL` as false and everything else as true. Java has no such rule, so every C shortcut that relies on it becomes a compile error:
+`if (...) { } else if (...) { } else { }` reads exactly as it does in C, with one strict rule: the condition must have type `boolean`. C treats 0 and `NULL` as false and everything else as true. Java has no such rule. So every C shortcut that relies on it becomes a compile error:
 
 | C habit | The Java way | What javac says |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ If you only reread one part, make it this one:
 
 ### The one hole that's left
 
-The assignment typo still compiles when the variable is itself a `boolean`, because the value of an assignment is the value assigned:
+The assignment typo still compiles when the variable is itself a `boolean`. The reason is that an assignment has a value of its own: the value it assigned. Here, that value is `true`, a perfectly good condition:
 
 ```java
 boolean done = false;
@@ -55,13 +55,13 @@ if (done = true) {                       // assigns true, then tests it: always 
 done is now true
 ```
 
-The cure is never to compare a boolean with `true` or `false` at all. Write `if (done)` and `if (!done)`.
+The cure is never to compare a boolean with `true` or `false`. Write `if (done)` and `if (!done)`. They also read better: "if done", "if not done".
 
 ### Short-circuit, and the two meanings of `&` and `|`
 
-`&&` and `||` stop as soon as the answer is known, just as in C. That's what makes `s != null && s.isEmpty()` safe: if `s` is null, the left side is false, and `s.isEmpty()` never runs.
+`&&` ("and") and `||` ("or") stop as soon as the answer is known, just as in C. You do the same in daily life. If a shop is closed, you don't go on to check whether it has your size. That's what makes `s != null && s.isEmpty()` safe: if `s` is null, the left side is false, and `s.isEmpty()` never runs.
 
-Java also lets `&` and `|` work on booleans, and they **always evaluate both sides**:
+Java also lets `&` and `|` work on booleans, but they **always evaluate both sides**:
 
 ```java
 String s = null;
@@ -72,17 +72,19 @@ if (s != null & s.isEmpty()) { ... }     // single &: both sides run
 Cannot invoke "String.isEmpty()" because "<local5>" is null
 ```
 
-On integers, `&` and `|` are the bitwise operators from C. So `2 | 3` is not "2 or 3". It's a number: binary `10 | 11` = `11`, which is 3. Hold on to that; it comes back in the case study.
+On integers, `&` and `|` are the bitwise operators from C, which work on the individual bits. So `2 | 3` is not "2 or 3". It's a number: binary `10 | 11` = `11`, which is 3. Remember this one, because it comes back in the case study.
 
 For conditions, always use `&&` and `||`.
 
 ### The ternary operator
 
-`cond ? a : b` is an expression, as in C: `String word = n == 1 ? "item" : "items";` Keep it to one short decision per line. Nested ternaries are hard to read and easy to get wrong.
+`cond ? a : b` means "if `cond` is true, the value is `a`; otherwise it's `b`". It's an expression, as in C: `String word = n == 1 ? "item" : "items";`
+
+Keep it to one short decision per line. Nested ternaries are hard to read and easy to get wrong.
 
 ### Else-if chains: the first true test wins
 
-An else-if chain is tested from top to bottom. The first branch whose test is true runs, and every branch below it is skipped. So the order of the tests matters whenever one test is a special case of another:
+Java tests an else-if chain from top to bottom. It runs the first branch whose test is true, and skips every branch below it. So the order matters whenever one test is a special case of another:
 
 ```java
 static String wrongOrder(int code) {
@@ -110,11 +112,11 @@ flowchart TD
     D -->|false| F["return ok"]
 ```
 
-**What to notice:** once `code >= 400` is true, the chain is over. Put the narrower test, `code >= 500`, first.
+**What to notice:** once `code >= 400` is true, the chain is over. It works like a mail sorter who drops each letter into the first box whose label fits. If the "any letter" box comes first, the "urgent" box stays empty. Put the narrower test, `code >= 500`, first.
 
 ### The dangling else
 
-An `else` belongs to the nearest `if` that doesn't have one yet, whatever the indentation suggests. That's the same rule as in C:
+An `else` belongs to the nearest `if` that doesn't have one yet, whatever the indentation suggests. C has the same rule:
 
 ```java
 int x = 5;
@@ -123,11 +125,11 @@ if (x > 10)
 else System.out.println("which if owns this else?");   // the INNER if's
 ```
 
-This prints nothing. The `else` belongs to `if (x > 20)`, which is never reached because `x > 10` is false. Always use braces, even around a single line.
+This prints nothing. The `else` belongs to `if (x > 20)`, and the program never reaches that `if`, because `x > 10` is false. Always use braces, even around a single line.
 
 ### Guard clauses
 
-When some inputs are invalid, reject them first with `continue` (in a loop) or `return` (in a method), and keep the main path unindented:
+A **guard clause** works like a doorman: it turns bad input away at the entrance, so nobody inside has to deal with it. When some inputs are invalid, reject them first, with `continue` (in a loop) or `return` (in a method). The main path then stays unindented:
 
 ```java
 for (int code : codes) {
@@ -138,41 +140,52 @@ for (int code : codes) {
 }
 ```
 
-The alternative, wrapping the main path in `if (valid) { if (...) { if (...) {` and so on, builds a pyramid that's hard to read and easy to break. Reviewers flag nesting that's three or four levels deep.
+The alternative is to wrap the main path in `if (valid) { if (...) { if (...) {` and so on. That builds a pyramid that's hard to read and easy to break. Code reviewers often object to nesting that's three or four levels deep.
 
 ---
 
 ## 2. `switch`: one value against a list of constants
 
-A `switch` compares one value, the **selector**, against a list of constant **labels**. Use it for "which of these exact values is it?" Use `if` for ranges and mixed conditions, such as `code >= 500` or `a && b`.
+A `switch` compares one value, the **selector**, against a list of constant **labels**. Use it for the question "which of these exact values is it?" Use `if` for ranges and mixed conditions, such as `code >= 500` or `a && b`.
 
 ### What you can switch on
 
-- **Allowed selectors:** `int` and the smaller integer types (`byte`, `short`, `char`), their wrapper classes, `String`, and enums.
-- **Not allowed:** `long`, `float`, `double` and `boolean`. A `long` selector gives `selector type long is not allowed`. That's a difference from C, which switches on any integer type.
+- **Allowed selectors:** `int` and the smaller integer types (`byte`, `short`, `char`), their wrapper classes (object versions, such as `Integer`), `String`, and enums.
+- **Not allowed:** `long`, `float`, `double` and `boolean`. A `long` selector gives `selector type long is not allowed`. C is different here: it switches on any integer type.
 - **Labels must be constants.** `case k ->` with an ordinary variable `k` gives `constant expression required`. A constant *expression* is fine, though, and javac works out its value: `case 60 * 60 ->` is `case 3600`.
-- **Since Java 21**, a switch can also match on the *type* of an object (`case Circle c ->`). That's pattern matching, covered later in the book.
-- **Java 25 previews primitive selectors.** JEP 507 ("Primitive Types in Patterns, `instanceof`, and `switch`", third preview, delivered in JDK 25) allows `long`, `float`, `double` and `boolean` selectors. A *preview* feature is unfinished and stays off unless you compile and run with `--enable-preview`, so don't rely on it in production code.
+- **Since Java 21**, a switch can also match on the *type* of an object (`case Circle c ->`). That's called pattern matching, and it comes later in the book.
+- **Java 25 previews primitive selectors.** JEP 507 ("Primitive Types in Patterns, `instanceof`, and `switch`", third preview, delivered in JDK 25) allows `long`, `float`, `double` and `boolean` selectors. A *preview* feature is unfinished. It stays off unless you compile and run with `--enable-preview`, so don't rely on it in production code.
 
 ### Two independent choices: label style and use
 
-A switch varies along two independent axes:
+When you write a switch, you make two separate choices.
 
-- **Label style.** Colon labels, `case 2:`, *fall through*: control enters at the matching label and runs on through the cases below it until it reaches a `break`. Arrow labels, `case 2 ->`, run exactly one arm and never fall through.
-- **Use.** A **switch statement** *does* something, like C's switch. A **switch expression** *produces a value* that you assign or return. C has nothing like it; Java has had it since Java 14.
+**1. The label style.**
+
+- **Colon labels**, `case 2:`, *fall through*. Control enters at the matching label and runs on through the cases below it until it reaches a `break`.
+- **Arrow labels**, `case 2 ->`, run exactly one arm (the code after one arrow) and never fall through.
+
+**2. The use.**
+
+- A **switch statement** *does* something, like C's switch.
+- A **switch expression** *produces a value* that you assign or return. C has nothing like it. Java has had it since Java 14.
+
+Together, they give four combinations:
 
 | | Colon labels `case 2:` | Arrow labels `case 2 ->` |
 | --- | --- | --- |
 | **Statement** (does something) | C's switch: falls through until `break` | one arm runs; no `break` needed |
 | **Expression** (produces a value) | falls through; `yield` gives the value. Rarely a good idea | one arm runs; its expression is the value, or a block ends with `yield value;` |
 
-You can't mix the two styles in one switch: javac says `different case kinds used in the switch`.
+You can't mix the two label styles in one switch. If you try, javac says `different case kinds used in the switch`.
 
 **Default to arrow labels.** Use colon labels only when you want fall-through on purpose, and say so in a comment.
 
 ### Fall-through, pictured
 
-Here's a colon-label switch statement whose fall-through is intentional. The more severe the alert, the more actions it triggers:
+Think of colon labels as floors, and of the selector as the lift. The lift takes you to one floor. From there, you walk down the stairs through every floor below, until a `break` lets you out.
+
+Here's a switch statement that falls through on purpose. The more severe the alert, the more actions it triggers:
 
 ```java
 int severity = 2;                        // 3 = page someone, 2 = ticket, 1 = log only
@@ -218,11 +231,11 @@ flowchart TB
 
 **What to notice:** with colon labels, control enters at the matching label and runs downward until a `break`. With arrow labels, every arm has its own exit straight to the end.
 
-Accidental fall-through is a classic bug: picture a pricing switch where `case GOLD:` has no `break` and runs on into `case SILVER:`, so gold customers get both discounts. `javac -Xlint:fallthrough` warns about it (`warning: [fallthrough] possible fall-through into case`), but that check is off by default; plain `javac` prints nothing. Arrow labels remove the problem entirely.
+Accidental fall-through is a classic bug. Picture a pricing switch where `case GOLD:` has no `break` and runs on into `case SILVER:`. Gold customers now get both discounts. `javac -Xlint:fallthrough` warns about it (`warning: [fallthrough] possible fall-through into case`), but that check is off by default, and plain `javac` prints nothing. Arrow labels remove the problem entirely.
 
 ### Switch expressions
 
-A switch expression is a switch that produces a value:
+A switch expression is a switch that produces a value, so you can put it on the right of an `=`:
 
 ```java
 String kind = switch (code / 100) {          // 404 / 100 is 4: integer division
@@ -238,18 +251,20 @@ String kind = switch (code / 100) {          // 404 / 100 is 4: integer division
 
 What each piece does:
 
-- **A comma lists labels.** `case 1, 3 ->` matches 1 or 3. In C you'd stack `case 1: case 3:` and rely on fall-through.
-- **`yield` ends a block arm with its value.** `yield` is to a switch arm what `return` is to a method. You can't use `return` inside a switch expression (`attempt to return out of a switch expression`), and a block arm that ends without `yield` or `throw` gives `switch rule completes without providing a value`.
+- **A comma lists labels.** `case 1, 3 ->` matches 1 or 3. In C, you'd stack `case 1: case 3:` and rely on fall-through.
+- **`yield` ends a block arm with its value.** `yield` is to a switch arm what `return` is to a method.
+  - You can't use `return` inside a switch expression (`attempt to return out of a switch expression`).
+  - A block arm that ends without `yield` or `throw` gives `switch rule completes without providing a value`.
 - **An arm may `throw`** instead of producing a value, as the `default` arm above does.
-- **It must be exhaustive.** There has to be a value for every possible selector. For an `int`, that means a `default` arm; without one, javac says `the switch expression does not cover all possible input values`.
+- **It must be exhaustive,** which means that every possible selector has a value. For an `int`, you need a `default` arm. Without one, javac says `the switch expression does not cover all possible input values`.
 
 ### Enums: let the compiler keep the list
 
-An *enum* is a type with a fixed list of named constants, such as `enum Status { PAID, SHIPPED }`. Enums get a full chapter later; here's what matters for switch.
+An *enum* is a type with a fixed list of named constants, such as `enum Status { PAID, SHIPPED }`. Enums get a full chapter later. Here's what matters for switch.
 
-For an enum, listing every constant makes a switch expression exhaustive, with no `default` needed, and you should leave `default` out. Then, when someone adds a constant, every switch expression that misses it stops compiling: a free to-do list. A `default` arm would hide the new constant.
+If a switch expression lists every constant of an enum, it's exhaustive, so it needs no `default`. Leave `default` out. Then, when someone adds a constant, every switch expression that misses it stops compiling, and you get a free to-do list. A `default` arm would hide the new constant.
 
-What happens if the enum changes but the switch isn't recompiled? That happens in production when a service runs with a newer version of a library than it was compiled against. Here's the experiment:
+But what happens if the enum changes and nobody recompiles the switch? In production, this can happen when a service runs with a newer version of a library than the one it was compiled against. Here's an experiment, with two files:
 
 ```java
 public enum Status { PAID, SHIPPED }
@@ -275,7 +290,7 @@ public class Label {
 }
 ```
 
-Compile both, then add `REFUNDED` to the enum and recompile **only** `Status.java`:
+Compile both files. Then add `REFUNDED` to the enum, and recompile **only** `Status.java`:
 
 ```text
 $ java Label REFUNDED
@@ -284,7 +299,12 @@ Exception in thread "main" java.lang.MatchException
 	at Label.main(Label.java:17)
 ```
 
-The switch statement printed nothing at all, and the switch expression threw. When an exhaustive enum switch has no `default`, javac adds a hidden one that throws. Since Java 21 that's a `MatchException`; before, it was an `IncompatibleClassChangeError` (JEP 441). Recompiling `Label.java` turns the problem into a compile error, which is where you want it:
+Look at what each switch did with the constant it didn't know:
+
+- **The switch statement printed nothing at all.** Nobody would notice.
+- **The switch expression threw.** When an exhaustive enum switch has no `default`, javac adds a hidden one that throws. Since Java 21, that's a `MatchException`. Before that, it was an `IncompatibleClassChangeError` (JEP 441).
+
+Recompiling `Label.java` turns the problem into a compile error, which is where you want it:
 
 ```text
 Label.java:3: error: the switch expression does not cover all possible input values
@@ -292,7 +312,7 @@ Label.java:3: error: the switch expression does not cover all possible input val
 
 ### Under the hood: jump tables and string switches
 
-javac compiles a switch to one of two bytecode instructions. Here are three small switches, disassembled with `javap -c` (the JDK tool that prints a `.class` file's bytecode). The number after each label is the bytecode position to jump to:
+You can skip this part on a first read. It shows what javac turns a switch into: one of two bytecode instructions. Here are three small switches, disassembled with `javap -c` (the JDK tool that prints a `.class` file's bytecode). The number after each label is the bytecode position to jump to:
 
 ```text
 static String dense(int);        // case 1, 2, 3, 4
@@ -316,9 +336,9 @@ static int byName(String);       // case "GET", "POST"
   39: invokevirtual String.equals          // confirms it really is "GET"
 ```
 
-- **Dense labels become `tableswitch`:** a jump table indexed by the value itself, so finding the arm takes one step however many cases there are. gcc builds the same kind of table for a dense C switch.
-- **Sparse labels become `lookupswitch`:** a list of key and target pairs, sorted so the JVM can search it faster than one entry at a time.
-- **A `String` switch takes two steps.** First a `lookupswitch` on `hashCode()` (an `int` computed from the characters), then `equals` to confirm, because two different strings can share a hash code. A second, hidden switch then jumps to the right arm.
+- **Dense labels become `tableswitch`.** "Dense" means close together, like 1, 2, 3, 4. This is a jump table indexed by the value itself, so finding the arm takes one step, however many cases there are. It works like hotel room numbers: you go straight to room 4 without checking rooms 1 to 3. gcc builds the same kind of table for a dense C switch.
+- **Sparse labels become `lookupswitch`.** "Sparse" means far apart, like 200, 404, 503. This is a list of key and target pairs. The list is sorted, so the JVM can search it faster than one entry at a time.
+- **A `String` switch takes two steps.** First comes a `lookupswitch` on `hashCode()` (an `int` computed from the characters). Then `equals` confirms the match, because two different strings can share a hash code. A second, hidden switch then jumps to the right arm.
 - **So a `null` selector throws.** `byName(null)` fails with `NullPointerException: Cannot invoke "String.hashCode()" because "<local1>" is null`. The message gives away the hidden `hashCode()` call.
 - **Java 21 lets you handle null in the switch itself,** with a `case null` arm:
 
@@ -333,19 +353,25 @@ static int byName(String s) {
 }
 ```
 
-`byName(null)`, `byName("GET")` and `byName("PUT")` return `-1 1 0`.
+With this version, `byName(null)`, `byName("GET")` and `byName("PUT")` return `-1 1 0`.
 
-When a method runs often enough, HotSpot's JIT compiler turns these instructions into machine code: a real jump table, or a chain of compares and branches.
+When a method runs often enough, the JVM's JIT compiler turns these instructions into machine code: a real jump table, or a chain of compares and branches.
 
 ---
 
 ## 3. Loops: `for`, `while` and `do-while`
 
-Java has the same three loops as C, with the same syntax:
+Java has the same three loops as C, with the same syntax. They differ in *when* they test the condition.
 
-- **`while (cond) { body }`** tests *before* each pass, so it may run zero times. Use it when you don't know the number of passes in advance.
-- **`do { body } while (cond);`** tests *after* each pass, so the body always runs at least once. Note the semicolon at the end. Use it when you must act before you can test: a retry (call first, then check the reply), asking for input until it's valid, or counting the digits of a number (0 still has one digit).
-- **`for (init; cond; update) { body }`** is a `while` loop with its bookkeeping on one line. `init` runs once, then the loop goes cond → body → update → cond → body → update, and so on. Use it for counting.
+**`while (cond) { body }`** tests *before* each pass, so it may run zero times. Use it when you don't know the number of passes in advance. It's like looking in the fridge before each snack: if it's empty the first time, you eat nothing.
+
+**`do { body } while (cond);`** tests *after* each pass, so the body always runs at least once. Note the semicolon at the end. Use it when you must act before you can test:
+
+- a retry: call first, then check the reply;
+- asking for input until it's valid;
+- counting the digits of a number (0 still has one digit).
+
+**`for (init; cond; update) { body }`** is a `while` loop with its bookkeeping on one line. `init` runs once. Then the loop goes cond → body → update → cond → body → update, and so on. Use it for counting.
 
 ```mermaid
 flowchart LR
@@ -377,9 +403,9 @@ flowchart LR
     end
 ```
 
-**What to notice:** `continue` in a `for` jumps to the update, so `i++` still runs. In a `while` it jumps straight back to the condition, skipping any `i++` you put at the bottom of the body.
+**What to notice:** `continue` ends the current pass early, but it doesn't go to the same place in every loop. In a `for`, it jumps to the update, so `i++` still runs. In a `while`, it jumps straight back to the condition, and skips any `i++` you put at the bottom of the body.
 
-That difference is a classic infinite loop:
+That difference causes a classic infinite loop:
 
 ```java
 int i = 0;
@@ -389,13 +415,21 @@ while (i < 5) {
 }
 ```
 
-With a safety counter added to stop it, the loop was still stuck at `i = 2` after 20 passes.
+I added a safety counter to stop it. After 20 passes, the loop was still stuck at `i = 2`.
 
 ### Counting passes without tracing
 
-In `for (int i = a; i < b; i++)`, `i` takes the values `a`, `a + 1`, …, `b - 1`. That's **`b - a` passes**. This *half-open* range, written [a, b), includes its start and excludes its end, and it's Java's default shape: indexes run from 0 to `length - 1`, so `for (int i = 0; i < n; i++)` runs exactly `n` times. With `<=` instead of `<`, you get `b - a + 1` passes.
+In `for (int i = a; i < b; i++)`, `i` takes the values `a`, `a + 1`, …, `b - 1`. That's **`b - a` passes**.
 
-Before you write a loop's body, write down three things: its **first value**, its **last value** and its **number of passes**. For example, the last `k` positions of `0 … n-1` are first `n - k`, last `n - 1`, `k` passes, so the header is `for (int i = n - k; i < n; i++)`.
+This range includes its start and excludes its end. It's called *half-open*, and it's written [a, b). It's Java's usual shape, because indexes run from 0 to `length - 1`: `for (int i = 0; i < n; i++)` runs exactly `n` times. With `<=` instead of `<`, you get `b - a + 1` passes.
+
+Before you write a loop's body, write down three things: its **first value**, its **last value** and its **number of passes**. For example, take the last `k` positions of `0 … n-1`:
+
+- first value: `n - k`
+- last value: `n - 1`
+- number of passes: `k`
+
+So the header is `for (int i = n - k; i < n; i++)`.
 
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="330" viewBox="0 0 720 330" font-family="Helvetica, Arial, sans-serif" font-size="14">
 <rect x="0.5" y="0.5" width="719" height="329" rx="10" fill="#ffffff" stroke="#d0d7de"/>
@@ -436,13 +470,13 @@ Before you write a loop's body, write down three things: its **first value**, it
 <text x="696" y="314" text-anchor="end" fill="#cf222e">a[8] throws ArrayIndexOutOfBoundsException</text>
 </svg>
 
-**What to notice:** `i < n` stops just before `n`, so the dashed cell is never visited. `<=` visits it, and an array has no element there.
+**What to notice:** `i < n` stops just before `n`, so the loop never visits the dashed cell. `<=` does visit it, and an array has no element there.
 
 ### Where C habits mislead
 
-- **No shadowing.** A variable declared in the loop header, like `int i`, exists only inside the loop, as in C99. But Java forbids declaring a local variable with the same name as another local that's still in scope. `int i = 10; for (int i = 0; …)` gives `variable i is already defined in method main(String[])`. C allows this *shadowing*, and it's a classic source of bugs.
+- **No shadowing.** A variable declared in the loop header, like `int i`, exists only inside the loop, as in C99. But Java doesn't let you declare a local variable with the same name as another local that's still in scope (still usable at that point). `int i = 10; for (int i = 0; …)` gives `variable i is already defined in method main(String[])`. C allows this, and calls it *shadowing*. It's a classic source of bugs.
 - **Several variables in one header.** You can declare several variables of one type and update several of them: `for (int lo = 0, hi = n - 1; lo < hi; lo++, hi--)`. This two-index shape comes back in the algorithms chapters. Outside the `for` header, Java has no comma operator.
-- **Bounds are checked.** A loop with `i <= values.length` throws `ArrayIndexOutOfBoundsException` on its last pass, where C would silently read past the end of the array.
+- **Java checks bounds.** A loop with `i <= values.length` throws `ArrayIndexOutOfBoundsException` on its last pass. C would silently read past the end of the array.
 - **Infinite loops** are written `while (true)` or `for (;;)`, with a `break` inside.
 
 ### Counters that can't reach the end
@@ -452,14 +486,19 @@ for (byte b = 0; b < 200; b++) { ... }             // a byte never reaches 200
 for (double d = 0.0; d != 1.0; d += 0.1) { ... }   // d never equals 1.0 exactly
 ```
 
-Both loops run forever. With a safety counter added to stop them:
+Both loops run forever. Here's what they did with a safety counter added to stop them:
 
 ```text
 byte loop: still going after 300 passes, b = 43
 double loop: still going, d = 1.0999999999999999
 ```
 
-A `byte` tops out at 127, and `b++` wraps it around to -128, so `b < 200` is always true. `d` goes from `0.9999999999999999` straight to `1.0999999999999999`, because 0.1 has no exact binary representation, and never equals `1.0` exactly. Count with `int`s, and compare `double`s with `<` or `>`, never `!=`.
+Why does neither one finish?
+
+- **The `byte` loop.** A `byte` tops out at 127, and `b++` wraps it around to -128. So `b < 200` is always true.
+- **The `double` loop.** `d` goes from `0.9999999999999999` straight to `1.0999999999999999`, because 0.1 has no exact binary form. It never equals `1.0` exactly.
+
+Count with `int`s, and compare `double`s with `<` or `>`, never `!=`.
 
 ### The stray semicolon
 
@@ -476,13 +515,13 @@ System.out.println("n = " + n);
 n = 1
 ```
 
-`if (x > 0);` has the same problem: the `;` is the whole `if` body, and the block after it always runs.
+The loop ran its empty body three times, and then the block ran once. `if (x > 0);` has the same problem: the `;` is the whole `if` body, and the block after it always runs.
 
 ---
 
 ## 4. The enhanced `for` (for-each)
 
-`for (int code : codes)` reads "for each `code` in `codes`". It works on arrays and on anything *iterable*, such as lists and sets. For an array, javac rewrites it as an ordinary index loop. Roughly:
+Read `for (int code : codes)` as "for each `code` in `codes`". It works on arrays and on anything *iterable*, meaning anything Java can go through one element at a time, such as lists and sets. For an array, javac rewrites it as an ordinary index loop. Roughly:
 
 ```java
 for (int v : values) { total += v; }          // what you write
@@ -495,25 +534,25 @@ for (int i$ = 0; i$ < len$; i$++) {
 }
 ```
 
-You can see the rewrite in the bytecode. Compiled with debug information, `javap -c -l` lists the method's local variables, and three of the slots the loop uses have no names in that table: they're javac's hidden copy of the array reference, its length and the index.
+You can see the rewrite in the bytecode. Compile with debug information, and `javap -c -l` lists the method's local variables. Three of the slots the loop uses have no names in that list. They're the hidden variables javac added: a copy of the array reference, its length and the index.
 
 Three things follow from the rewrite:
 
-1. **`v` is a copy.** Assigning to it changes nothing in the array. After `for (int p : prices) { p = p * 2; }`, `prices` still holds `10 20 30`. It's C's `int p = prices[i]; p *= 2;`. To change elements, use an index loop.
+1. **`v` is a copy.** Assigning to it changes nothing in the array. It's like writing on a photocopy: the original stays clean. After `for (int p : prices) { p = p * 2; }`, `prices` still holds `10 20 30`. In C, you'd get the same from `int p = prices[i]; p *= 2;`. To change elements, use an index loop.
 2. **There's no index.** You can't go backwards, look at a neighbour or skip ahead. Use an index loop for those too.
-3. **For a list, javac uses an *iterator*,** an object that hands out the elements one at a time (`hasNext()`, then `next()`). Adding or removing elements during the loop throws `ConcurrentModificationException`. The chapter on arrays and lists shows it.
+3. **For a list, javac uses an *iterator*,** an object that hands out the elements one at a time (`hasNext()`, then `next()`). If you add or remove elements during the loop, you usually get a `ConcurrentModificationException`. The chapter on arrays and lists shows it.
 
 ---
 
 ## 5. `break`, `continue` and labels
 
 - **`break`** leaves the innermost loop or switch immediately.
-- **`continue`** ends the current pass, and the loop goes on with the next one. Outside a loop it's a compile error: `continue outside of loop`.
-- **A label** is a name written before a loop, such as `search: for (...)`. `break search;` leaves that loop from however deeply nested you are, and `continue search;` jumps to that loop's next pass. In C you'd reach for `goto` or a `found` flag. `goto` is a reserved word in Java, but it does nothing.
+- **`continue`** ends the current pass, and the loop goes on with the next one. Outside a loop, it's a compile error: `continue outside of loop`.
+- **A label** is a name you write before a loop, such as `search: for (...)`. `break search;` leaves that loop, however deeply nested you are. `continue search;` jumps to that loop's next pass. In C, you'd use `goto` or a `found` flag for this. In Java, `goto` is a reserved word, but it does nothing.
 
 ### A switch inside a loop
 
-A plain `break` inside a switch leaves the *switch*, not the loop around it. That's the same trap as in C:
+A plain `break` inside a switch leaves the *switch*, not the loop around it. C has the same trap:
 
 ```java
 String[] commands = {"add", "add", "quit", "add"};
@@ -545,13 +584,13 @@ plain break:   added 3
 labeled break: added 2
 ```
 
-The plain `break` ignored the `"quit"` command and went on to count the `"add"` after it.
+The plain `break` left only the switch. So the loop carried on after the `"quit"` command, and counted the `"add"` that came after it.
 
 ---
 
 ## 6. What javac checks for you
 
-javac runs **flow analysis**: at compile time, it follows every possible path through your branches and loops. Each of these is a compile error in Java:
+javac runs **flow analysis**: at compile time, it follows every possible path through your branches and loops. It's like a proofreader who checks every route through your code before anyone runs it. Each of these is a compile error in Java:
 
 | Code | What javac says | What C would do |
 | --- | --- | --- |
@@ -560,7 +599,7 @@ javac runs **flow analysis**: at compile time, it follows every possible path th
 | An `int` switch expression with no `default` | `the switch expression does not cover all possible input values` | (C has no switch expressions) |
 | A method that can reach its end without returning a value | `missing return statement` | compile it, then return garbage |
 
-The first rule is called *definite assignment*, and it's smarter than it looks. This is fine, because the body of a `do-while` always runs before the condition reads `paid`:
+The first rule is called *definite assignment*: every path must give a variable a value before anything reads it. The rule is smarter than it looks. This code is fine, because the body of a `do-while` always runs before the condition reads `paid`:
 
 ```java
 boolean paid;                         // no value yet
@@ -570,13 +609,13 @@ do {
 } while (!paid && attempt < maxAttempts);
 ```
 
-The same code as a `while` loop fails with `variable paid might not have been initialized`, because a `while` might test `!paid` before the body has ever run.
+The same code as a `while` loop fails with `variable paid might not have been initialized`. A `while` might test `!paid` before the body has ever run.
 
 ---
 
 ## 7. Worked example: a server report
 
-One hour of an imaginary web server's HTTP status codes. Each numbered section uses one construct.
+This program works through one hour of an imaginary web server's HTTP status codes, the numbers a server sends back with each reply (200 means "OK", 404 means "not found"). Each numbered part of the program uses one construct.
 
 **Faded version.** It compiles, but six steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
 
@@ -853,10 +892,10 @@ items 1 and 3 after 6 comparisons
 
 **Reading the output:**
 
-- **`0 -> skipped`.** `continue` jumped past the switch and the counters, so the corrupt line isn't counted.
-- **`failing`.** 3 errors × 4 = 12, which is more than the 7 lines counted, so the middle test is false and the `else` runs.
-- **Section 4 printed two lines.** Control entered at `case 2`, fell through into `case 1`, and the `break` stopped it before `default`.
-- **The backoff schedule** added 100 + 200 + 400 + 800 + 1,600 = 3,100 ms. The next delay, 3,200 ms, failed the test before it was added.
+- **`0 -> skipped`.** `continue` jumped past the switch and the counters, so the program doesn't count the corrupt line.
+- **`failing`.** 3 errors × 4 = 12, which is more than the 7 lines counted. So the middle test is false, and the `else` runs.
+- **Part 4 printed two lines.** Control entered at `case 2` and fell through into `case 1`. The `break` stopped it before `default`.
+- **The backoff schedule** added 100 + 200 + 400 + 800 + 1,600 = 3,100 ms. The next delay, 3,200 ms, failed the test, so it wasn't added.
 - **`items 1 and 3 after 6 comparisons`.** The match (1,200 + 300 cents) was the 6th pair checked. The picture shows which pairs the loops visit, and which ones `break search` skips:
 
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="360" viewBox="0 0 720 360" font-family="Helvetica, Arial, sans-serif" font-size="14">
@@ -904,7 +943,7 @@ items 1 and 3 after 6 comparisons
 <text x="24" y="344" font-size="13" fill="#57606a">Numbers are each pair's sum in cents. With a plain break, the outer loop would have gone on to the 4 dashed pairs.</text>
 </svg>
 
-**What to notice:** starting `j` at `i + 1` visits each pair once and never pairs an item with itself. A plain `break` would only end row `i = 1`, and the loops would go on to check the four dashed pairs. If one of them had also matched, it would have overwritten `first` and `second` with the *last* match instead of the first.
+**What to notice:** starting `j` at `i + 1` visits each pair once, and never pairs an item with itself. A plain `break` would end only row `i = 1`, and the loops would go on to check the four dashed pairs. If one of them had also matched, it would have overwritten `first` and `second`. You'd get the *last* match instead of the first.
 
 </details>
 
@@ -912,7 +951,7 @@ items 1 and 3 after 6 comparisons
 
 ## 8. Case study: a parcel report
 
-A delivery depot's scanner counts the parcels it scans each hour. An offline scanner records `-1`. Here's the data and the two steps that come ready-made:
+A delivery depot has a scanner that counts parcels, hour by hour. When the scanner is offline, the hour is recorded as `-1`. Here's the data, and two steps that are already written for you:
 
 ```java
 int[] parcelsPerHour = {12, 0, 27, -1, 15, 9, 31, 4, 46};   // index = hour; -1 means the scanner was offline
@@ -950,9 +989,15 @@ busiest hour: 8 (46 parcels)
 
 Three more steps are needed:
 
-- **Step 3:** for every hour, print `hour H: LABEL`. An offline hour prints `offline`. Otherwise the label comes from a switch expression on `parcels / 10`: 0 → `quiet`, 1 → `steady`, 2 or 3 → `busy`, anything else → `check the scanner`.
-- **Step 4:** a truck takes 20 parcels. Using a `while` loop, with no `/` or `%`, count the full trucks and the parcels left over from the day's total. Then print the same two numbers computed with `/` and `%`, as a check.
-- **Step 5:** using nested loops and a labeled `break`, find the first pair of different hours whose counts add up to exactly 40. Skip offline hours, and put the earlier hour first. "First" means the smallest first hour, then the smallest second hour.
+- **Step 3:** for every hour, print `hour H: LABEL`. An offline hour prints `offline`. Otherwise, the label comes from a switch expression on `parcels / 10`:
+
+  - 0: `quiet`
+  - 1: `steady`
+  - 2 or 3: `busy`
+  - anything else: `check the scanner`
+
+- **Step 4:** a truck takes 20 parcels. Use a `while` loop, with no `/` or `%`, to count the full trucks and the parcels left over from the day's total. Then print the same two numbers computed with `/` and `%`, as a check.
+- **Step 5:** use nested loops and a labeled `break` to find the first pair of different hours whose counts add up to exactly 40. Skip offline hours, and put the earlier hour first. "First" means the smallest first hour, then the smallest second hour.
 
 ### Step 3: a natural first attempt
 
@@ -982,17 +1027,19 @@ hour 7 quiet
 hour 8 check the scanner
 ```
 
-Compared with the spec, three lines are wrong:
+Compared with the spec (the description of what the program must do), three things are wrong:
 
 | Line | Expected | Cause |
 | --- | --- | --- |
 | `hour 2 check the scanner` | `hour 2: busy` | `case 2 \| 3` means `case 3` |
 | `hour 3 quiet` | `hour 3: offline` | `-1 / 10` is `0`, so the offline hour matches `case 0` |
-| every line | a colon after the hour | the format string has `" "` where the spec has `": "` |
+| every line | a colon after the hour | the code prints `" "` where the spec has `": "` |
 
-The last line, `hour 8 check the scanner`, is *not* wrong. 46 / 10 is 4, and the spec says anything other than 0 to 3 gets `check the scanner`. You could argue that a depot's busiest hour deserves a better label than "check the scanner", but that's a change to the spec, not a bug in the code. Check each line against the spec's exact words before calling it a bug.
+The last line, `hour 8 check the scanner`, has the right *label*. 46 / 10 is 4, and the spec says anything other than 0 to 3 gets `check the scanner`. You could argue that a depot's busiest hour deserves a better label. But that's a change to the spec, not a bug in the code. Check each line against the spec's exact words before you call it a bug.
 
-**Why `case 2 | 3` is `case 3`.** As section 1 showed, `|` on two integers is the bitwise OR operator: `2 | 3` is binary `10 | 11` = `11`, the number 3. A case label may be any *constant expression*, so javac computes the value and uses that, just as it does for `case 60 * 60`. Nothing is wrong as far as the compiler is concerned, so nothing is reported. C behaves exactly the same way. Two experiments prove what javac made of it:
+**Why `case 2 | 3` is `case 3`.** As section 1 showed, `|` on two integers is the bitwise OR operator: `2 | 3` is binary `10 | 11` = `11`, the number 3. A case label may be any *constant expression*. So javac computes the value and uses that, just as it does for `case 60 * 60`. As far as the compiler is concerned, nothing is wrong, so it reports nothing. C behaves exactly the same way.
+
+Two experiments prove what javac made of it:
 
 - **A duplicate label.** Add `case 3 -> "three";` above `case 2 | 3`, and javac rejects the second one with `duplicate case label`.
 - **The bytecode.** `javap -c` shows the jump table javac built for each version:
@@ -1038,11 +1085,11 @@ The last line, `hour 8 check the scanner`, is *not* wrong. 46 / 10 is 4, and the
 <text x="24" y="326" font-size="13" fill="#57606a">On the left, key 2 jumps to the same place as default, so every hour with 20 to 29 parcels falls through to it.</text>
 </svg>
 
-**What to notice:** on the left, javac built no arm for 2 at all. Its table entry points at the `default` code, which is exactly what the run printed for hour 2's 27 parcels.
+**What to notice:** on the left, javac built no arm for 2 at all. Its table entry points at the `default` code. That's exactly what the run printed for hour 2's 27 parcels.
 
 The real `javap` output for the first attempt confirms it: the entry for key 2 has the same target as `default` (`2: 111` and `default: 111`).
 
-**Why the offline hour is "quiet".** Integer division truncates toward zero, so `-1 / 10` is `0`, not `-1`, and the offline hour lands in `case 0`. The switch can't tell "no parcels" from "no data". Invalid values need to be rejected *before* the switch, with a guard clause.
+**Why the offline hour is "quiet".** Integer division truncates toward zero, so `-1 / 10` is `0`, not `-1`. The offline hour lands in `case 0`. The switch can't tell "no parcels" from "no data". You need to reject invalid values *before* the switch, with a guard clause.
 
 ### Step 3: the working version
 
@@ -1075,7 +1122,7 @@ hour 7: quiet
 hour 8: check the scanner
 ```
 
-Its jump table now sends keys 2 and 3 to the same arm (`2: 262` and `3: 262`), and `default` somewhere else.
+The jump table now sends keys 2 and 3 to the same arm (`2: 262` and `3: 262`), and `default` somewhere else.
 
 ### Step 4: why it has to be `while`, not `do-while`
 
@@ -1095,7 +1142,7 @@ trucks: 7, left over: 4
 check:  7, left over: 4
 ```
 
-What would a `do-while` version print? It gives the right answer for 144, which is exactly why the difference is easy to miss. Here are both loops run on four totals:
+What would a `do-while` version print? For 144, it gives the right answer, so the difference is easy to miss. Here are both loops, run on four totals:
 
 | Total | `while` | `do-while` | `/` and `%` |
 | --- | --- | --- | --- |
@@ -1104,9 +1151,9 @@ What would a `do-while` version print? It gives the right answer for 144, which 
 | 15 | 0 trucks, 15 left | **1 truck, -5 left** | 0, 15 |
 | 20 | 1 truck, 0 left | 1 truck, 0 left | 1, 0 |
 
-The `do-while` loads a truck before checking whether there are 20 parcels to load, so it's wrong for every total from 0 to 19. Loading a truck must test first, which is the `while` shape. Save `do-while` for jobs where you really must act before you can test.
+The `do-while` loads a truck before it checks whether there are 20 parcels to load. So it's wrong for every total from 0 to 19. Loading a truck must test first, which is the `while` shape. Save `do-while` for jobs where you really must act before you can test.
 
-Notice too which inputs catch the bug: 0, a value just below the boundary (15) and the boundary itself (20). The happy-path value, 144, hides it.
+Notice too which inputs catch the bug: 0, and a value just below the boundary (15). The boundary itself (20) is worth testing as well, because that's where a wrong `>` instead of `>=` would show. The typical value, 144, hides the bug.
 
 ### Step 5: the first pair that adds up to 40
 
@@ -1140,24 +1187,28 @@ if (firstHour != -1) {
 pair: hours 5 and 6
 ```
 
-Hours 5 and 6 hold 9 and 31 parcels. A few decisions are worth a second look:
+Hours 5 and 6 hold 9 and 31 parcels. Look again at a few of the decisions:
 
 - **Both loops skip offline hours.** Without the check, a `-1` could pair with a 41 and report a fake match.
-- **Each `continue` belongs to its own loop.** The inner one moves to the next `j`; the outer one moves to the next `i`.
-- **`j` starts at `i + 1`,** so each pair is checked once, earlier hour first, and an hour never pairs with itself. The loop order (smallest `i`, then smallest `j`) is what "first pair" means.
-- **`-1` means "not found"** until a match sets it, and the final `if` turns that into `pair: none`.
+- **Each `continue` belongs to its own loop.** The inner one moves to the next `j`. The outer one moves to the next `i`.
+- **`j` starts at `i + 1`.** So the loops check each pair once, earlier hour first, and never pair an hour with itself. The loop order (smallest `i`, then smallest `j`) is what "first pair" means.
+- **`-1` means "not found"** until a match sets it. The final `if` turns that into `pair: none`.
 
 ### Predictions only work against real output
 
-The habit this chapter keeps asking for is: write the full predicted output, run the program, and compare every line. The comparison only works if the "actual" side really comes from the console. When output is typed up from memory, it tends to repeat the prediction, bugs included. A written-up run of the first attempt that shows `hour 2 busy` is a sign of exactly that, because that program prints `hour 2 check the scanner` every single time.
+This chapter keeps asking for one habit: write the full predicted output, run the program, and compare every line. That works only if the "actual" side really comes from the console. When people type up output from memory, they tend to repeat their prediction, bugs included.
 
-If the console itself shows output the code can't produce, then the program that ran isn't the file you're reading. An IDE may be running an old compiled class, or a second copy of the file. `java ParcelReport.java` compiles the file you name, fresh, every time it runs, so it settles the question.
+Suppose someone's notes on the first attempt show `hour 2 busy`. That's a sign of exactly this mistake, because that program prints `hour 2 check the scanner` every single time.
+
+Sometimes the console itself shows output that the code can't produce. Then the program that ran isn't the file you're reading. An IDE may be running an old compiled class, or a second copy of the file. `java ParcelReport.java` settles the question: it compiles the file you name, fresh, every time it runs.
 
 ---
 
 ## 9. In production
 
-**Every retry loop needs a limit and a growing wait.** Section 5 of the worked example is a bounded retry. Real ones also wait between attempts, and the wait grows each time: 100 ms, 200 ms, 400 ms, as in section 6. That's called *exponential backoff*. Real systems also add *jitter*, a small random variation in each wait, so that a thousand clients that failed at the same moment don't all retry at the same moment too.
+**Every retry loop needs a limit and a growing wait.** Part 5 of the worked example is a retry with a limit. Real ones also wait between attempts, and the wait grows each time: 100 ms, 200 ms, 400 ms, as in part 6. That's called *exponential backoff*. You do the same when you phone someone and the line is busy: you wait a little, then a bit longer.
+
+Real systems also add *jitter*, a small random variation in each wait. Without it, a thousand clients that failed at the same moment would all retry at the same moment too.
 
 ```mermaid
 flowchart TD
@@ -1170,17 +1221,31 @@ flowchart TD
     WAIT --> CALL
 ```
 
-**What to notice:** there are two ways out of this loop, success and running out of attempts. It's the `do-while` shape: you can't check the reply until you've made the call.
+**What to notice:** there are two ways out of this loop: success, and running out of attempts. It has the `do-while` shape, because you can't check the reply until you've made the call.
 
-An unbounded `while (!ok) { call(); }` has only one way out. When a dependency has a short outage, every caller hammers it in a tight loop, and the flood keeps it down after it would otherwise have recovered. That's called a *retry storm*.
+An unlimited `while (!ok) { call(); }` has only one way out. Suppose a service it depends on has a short outage. Every caller hammers that service in a tight loop, and the flood keeps it down after it would otherwise have recovered. That's called a *retry storm*.
 
-**A labeled `break`, or a method?** Many teams prefer moving a nested search into its own method and `return`ing from it, which also gives the search a name. A labeled `break` is fine in short code.
+**A labeled `break`, or a method?** Many teams prefer to move a nested search into its own method and `return` from it. That also gives the search a name. A labeled `break` is fine in short code.
 
-**Spinning on a flag across threads.** `while (!stopped) { }`, waiting for *another thread* to set `stopped`, can loop forever even after the flag is set. The JIT compiler is allowed to read the field once and keep using that value. The Java Memory Model explains when one thread is guaranteed to see another thread's writes, and the concurrency chapters cover it. Until then: never wait on a plain field.
+**Waiting for a flag that another thread sets.** `while (!stopped) { }` waits for *another thread* to set `stopped`. It can loop forever, even after the flag is set, because the JIT compiler is allowed to read the field once and keep using that value. The Java Memory Model explains when one thread is guaranteed to see another thread's writes, and the concurrency chapters cover it. Until then, never wait on a plain field.
 
-**The JIT likes plain loops.** For a simple counted loop (an `int` index, a step of 1, a fixed bound), HotSpot's optimizing compiler can remove the array bounds check from every pass and *unroll* the loop, doing several passes' work per jump. Write the plain `for (int i = 0; i < a.length; i++)` shape. Clever micro-tricks rarely beat it.
+**The JIT likes plain loops.** Take a simple counted loop, with an `int` index, a step of 1 and a fixed bound. HotSpot's optimizing compiler can do two things with it:
 
-**Interview favourites:** "Switch statement or switch expression?" "What happens if you forget `break`?" "What does `yield` do?" "Can you switch on a `String`? On a `long`? How does a `String` switch work?" "`while` or `do-while`: when do you need the second?" "How do you leave two nested loops at once?" "Can you remove from a list inside a for-each?" "Predict this loop's output", often with a `byte` or `double` counter, or a `continue` in a `while`.
+- remove the array bounds check from every pass;
+- *unroll* the loop, which means doing several passes' work per jump.
+
+So write the plain `for (int i = 0; i < a.length; i++)` shape. Clever micro-tricks rarely beat it.
+
+**Interview favourites:**
+
+- "Switch statement or switch expression?"
+- "What happens if you forget `break`?"
+- "What does `yield` do?"
+- "Can you switch on a `String`? On a `long`? How does a `String` switch work?"
+- "`while` or `do-while`: when do you need the second?"
+- "How do you leave two nested loops at once?"
+- "Can you remove from a list inside a for-each?"
+- "Predict this loop's output", often with a `byte` or `double` counter, or a `continue` in a `while`.
 
 ---
 
@@ -1217,42 +1282,46 @@ Try each one before opening the answer.
 <details>
 <summary>1. What does <code>case 2 | 3 -&gt;</code> match, and how do you write "2 or 3"?</summary>
 
-Only 3. `|` on two integers is bitwise OR, `2 | 3` is the constant 3, and a case label may be any constant expression. Write `case 2, 3 ->`.
+It matches only 3. `|` on two integers is bitwise OR, so `2 | 3` is the constant 3, and a case label may be any constant expression. Write `case 2, 3 ->`.
 
 </details>
 
 <details>
 <summary>2. Why is <code>if (x = 5)</code> a compile error when <code>x</code> is an <code>int</code>, while <code>if (done = true)</code> compiles?</summary>
 
-An assignment's value is the value assigned. `x = 5` is an `int`, and a condition must be a `boolean`. `done = true` is a `boolean`, so it compiles, assigns, and always runs the branch.
+An assignment's value is the value assigned.
+
+- `x = 5` is an `int`, and a condition must be a `boolean`. So it doesn't compile.
+- `done = true` is a `boolean`. So it compiles, assigns, and always runs the branch.
 
 </details>
 
 <details>
 <summary>3. <code>s</code> is null. What happens with <code>s != null &amp;&amp; s.isEmpty()</code>, and with <code>s != null &amp; s.isEmpty()</code>?</summary>
 
-`&&` stops after the false left side, so the condition is just false. `&` evaluates both sides, so `s.isEmpty()` runs on null and throws `NullPointerException`.
+- `&&` stops after the false left side, so the condition is just false.
+- `&` evaluates both sides, so `s.isEmpty()` runs on null and throws `NullPointerException`.
 
 </details>
 
 <details>
 <summary>4. An else-if chain tests <code>code &gt;= 400</code> first and <code>code &gt;= 500</code> second. What does 503 get, and what's the fix?</summary>
 
-The 400 branch, because the first true test wins and the rest are skipped. Test the narrower condition, `code >= 500`, first.
+It gets the 400 branch, because the first true test wins and Java skips the rest. The fix is to test the narrower condition, `code >= 500`, first.
 
 </details>
 
 <details>
 <summary>5. In the colon-label severity switch, <code>severity</code> is 3. What prints?</summary>
 
-`page the on-call engineer`, `open a ticket`, `write a log line`. Control enters at `case 3` and falls through until the `break` in `case 1`.
+Three lines: `page the on-call engineer`, `open a ticket`, `write a log line`. Control enters at `case 3` and falls through until the `break` in `case 1`.
 
 </details>
 
 <details>
 <summary>6. How many times does <code>for (int i = 3; i &lt; 10; i++)</code> run? And with <code>&lt;=</code>?</summary>
 
-`10 - 3` = 7 times (3 to 9). With `<=` it's 8 times (3 to 10).
+It runs `10 - 3` = 7 times (3 to 9). With `<=`, it runs 8 times (3 to 10).
 
 </details>
 
@@ -1266,35 +1335,38 @@ The 400 branch, because the first true test wins and the rest are skipped. Test 
 <details>
 <summary>8. Why does <code>for (int p : prices) { p = p * 2; }</code> leave <code>prices</code> unchanged?</summary>
 
-The enhanced for copies each element into `p`, like `int p = prices[i];` in an index loop. Assigning to `p` changes the copy only. Use an index loop and assign to `prices[i]`.
+The enhanced `for` copies each element into `p`, like `int p = prices[i];` in an index loop. Assigning to `p` changes only the copy. Use an index loop and assign to `prices[i]`.
 
 </details>
 
 <details>
 <summary>9. A <code>while (i &lt; 5)</code> loop has <code>if (i == 2) continue;</code> above <code>i++</code>. What happens, and would the same code in a <code>for</code> loop behave the same way?</summary>
 
-It loops forever at `i = 2`: in a `while`, `continue` jumps straight to the test, so `i++` never runs again. In a `for` loop with `i++` in the header, `continue` jumps to the update, so the loop moves on.
+It loops forever at `i = 2`. In a `while`, `continue` jumps straight to the test, so `i++` never runs again. In a `for` loop with `i++` in the header, `continue` jumps to the update, so the loop moves on.
 
 </details>
 
 <details>
 <summary>10. When do you need <code>do-while</code>, and why is it wrong for counting full trucks?</summary>
 
-When you must act before you can test, such as a retry, or reading input until it's valid. Counting trucks must check for 20 parcels before loading one. A `do-while` loads one first, so totals from 0 to 19 give 1 truck and a negative remainder.
+You need it when you must act before you can test, such as a retry, or reading input until it's valid.
+
+Counting trucks must check for 20 parcels before loading one. A `do-while` loads one first, so totals from 0 to 19 give 1 truck and a negative remainder.
 
 </details>
 
 <details>
 <summary>11. An enum switch expression lists every constant and has no <code>default</code>. Someone adds a constant. What happens if you recompile the switch, and what happens if you don't?</summary>
 
-Recompiled: a compile error, `the switch expression does not cover all possible input values`. Not recompiled: the hidden default that javac added throws `MatchException` at run time (an `IncompatibleClassChangeError` before Java 21).
+- **If you recompile:** you get a compile error, `the switch expression does not cover all possible input values`.
+- **If you don't:** the hidden default that javac added throws `MatchException` at run time (an `IncompatibleClassChangeError` before Java 21).
 
 </details>
 
 <details>
 <summary>12. Why does a <code>String</code> switch on <code>null</code> throw, and how can Java 21 code handle it?</summary>
 
-javac compiles a String switch as a switch on `s.hashCode()` followed by `equals`, and calling `hashCode()` on null throws `NullPointerException`. Since Java 21, a `case null ->` arm matches null instead.
+javac compiles a `String` switch as a switch on `s.hashCode()` followed by `equals`. Calling `hashCode()` on null throws `NullPointerException`. Since Java 21, a `case null ->` arm matches null instead.
 
 </details>
 

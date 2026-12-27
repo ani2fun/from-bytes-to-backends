@@ -7,29 +7,34 @@ summary: "Who can use a member, what final really locks, and how to build an imm
 
 *Java from Zero · Unit 1 · Lesson 8*
 
-> Every program in this chapter was compiled and run on **OpenJDK 21.0.13**. Nothing here changed in later releases, so Java 25 prints the same output.
+> I compiled and ran every program in this chapter on **OpenJDK 21.0.13**. Nothing here changed in later releases, so Java 25 prints the same output.
 
 ---
 
 ## The short version
 
-- **`private` hides a member's name from other classes. It's per class, not per object**: code inside `Account` may read `other.balance`. Hiding fields is how a class protects its invariants.
-- **`final` locks the variable (the box), never the object it points to.** `final int[] scores` can't be pointed elsewhere, but `scores[0] = 1` still compiles.
-- **Every `final` field must be written exactly once on every path through every constructor.** Count the writes along each path: 0 gives "might not have been initialized", 2 gives "might already have been assigned". The zero that `new` writes never counts.
-- **The immutable-class recipe:** `private final` fields, no setters, a `final` class, "change" methods that return a new object, and no shared mutable insides.
-- **Defensive copies close both doors.** Copy in (the constructor stores a copy, made first and validated second) and copy out (getters return a copy). `clone()` copies one level only, so nested arrays need a deep copy.
+- **`private` hides a member's name from other classes. It works per class, not per object**: code inside `Account` may read `other.balance`. Hiding fields is how a class protects its invariants, the rules that must always hold for its objects.
+- **`final` locks the variable (the box), never the object it points to.** You can't point `final int[] scores` at another array, but `scores[0] = 1` still compiles.
+- **A constructor must write every `final` field exactly once, on every path.** Count the writes along each path. 0 gives "might not have been initialized", and 2 gives "might already have been assigned". The zero that `new` writes never counts.
+- **The recipe for an immutable class** (one whose objects never change): `private final` fields, no setters, a `final` class, "change" methods that return a new object, and no changeable insides shared with other code.
+- **Defensive copies close both doors.** Copy in: the constructor copies first, checks the copy and stores it. Copy out: getters return a copy. `clone()` copies one level only, so nested arrays need a deep copy.
 
 ## Why it matters
 
-A backend shares objects all the time. One configuration object, one price list or one cached user is read by many requests at once. If any code holding a reference can change that object, one request can quietly corrupt what another one sees, and the bug shows up far from the line that caused it. These bugs are hard to reproduce, because they depend on which request ran first.
+A backend shares objects all the time. Many requests read the same configuration object, price list or cached user at once. If any code holding a reference can change that object, one request can quietly corrupt what another one sees. The bug then shows up far from the line that caused it. It's also hard to reproduce, because it depends on which request ran first.
 
-`private`, `final` and immutable classes are how Java code answers two questions about state: **who may change it**, and **whether anyone may**. Get them right and you can hand one object to a thousand requests without worrying about any of them changing it.
+`private`, `final` and immutable classes answer two questions about an object's data:
+
+- **Who may change it?**
+- **May anyone change it at all?**
+
+Get them right, and you can hand one object to a thousand requests without worrying that any of them will change it.
 
 ---
 
 ## 1. Access modifiers: who may use a member
 
-Every field, method and constructor carries a visibility label. javac checks every use against it. If code outside the allowed area writes `a.balance`, the program doesn't compile.
+Every field, method and constructor has a visibility level. Think of an office building. Some rooms are open to the public, some are for staff, and some are for one team only. javac is the guard at every door: if code outside the allowed area writes `a.balance`, the program doesn't compile.
 
 | Modifier | Who can use the member |
 | --- | --- |
@@ -40,11 +45,11 @@ Every field, method and constructor carries a visibility label. javac checks eve
 
 ![Four nested rings: public outermost, then protected, package-private and private innermost. A side panel shows this.balance > other.balance compiling inside class Account.](_assets/U01-L08/access-modifiers.png)
 
-*What to notice: each ring adds more code that may use the member. On the right, a method of `Account` reads another `Account`'s private field: `private` is about which class the code is in, not which object.*
+*What to notice: each ring adds more code that may use the member. On the right, a method of `Account` reads another `Account`'s private field. `private` is about which class the code is in, not which object.*
 
-A **package** is a named group of classes, declared by a line like `package bank;` at the top of each file. Small programs with no `package` line live in the *unnamed package*, so for them package-private and `public` behave the same.
+A **package** is a named group of classes, declared by a line like `package bank;` at the top of each file. Small programs with no `package` line live in the *unnamed package*. For them, package-private and `public` behave the same.
 
-**`private` is per class, not per object.** Code inside `Account` may read the private fields of *any* `Account`, not just `this`:
+**`private` works per class, not per object.** Code inside `Account` may read the private fields of *any* `Account`, not just `this`:
 
 ```java run
 public class Account {
@@ -68,24 +73,31 @@ Output:
 true
 ```
 
-**Why bother?** An **invariant** is a rule that must always hold for an object, such as "the balance is never negative." If `balance` were `public`, any line anywhere could set it to -500. If it's `private`, and only a `withdraw` method that checks the amount can change it, the class is the only place that can break the rule, and so the only place you have to check. That idea is called **encapsulation**.
+**Why bother?** An **invariant** is a rule that must always hold for an object, such as "the balance is never negative."
 
-**Coming from C.** C hides things per *file*: a `static` function at file scope is invisible to other `.c` files, and an opaque struct (declared in the header, defined only in the `.c` file) hides its fields. Java hides per *member of a class*. Careful with the C habit: Java's `static` has nothing to do with hiding. It means "one copy, owned by the class."
+- **If `balance` is `public`,** any line anywhere can set it to -500.
+- **If it's `private`,** and only a `withdraw` method that checks the amount can change it, then the class is the only place that can break the rule. So it's also the only place you have to check.
+
+That idea is called **encapsulation**. A cash machine works the same way: you can ask it for money, but you can't reach into the box, so every withdrawal goes through its checks.
+
+**Coming from C.** C hides things per *file*. A `static` function at file scope is invisible to other `.c` files, and an opaque struct (declared in the header, defined only in the `.c` file) hides its fields. Java hides per *member of a class*. Careful with the C habit: Java's `static` has nothing to do with hiding. It means "one copy, owned by the class."
 
 ---
 
 ## 2. `final` variables: primitives vs references
 
-A `final` variable can be assigned once. After that, javac rejects any assignment to it.
+You can assign a `final` variable only once. After that, javac rejects any assignment to it.
 
 - For a **primitive**, like `final int max = 5;`, that freezes the value.
-- For a **reference**, like `final int[] scores = {90, 80};`, it freezes **the arrow**, meaning which object the variable points to. The object at the other end is not protected at all.
+- For a **reference**, like `final int[] scores = {90, 80};`, it freezes **the arrow**: which object the variable points to. It doesn't protect the object at the other end at all.
+
+Picture a house address engraved in a metal plate. Nobody can change which house the plate names. But anyone who has the address can still go there and move the furniture.
 
 ![A frame with two locked boxes: final int max = 5, and final int[] scores pointing to an unlocked int array {90, 80} on the heap. Below, max = 6 and scores = new int[2] are errors, while scores[0] = 1 compiles.](_assets/U01-L08/final-locks.png)
 
-*What to notice: the locks are on the boxes in the frame. The array on the heap has no lock, so any code holding an arrow to it can change its cells.*
+*What to notice: the locks are on the boxes in the frame. The array on the heap has no lock, so any code that holds an arrow to it can change its cells.*
 
-javac's verdicts, from a real compile:
+Here's what javac says, from a real compile:
 
 ```text
 max = 6;               error: cannot assign a value to final variable max
@@ -95,9 +107,9 @@ scores[0] = 1;         compiles
 
 **Coming from C.** `final int max` is like C's `const int max`. `final int[] scores` is like `int *const scores`: the pointer can't move, but you can still write through it. C's other form, `const int *p` (a pointer you can't write through), has no Java equivalent, because Java has no read-only reference. The only way to stop changes through a reference is to make the object itself unchangeable (section 4).
 
-**Final parameters.** `void reset(final int[] a)` turns a classic mistake into a compile error: reassigning a parameter and expecting the caller to see it. javac says `final parameter a may not be assigned`. Writing through it (`a[0] = 0`) still compiles, and it does change the caller's array.
+**Final parameters.** A classic mistake is to reassign a parameter and expect the caller to see it. `void reset(final int[] a)` turns that into a compile error: `final parameter a may not be assigned`. Writing through the parameter (`a[0] = 0`) still compiles, and it does change the caller's array.
 
-**A tip about javac's order.** javac checks different rules in different passes. If a file breaks two of them, it may report only one, and the second appears only after you fix the first. That's normal: the earlier pass stopped before reaching it.
+**Why javac may report only one of two errors.** javac checks different rules in different passes, and it can stop after a pass that finds an error. So if a file breaks two rules, you may see the second error only after you fix the first. That's normal.
 
 ---
 
@@ -105,14 +117,14 @@ scores[0] = 1;         compiles
 
 ### A `final` field: exactly once, on every path
 
-A `final` field must be assigned exactly once, either at its declaration or in a constructor. javac checks this with **definite assignment**, the same flow analysis that reports "missing return statement". At the closing brace of each constructor it walks **every path** the code could take:
+You must assign a `final` field exactly once, either at its declaration or in a constructor. To check this, javac uses **definite assignment**, a flow analysis like the one that reports "missing return statement". It follows **every path** the code could take through each constructor:
 
-- On every path, each `final` field must have been written once (*definitely assigned*).
-- On no path may a `final` field be written twice.
+- By the closing brace, every path must have written each `final` field once. The field is then *definitely assigned*.
+- No path may write a `final` field twice.
 
-javac follows the **shape** of the code (its `if`s and `else`s), never the values. It doesn't care that every caller happens to pass a non-null seat.
+javac follows the **shape** of the code (its `if`s and `else`s), never the values. Suppose a constructor sets a field only `if (seat != null)`. It makes no difference to javac that every caller happens to pass a non-null seat.
 
-**Picture each `final` field as a box on a paper form that you fill in with a pen.** You must fill it in before handing the form in (the closing brace), and a pen can't be erased (no second write).
+**Picture each `final` field as a box on a paper form that you fill in with a pen.** You must fill it in before you hand in the form (the closing brace), and you can't erase what you wrote (no second write).
 
 **The method: count the writes per path.** For each path through the constructor, count the lines with `this.field =` **on the left**. Reading a parameter on the right side counts for nothing. Every count must be exactly **1**.
 
@@ -127,7 +139,7 @@ The word "might" in both messages means "on at least one path."
 
 *What to notice: the yellow lines are the writes. Follow each coloured path and count the yellow lines it passes. An `if` without an `else` creates a path that skips the block, so check that path first.*
 
-Here is a class that breaks the rule both ways:
+Here's a class that breaks the rule both ways:
 
 ```java
 class Gate {
@@ -169,16 +181,16 @@ Gate.java:19: error: variable open might not have been initialized
 Two details in this table are easy to miss:
 
 - **K3's parameter `open` is not the field.** A parameter with the same name as a field is a separate box in the constructor's frame. A bare `open` means the parameter. Only `this.open = open;` fills the field. This is called *shadowing*: the nearer name hides the farther one.
-- **K1 assigns nothing itself, and that's correct.** A constructor that starts with `this(...)` hands the whole job to another constructor, which runs to the end first. After it returns, every `final` field counts as assigned, so writing one again (`this(1, true); this.locked = false;`) is a second write.
+- **K1 assigns nothing itself, and that's correct.** A constructor that starts with `this(...)` hands the whole job to another constructor, which runs to the end first. After it returns, every `final` field counts as assigned. If you then write one again, as in `this(1, true); this.open = false;`, that's a second write.
 
 ### Why the zero from `new` doesn't count
 
-`new` zeroes an object's memory before any constructor runs, so a field nobody assigns reads as `0`, `false` or `null`. For an ordinary field that's legal. For a `final` field javac refuses to accept it:
+`new` zeroes an object's memory before any constructor runs. So a field that nobody assigns reads as `0`, `false` or `null`. For an ordinary field, that's legal. For a `final` field, javac refuses to accept it. Here's why:
 
 - `final` promises that **the constructor chooses** the value, and that it never changes.
-- The zero isn't chosen by anyone. If it counted, a forgotten or mistyped line would compile, and the field would be frozen at zero forever, because no method can ever assign it later.
+- Nobody chose the zero. If it counted, a forgotten or mistyped line would compile. The field would then be frozen at zero forever, because no method can ever assign it later.
 
-You can see the silent version of this bug in an ordinary field:
+In an ordinary field, the same bug is silent. Can you spot it here?
 
 ```java run
 public class FanDemo {
@@ -208,11 +220,11 @@ Output:
 0 true
 ```
 
-Line S compiles and every `Fan` has speed `0`. Make `speed` final, and the same typo becomes `variable speed might not have been initialized`, found at compile time instead of in production. The fix is `this.speed = speed;`.
+Line S compiles, and every `Fan` has speed `0`. If you make `speed` final, the same typo becomes `variable speed might not have been initialized`. You find it at compile time instead of in production. The fix is `this.speed = speed;`.
 
 ### `static final` constants, `<init>` and `<clinit>`
 
-A `static final` field exists once per class and is assigned once: at its declaration, or in a `static { ... }` block. The naming convention is `UPPER_SNAKE_CASE`:
+A `static final` field exists once per class, and you assign it once: at its declaration, or in a `static { ... }` block. By convention, its name is in `UPPER_SNAKE_CASE`:
 
 ```java
 class Limits {
@@ -221,12 +233,14 @@ class Limits {
 }
 ```
 
-Real constants are primitives and `String`s, which are immutable. `CAPS` is the section 2 trap in a more dangerous place: it's shared by the whole program, and any class in the package can write `Limits.CAPS[0] = 99`. The fix is to make the array `private` and offer a method that returns `CAPS.clone()`.
+Real constants are primitives and `String`s, because nothing can change them. `CAPS` is the section 2 trap in a more dangerous place. The whole program shares it, and any class in the package can write `Limits.CAPS[0] = 99`. The fix is to make the array `private` and offer a method that returns `CAPS.clone()`.
 
-Where do these assignments actually run? javac writes two kinds of hidden method into every `.class` file. Their names use angle brackets, so no Java code can call them; only the JVM can.
+**Where do these assignments actually run?** javac writes two kinds of hidden method into `.class` files. Their names use angle brackets, so no Java code can call them; only the JVM can.
 
 - **`<init>`** (*initialize an instance*): javac turns **each constructor** into one `<init>` method. It runs **once per object**, right after `new` zeroes the memory. It has `this`, and it's where instance fields get their values.
 - **`<clinit>`** (*class initialize*): javac gathers **all static field initializers and all `static { }` blocks** of a class, in source order, into one `<clinit>`. The JVM runs it **once per class**, at the class's first active use (the first `new`, the first static method call, or the first use of a static field). It has no `this`, and it's where static fields get their values.
+
+Think of a café. Opening up in the morning happens once, when the first customer needs it: that's `<clinit>`. Making a coffee happens for every order: that's `<init>`.
 
 ```java run
 public class InitDemo {
@@ -269,21 +283,26 @@ created = 2
 
 *What to notice: `<clinit>` ran once, and only when `new Box(1)` first touched the class, after `main starts`. `<init>` ran once per object.*
 
-`javap -c InitDemo` shows the instructions javac wrote for each `new Box(...)`: `new` (allocate and zero the object), then `invokespecial Box."<init>":(I)V` (run the constructor on it). `javap -p Box` lists the hidden methods with friendlier names: `Box(int);` for `<init>` and `static {};` for `<clinit>`.
+You can see this with `javap`:
 
-**Coming from C.** `<init>` is like a `box_init(self, id)` function that runs right after `calloc`. `<clinit>` is like setting up C globals, with one difference: C sets up globals before `main` starts, while Java runs `<clinit>` lazily, the first time the class is actually used.
+- `javap -c InitDemo` shows the instructions javac wrote for each `new Box(...)`. First comes `new` (allocate and zero the object), then `invokespecial Box."<init>":(I)V` (run the constructor on it).
+- `javap -p Box` lists the hidden methods with friendlier names: `Box(int);` for `<init>` and `static {};` for `<clinit>`.
+
+**Coming from C.** `<init>` is like a `box_init(self, id)` function that runs right after `calloc`. `<clinit>` is like setting up C globals, with one difference. C sets up globals before `main` starts. Java runs `<clinit>` lazily, the first time the program actually uses the class.
 
 ---
 
 ## 4. Immutable classes: the recipe
 
-An **immutable** object is one whose state can never change after its constructor finishes. You've already used several: `String`, `Integer`, `BigDecimal` and `LocalDate`. When `BigDecimal.add` gives you a "changed" value, it hands you a new object and leaves the old one as it was.
+An **immutable** object is one that can never change after its constructor finishes. You've probably used several: `String`, `Integer`, `BigDecimal` and `LocalDate`. When `BigDecimal.add` gives you a "changed" value, it hands you a new object and leaves the old one as it was.
+
+It's like a printed receipt. If the amount is wrong, the shop doesn't edit your receipt. It prints a new one.
 
 **The recipe** (Effective Java, Item 17):
 
 1. Make every field `private final`.
-2. Write no method that changes a field. No setters.
-3. Make the class `final`. On a class, `final` means no other class can *extend* it. A subclass could otherwise add fields that change, or override a method to behave differently.
+2. Write no method that changes a field. That means no setters.
+3. Make the class `final`. On a class, `final` means that no other class can *extend* it. Otherwise, a subclass could add fields that change, or override a method to behave differently.
 4. Make every "change" return a new object.
 5. Never share a changeable object, such as an array, with outside code (section 5).
 
@@ -303,13 +322,13 @@ final class Money {                                // 3: no subclass can add a w
 
 **Why it's worth it:**
 
-- **Share freely.** One `Money` or one config object can be handed to a thousand requests, and none of them can change it under the others.
+- **Share freely.** You can hand one `Money` or one config object to a thousand requests, and none of them can change it for the others.
 - **Validate once.** If the constructor checks a rule, the rule holds for the object's whole life. No later method can break it.
-- **Safe in more places later:** as map keys, and shared between threads without locks.
+- **Safe in more places later:** you can use immutable objects as map keys, and share them between threads without locks.
 
 **The cost:** every change creates a new object. That's usually cheap, because the JVM allocates short-lived objects very quickly. For thousands of changes in a loop, use a changeable builder instead, like `StringBuilder`.
 
-**Tracing immutable objects.** No line changes an immutable object, so a trace only has to follow the arrows. Only a line with `x = ...` moves an arrow:
+**Tracing immutable objects.** No line changes an immutable object, so you only have to follow the arrows. Only a line with `x = ...` moves an arrow. Before you look at the output, try to follow `t` and `u`:
 
 ```java run
 public class TempDemo {
@@ -342,26 +361,29 @@ Output:
 
 ![The state at the println: t points to Temp 21, u points to Temp 23, and Temp 20 and Temp 25 are greyed out as unreachable.](_assets/U01-L08/immutable-trace.png)
 
-*What to notice: four `Temp` objects exist and none of them ever changed. Line 3 built `Temp 25` and nobody stored it, so it was lost at once. `Temp 20` became unreachable when lines 4 and 5 moved both arrows away from it.*
+*What to notice: four `Temp` objects were created, and none of them ever changed. Line 3 built `Temp 25`, but nobody stored it, so it was lost at once. `Temp 20` became unreachable when lines 4 and 5 moved both arrows away from it.*
 
 ---
 
 ## 5. Defensive copies: copy in, copy out
 
-`final` on an array field locks the field, not the array. An "immutable" class that holds an array is only immutable if **no outside code ever holds an arrow to that array**. There are two doors:
+`final` on an array field locks the field, not the array. So an "immutable" class that holds an array is only immutable if **no outside code ever holds an arrow to that array**. An arrow can get out through two doors:
 
-- **Copy in:** the constructor stores a copy of the caller's array, never the caller's array itself. Otherwise the caller keeps an arrow to the object's insides.
-- **Copy out:** a getter returns a copy, never the field's array. Otherwise every caller gets an arrow to the object's insides.
+- **Copy in:** the constructor stores a copy of the caller's array, never the caller's array itself. Otherwise, the caller keeps an arrow to the object's insides.
+- **Copy out:** a getter returns a copy, never the field's array. Otherwise, every caller gets an arrow to the object's insides.
 
 ### How copy-out protects the object
 
-**An analogy:** a bank teller (the constructor) checks every deposit before writing it into the ledger (the private array). The counter (`private`) keeps customers from walking behind it. A **leaky getter** hands the customer *the real ledger*. A **safe getter** hands over *a photocopy*.
+**An analogy.** Think of a bank. A teller (the constructor) checks every deposit before writing it into the ledger (the private array). The counter (`private`) keeps customers from walking behind it.
+
+- A **leaky getter** hands the customer *the real ledger*.
+- A **safe getter** hands over *a photocopy*.
 
 ![Two columns, LEAKY and SAFE, each with three steps. In the leaky column, x = obj.scores() gives x an arrow through the private wall to the object's own array, and x[0] = -50 changes the object. In the safe column, x points to a separate copy.](_assets/U01-L08/copy-out.png)
 
-*What to notice: row 2. The leaky getter returns the arrow, so the red arrow from `x` crosses the dashed `private` wall. `private` stops other code from naming the field; it can't stop code you handed the arrow to.*
+*What to notice: look at row 2. The leaky getter returns the arrow, so the red arrow from `x` crosses the dashed `private` wall. `private` stops other code from naming the field. It can't stop code that you handed the arrow to.*
 
-The same steps, run on a class with a leaky getter and on one with `return scores.clone();` (both check that every score is 0 to 100):
+Here are the same steps, run on two versions of a `Scores` class. One has a leaky getter, and the other has `return scores.clone();`. Both constructors check that every score is 0 to 100:
 
 ```text
 leaky average: 15      ← -50 got past the 0..100 check
@@ -369,7 +391,7 @@ safe average:  85      ← the object is untouched
 caller's copy: -50     ← the caller changed only its own copy
 ```
 
-Copy-out protects **the promise the constructor checked**. Without it, the check means nothing once the first caller calls the getter.
+Copy-out protects **the promise the constructor checked**. Without it, that check means nothing once somebody calls the getter.
 
 ### Copy first, then validate
 
@@ -383,13 +405,18 @@ Scores(int[] values) {
 }
 ```
 
-If you check the caller's array first and copy it afterwards, the caller can change the array between your check and your copy, and an invalid value gets in. In single-threaded code that's hard to arrange; once threads are involved, it's a real attack. The name for this bug is **time-of-check to time-of-use** (Effective Java, Item 50).
+Suppose you check the caller's array first and copy it afterwards. The caller can change the array between your check and your copy, and an invalid value gets in. It's like checking a passport and then letting the traveller swap it before you stamp it.
+
+In single-threaded code, that's hard to arrange. Once threads are involved, it's a real attack. This kind of bug is called **time-of-check to time-of-use** (Effective Java, Item 50).
 
 ### `clone()` is shallow: one level only
 
 `clone()` on an array copies **one level**: the slots of that array. If the slots hold references, the copy's slots point to **the same objects**. A 2D array shows it best, because each row is its own array object.
 
-**An analogy:** an `int[][]` is a **page of addresses** (the outer array) pointing to **houses** (the rows). `clone()` photocopies the page. You get a new page with the same addresses, so both pages lead to the same houses. A deep copy photocopies the page **and builds a copy of every house**.
+**An analogy.** An `int[][]` is a **page of addresses** (the outer array) pointing to **houses** (the rows).
+
+- `clone()` photocopies the page. You get a new page with the same addresses, so both pages lead to the same houses.
+- A deep copy photocopies the page **and builds a copy of every house**.
 
 ```java run
 import java.util.Arrays;
@@ -433,7 +460,7 @@ deep[0] == grid[0]?    false
 **For nested objects you have two choices:**
 
 - **Deep copy every level that can change:** a new outer array and a new copy of each row. For objects of your own classes, build each copy with a constructor.
-- **Better: make the inner objects immutable.** If nothing inside can change, sharing it is harmless and a one-level copy is enough. That's why a `String[]` field only ever needs `clone()`: the array's **slots** can change (`tags[0] = "x"`), so you copy the array, but the `String` objects can't, so they may stay shared.
+- **Better: make the inner objects immutable.** If nothing inside can change, sharing it is harmless, and a one-level copy is enough. That's why a `String[]` field only ever needs `clone()`. The array's **slots** can change (`tags[0] = "x"`), so you copy the array. The `String` objects can't change, so they may stay shared.
 
 ### Default values depend on the slot's type
 
@@ -447,7 +474,7 @@ New slots, in arrays and in fields, start with a default value, and the default 
 | `char` | `'\u0000'` (the character with number 0) |
 | any reference type: `String`, `int[]`, `Money`, `Object`... | `null` |
 
-An `int[][]` is an **array of `int[]`**. Its outer slots have type `int[]`, a reference type, so they start as `null`, not as `{0, 0}`. Only once a row exists do its `int` slots hold `0`.
+An `int[][]` is an **array of `int[]`**. Its outer slots have type `int[]`, a reference type. So they start as `null`, not as `{0, 0}`. The `int` slots inside a row hold `0`, but only once that row exists.
 
 ```text
 new int[3][2]                → [[0, 0], [0, 0], [0, 0]]   outer array + 3 rows; the rows' int slots are 0
@@ -461,7 +488,7 @@ Arrays.copyOf(<2 rows>, 3)   → [[1, 2], [3, 4], null]     2 arrows copied; the
 
 Two more facts about defaults:
 
-- **`'\u0000'` is not `null`.** It's a real `char` value that you can print (it shows as nothing visible), compare and do arithmetic with. A `char` slot can never hold `null`: `char c = null;` gives `incompatible types: <null> cannot be converted to char`. **Coming from C:** in C, `'\0'`, `0` and `NULL` are all just zero and can be compared. In Java a `char` and a reference are different kinds of slot.
+- **`'\u0000'` is not `null`.** It's a real `char` value. You can print it (it shows as nothing visible), compare it and do arithmetic with it. A `char` slot can never hold `null`: `char c = null;` gives `incompatible types: <null> cannot be converted to char`. **Coming from C:** in C, `'\0'`, `0` and `NULL` are all just zero, and you can compare them. In Java, a `char` and a reference are different kinds of slot.
 - **Local variables get no default.** `int x; System.out.println(x);` doesn't compile (`variable x might not have been initialized`). Defaults apply only to fields and array slots, because `new` zeroes the memory it allocates.
 
 ---
@@ -472,7 +499,12 @@ Two more facts about defaults:
 
 *(Effective Java, Item 13)*
 
-`Cloneable` is an interface with **no methods**. `clone()` really lives in `Object`, as a `protected` method. Writing `implements Cloneable` just flips a switch: without it, `Object.clone()` throws `CloneNotSupportedException`. With it, `Object.clone()` makes a field-by-field copy.
+`Cloneable` is an interface with **no methods**. `clone()` really lives in `Object`, as a `protected` method. Writing `implements Cloneable` just flips a switch:
+
+- Without it, `Object.clone()` throws `CloneNotSupportedException`.
+- With it, `Object.clone()` makes a field-by-field copy.
+
+This program shows what goes wrong:
 
 ```java run
 import java.util.Arrays;
@@ -534,19 +566,21 @@ a: [99, 4]   c: [99, 7]
 
 The four problems:
 
-- **It's a back door.** `Object.clone()` runs **no constructor**, so every check in the constructor is skipped. "constructor ran" printed only once for `a` and `b`.
-- **It's shallow.** `a` and `b` are different objects sharing one `scores` array.
-- **It can't be repaired for `final` fields.** The usual fix, `copy.scores = scores.clone();` after `super.clone()`, doesn't compile: `cannot assign a value to final variable scores`. Clone and immutable classes don't mix.
-- **It's clumsy:** a checked exception, a cast, and every subclass has to get it right too.
+- **It's a back door.** `Object.clone()` runs **no constructor**, so it skips every check in the constructor. "constructor ran" printed only once for `a` and `b`.
+- **It's shallow.** `a` and `b` are different objects that share one `scores` array.
+- **You can't repair it for `final` fields.** The usual fix is `copy.scores = scores.clone();` after `super.clone()`. It doesn't compile: `cannot assign a value to final variable scores`. Clone and immutable classes don't mix.
+- **It's clumsy.** You need a checked exception and a cast, and every subclass has to get it right too.
 
-**Arrays are the exception.** `array.clone()` is public, returns the right type and throws nothing. For a primitive array such as `int[]` it's a complete copy. **For your own classes, use a copy constructor** such as `Team(Team other)`, or a static factory, which goes through the normal checks.
+**Arrays are the exception.** `array.clone()` is public, returns the right type and throws nothing. For a primitive array such as `int[]`, it's a complete copy.
+
+**For your own classes, use a copy constructor** such as `Team(Team other)`, or a static factory (a static method that creates and returns an object). Both go through the normal checks.
 
 ### Serialization is not a copy tool
 
-**Serialization** turns an object, and everything it points to, into bytes to store in a file or send over a network. Reading the bytes back rebuilds the objects, and some code uses that as a deep-copy trick. It's a bad one:
+**Serialization** turns an object, and everything it points to, into bytes that you can store in a file or send over a network. Reading the bytes back rebuilds the objects. Some code uses that as a deep-copy trick. It's a bad one:
 
-- It **skips your constructor** too, so your checks are bypassed again.
-- It copies **everything reachable**, even objects that should stay shared, such as a logger or a configuration. There's no way to say "share this one".
+- It **skips your constructor** too, so nothing runs your checks.
+- It copies **everything reachable**, even objects that should stay shared, such as a logger or a configuration. By default, it doesn't know which objects you'd rather share.
 - **Every class** involved must implement `Serializable`, and it's slow.
 - Reading untrusted serialized bytes has caused many serious **security** vulnerabilities. Oracle's *Secure Coding Guidelines for Java SE* have a whole section on it.
 
@@ -560,9 +594,14 @@ The same rules apply to collections:
 | `Collections.unmodifiableList(list)` | only a read-only **view** of the caller's list | it still changes when the caller's list does |
 | `new ArrayList<>(list)` | a new list you **can** change | yes |
 
-In a run, after the caller's list gained an element, the view showed `[1, 2, 3]` and the `List.copyOf` copy still showed `[1, 2]`. All three are **shallow**: the elements are shared, which is fine for immutable elements like `String` and `Integer`.
+In a test run, the caller's list gained an element after the copy. The view showed `[1, 2, 3]`, and the `List.copyOf` copy still showed `[1, 2]`. All three are **shallow**: they share the elements. That's fine for immutable elements like `String` and `Integer`.
 
-**Records** (Unit 4) are classes whose fields are `private final`, with generated accessors, `equals`, `hashCode` and `toString`. They **don't** copy anything for you. A `record Route(String name, int[] stops)` leaks in both directions: in a run, changing the array passed in and the array returned by `stops()` printed `[99, 99]`. Its `equals` also compares array components by identity, so two routes with equal arrays printed `false`. The fix is a *compact constructor*:
+**Records** (Unit 4) are classes whose fields are `private final`. Java writes their accessors, `equals`, `hashCode` and `toString` for you. But records **don't** copy anything for you. Take `record Route(String name, int[] stops)`:
+
+- **It leaks in both directions.** In a test run, I changed the array passed in and the array returned by `stops()`, and the record then printed `[99, 99]`.
+- **Its `equals` compares arrays by identity.** Two routes with equal arrays printed `false`.
+
+The fix is a *compact constructor*, a short form that adjusts the values before the record stores them:
 
 ```java
 record SafeRoute(String name, List<Integer> stops) {
@@ -572,15 +611,17 @@ record SafeRoute(String name, List<Integer> stops) {
 
 ### `final`, `finally` and `finalize`
 
-A classic interview question, because the three names look alike and mean unrelated things:
+This is a classic interview question, because the three names look alike and mean unrelated things:
 
-- **`final`** locks a variable, prevents a method from being overridden, or prevents a class from being extended.
-- **`finally`** is a block after `try` that always runs, whether or not an exception was thrown (Unit 4).
+- **`final`** locks a variable, stops subclasses from overriding a method, or stops other classes from extending a class.
+- **`finally`** is a block after `try` that runs whether or not an exception was thrown (Unit 4). Only something drastic skips it, such as `System.exit` or a crash of the JVM.
 - **`finalize()`** was an old cleanup hook that the garbage collector called before reclaiming an object. It was unreliable and slow, and it has been deprecated for removal since Java 18 ([JEP 421](https://openjdk.org/jeps/421)). Use try-with-resources or `java.lang.ref.Cleaner` instead.
 
 ### `final` fields and threads
 
-The Java Memory Model gives `final` fields an extra guarantee (JLS §17.5). Once a constructor finishes, other threads see the values it wrote to `final` fields, without any locking, as long as the constructor doesn't leak `this` before it ends. That's why properly built immutable objects can be shared between threads freely. Threads and the memory model come later in the course.
+The Java Memory Model gives `final` fields an extra guarantee (JLS §17.5). Once a constructor finishes, other threads see the values it wrote to `final` fields, without any locking. There's one condition: the constructor must not leak `this` before it ends, for example by storing it where another thread can find it.
+
+That's why threads can freely share properly built immutable objects. Threads and the memory model come later in the course.
 
 ---
 
@@ -588,7 +629,7 @@ The Java Memory Model gives `final` fields an extra guarantee (JLS §17.5). Once
 
 ### Worked example 1: an immutable `Route`
 
-A bus route has a name and a list of stop IDs. Many parts of a program share it, so it must be impossible to change once built. This example uses all five sections.
+A bus route has a name and a list of stop IDs. Many parts of a program share it, so nobody should be able to change it once it's built. This example uses all five sections.
 
 **Faded version.** It compiles, but four steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
 
@@ -751,20 +792,21 @@ r1 vs r3: same stops? true, same object? false
 rejected: too many stops: 6
 ```
 
-Where each section shows up:
+Here's where each section shows up:
 
-- **Access (1):** both fields are `private`. `sameStopsAs` reads `other.stops` because the line is inside `Route`.
-- **`final` variables (2):** `stops` is a locked reference to an array that could still change, so `final` alone isn't enough.
-- **`final` fields (3):** the one path that reaches the closing brace assigns `name` and `stops` exactly once. The `throw` path ends the constructor early, so no object is created and javac doesn't require the assignments there.
-- **The recipe (4):** a `final` class, `private final` fields, no setters, and `withStop` returns a new `Route`.
+- **Access (1):** both fields are `private`. `sameStopsAs` reads `other.stops`, which works because the line is inside `Route`.
+- **`final` variables (2):** `stops` is a locked reference to an array that could still change. So `final` alone isn't enough.
+- **`final` fields (3):** the one path that reaches the closing brace assigns `name` and `stops` exactly once. The `throw` path ends the constructor early. `new` then never returns a `Route`, so javac doesn't require the assignments on that path.
+- **The recipe (4):** a `final` class, `private final` fields and no setters, and `withStop` returns a new `Route`.
 - **Defensive copies (5):** copy in (`stops.clone()` before validating) and copy out (`stops()` returns a clone). Both attacks in `main` hit only copies.
-- `Arrays.copyOf` is safe on an `int[]`, because the values themselves are copied. On an `int[][]` it would share the rows.
+
+`Arrays.copyOf` is safe on an `int[]`, because it copies the values themselves. On an `int[][]`, both arrays would share the rows.
 
 </details>
 
 ### Worked example 2: an immutable `Playlist`
 
-The same shape as `Route`, with two rules to validate. The comments mark the four parts that carry the lesson.
+This one has the same shape as `Route`, with two rules to validate. The numbered comments in the completed program mark the four parts that carry the lesson.
 
 **Faded version.** It compiles, but four steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
 
@@ -935,17 +977,24 @@ rejected: negative length: -5
 rejected: too many tracks: 5
 ```
 
-Why the last line rejects 5 tracks and not 4: `p2` has 3 tracks. The first `withTrack(100)` calls the constructor with 4, and `4 > MAX_TRACKS` is false, so a 4-track `Playlist` is built. The second calls it with 5, and `5 > 4` is true. The check lives **in the constructor**, and `withTrack` has to go through it, so no path can build a `Playlist` that skips the checks.
+Why does the last line reject 5 tracks and not 4? `p2` has 3 tracks:
+
+1. The first `withTrack(100)` calls the constructor with 4 tracks. `4 > MAX_TRACKS` is false, so you get a 4-track `Playlist`.
+2. The second one calls it with 5. `5 > 4` is true, so the constructor throws.
+
+The check lives **in the constructor**, and `withTrack` has to go through it. So no path can build a `Playlist` that skips the checks.
 
 </details>
 
 ### Worked example 3: an immutable `Polygon` with nested arrays
 
-Now the field is an `int[][]`, where each point is `{x, y}`, so a one-level `clone()` isn't enough. The spec:
+Now the field is an `int[][]`, where each point is `{x, y}`. A one-level `clone()` isn't enough any more. The spec:
 
-- 3 to 6 points, or `need 3 to 6 points, got n`.
-- Every point has exactly 2 numbers, or `point i must have 2 coordinates`.
-- Deep copy in first, then validate. `points()` returns a deep copy. `moved(dx, dy)` returns a new polygon with every point shifted.
+- A polygon has 3 to 6 points. Otherwise, reject it with `need 3 to 6 points, got n`.
+- Every point has exactly 2 numbers. Otherwise, reject it with `point i must have 2 coordinates`.
+- The constructor makes a deep copy first, then validates it.
+- `points()` returns a deep copy.
+- `moved(dx, dy)` returns a new polygon with every point shifted.
 
 **Faded version.** It compiles, but five steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output.
 
@@ -1127,8 +1176,8 @@ rejected: point 2 must have 2 coordinates
 
 Two design points:
 
-- **At the boundary, assume no shape.** The copy helper uses `new int[n][]` and `row.clone()`, so a `{2}` row arrives at the check as `{2}`. A helper written as `new int[n][2]` with an inner loop to 2 would crash on `{2}` with `ArrayIndexOutOfBoundsException`, and would silently cut a 3-number row down to 2, hiding it from the check.
-- **Inside, rely on the invariant.** `moved` reads `this.points`, which the constructor already checked. Assuming 2 numbers per row is safe there.
+- **At the boundary, assume no shape.** The copy helper uses `new int[n][]` and `row.clone()`, so a `{2}` row arrives at the check as `{2}`. Suppose the helper used `new int[n][2]` and an inner loop to 2 instead. It would crash on `{2}` with `ArrayIndexOutOfBoundsException`. Worse, it would silently cut a 3-number row down to 2, and hide it from the check.
+- **Inside, rely on the invariant.** `moved` reads `this.points`, which the constructor already checked. So it can safely assume 2 numbers per row.
 
 </details>
 
@@ -1147,13 +1196,13 @@ Two design points:
 - *Fix:* make it `private`, and return `CAPS.clone()` from a method.
 
 **3. Counting assignments by value, or counting reads**
-- *Symptom:* you expect a constructor to compile, and javac says "might not have been initialized" or "might already have been assigned".
+- *Symptom:* you expect a constructor to compile, but javac says "might not have been initialized" or "might already have been assigned".
 - *Cause:* an `if` without an `else` leaves a path with 0 writes, or a write after the `if` makes 2.
 - *Fix:* trace each path, count only the `this.f =` lines, and make every count exactly 1. Use an `else`, or a single assignment such as `this.level = Math.min(level, 3);`.
 
 **4. Expecting the default to count for a `final` field**
-- *Symptom:* `variable x might not have been initialized` although "it's 0 anyway".
-- *Cause:* the zero from `new` is never accepted as the one assignment.
+- *Symptom:* `variable x might not have been initialized`, although "it's 0 anyway".
+- *Cause:* javac never accepts the zero from `new` as the one assignment.
 - *Fix:* write the assignment, or delegate with `this(...)`.
 
 **5. `name = name;` in a constructor**
@@ -1162,8 +1211,8 @@ Two design points:
 - *Fix:* `this.name = name;`.
 
 **6. Assigning again after `this(...)`**
-- *Symptom:* `might already have been assigned` right after `this(...)`.
-- *Cause:* the delegated-to constructor already assigned every `final` field.
+- *Symptom:* `might already have been assigned`, right after `this(...)`.
+- *Cause:* the constructor you handed off to already assigned every `final` field.
 - *Fix:* pass the value through `this(...)` instead.
 
 **7. Copy-in only, or copy-out only**
@@ -1172,8 +1221,8 @@ Two design points:
 - *Fix:* copy in **and** copy out.
 
 **8. Validating before copying**
-- *Symptom:* a value that should have been rejected appears inside the object.
-- *Cause:* the check ran on the caller's array, which can change before or after the copy.
+- *Symptom:* the object contains a value that the constructor should have rejected.
+- *Cause:* the check ran on the caller's array, which can change between the check and the copy.
 - *Fix:* copy first, then validate the copy.
 
 **9. A shallow copy of nested arrays**
@@ -1188,7 +1237,7 @@ Two design points:
 
 ![Arrays.copyOf(points, points.length + 1) on an int[][]: the longer outer array shares tri's three rows, and its new slot 3 is null, so longer[3][0] = dx throws NullPointerException.](_assets/U01-L08/moved-bug.png)
 
-*What to notice: every row has two arrows, one from each outer array, so writing through `longer` would also change the original. And slot 3 has no row at all.*
+*What to notice: every shared row has two arrows, one from each outer array. So writing through `longer` would also change the original. And slot 3 has no row at all.*
 
 **11. A copy helper that assumes the shape**
 - *Symptom:* `ArrayIndexOutOfBoundsException` from the copy code, or bad input silently "fixed".
@@ -1197,17 +1246,17 @@ Two design points:
 
 **12. Ignoring the result of a "change" method**
 - *Symptom:* `price.plus(tax);` has no effect.
-- *Cause:* immutable objects return a new object, and nobody stored it.
+- *Cause:* immutable objects return a new object, and the code didn't store it.
 - *Fix:* `price = price.plus(tax);`.
 
 **13. Using `clone()` on your own classes**
-- *Symptom:* constructor checks are skipped, and copies share their arrays.
+- *Symptom:* copies skip the constructor's checks and share their arrays.
 - *Cause:* `Object.clone()` runs no constructor and copies shallowly.
 - *Fix:* use a copy constructor or a static factory.
 
 **14. Expecting a record to copy its components**
 - *Symptom:* a record with an array or `List` component changes from outside.
-- *Cause:* records store exactly the references they're given.
+- *Cause:* records store exactly the references you give them.
 - *Fix:* copy in a compact constructor (`List.copyOf`), and prefer `List` over arrays in records.
 
 ---
@@ -1233,7 +1282,9 @@ class Main {
 
 <details><summary>Answer</summary>
 
-A compiles: `private` is per class, and line A is inside `Counter`. B compiles: `copyFrom` is package-private, and `Main` is in the same (unnamed) package. C fails: `count has private access in Counter`.
+- **A compiles.** `private` works per class, and line A is inside `Counter`.
+- **B compiles.** `copyFrom` is package-private, and `Main` is in the same (unnamed) package.
+- **C fails:** `count has private access in Counter`.
 
 </details>
 
@@ -1241,7 +1292,7 @@ A compiles: `private` is per class, and line A is inside `Counter`. B compiles: 
 
 <details><summary>Answer</summary>
 
-`static` makes one `count` shared by the whole class instead of one per object. It hides nothing. They wanted `private`.
+`static` makes one `count` that the whole class shares, instead of one per object. It hides nothing. They wanted `private`.
 
 </details>
 
@@ -1264,7 +1315,12 @@ public class Locks {
 
 <details><summary>Answer</summary>
 
-A compiles: it changes the array, not the parameter. B fails: `final parameter a may not be assigned`. C compiles: it changes the array, and reading the final `n` is fine. D fails: `cannot assign a value to final variable n`, because `++` is an assignment. javac reports D first; B's error appears once D is removed, because the two rules are checked in different passes.
+- **A compiles.** It changes the array, not the parameter.
+- **B fails:** `final parameter a may not be assigned`.
+- **C compiles.** It changes the array, and reading the final `n` is fine.
+- **D fails:** `cannot assign a value to final variable n`, because `++` is an assignment.
+
+javac reports D first. B's error appears once you remove D, because javac checks the two rules in different passes.
 
 </details>
 
@@ -1278,7 +1334,7 @@ System.out.println(Limits.CAPS[0]);
 
 <details><summary>Answer</summary>
 
-`99`. `c = Limits.CAPS` copies the reference, so `c` and `CAPS` point to the same array. `final` on `CAPS` locks only the `CAPS` box.
+It prints `99`. `c = Limits.CAPS` copies the reference, so `c` and `CAPS` point to the same array. `final` on `CAPS` locks only the `CAPS` box.
 
 </details>
 
@@ -1314,7 +1370,9 @@ class Door {
 
 <details><summary>Answer</summary>
 
-D1: 1 write on each path, so it compiles. D2: 1 write when `floor == 0`, but **0** when `floor != 0`, so `variable locked might not have been initialized` at its closing brace. D3: once inside `this(1, true)`, then again, so **2** writes and `variable locked might already have been assigned`.
+- **D1 compiles.** Each path writes `locked` once.
+- **D2 fails.** It writes `locked` once when `floor == 0`, but **0** times when `floor != 0`. So you get `variable locked might not have been initialized` at its closing brace.
+- **D3 fails.** It writes `locked` once inside `this(1, true)`, then again. That's **2** writes, so you get `variable locked might already have been assigned`.
 
 </details>
 
@@ -1337,7 +1395,10 @@ class Badge {
 
 <details><summary>Answer</summary>
 
-Path `level > 3`: `level` written **2** times, `owner` once. Path `level <= 3`: once each. Error: `variable level might already have been assigned`, at `this.level = level;`. Fixes: move `this.level = level;` into an `else`, or write the single line `this.level = Math.min(level, 3);`.
+- **Path `level > 3`:** writes `level` **2** times and `owner` once.
+- **Path `level <= 3`:** writes each field once.
+
+The error is `variable level might already have been assigned`, at `this.level = level;`. There are two good fixes: move `this.level = level;` into an `else`, or write the single line `this.level = Math.min(level, 3);`.
 
 </details>
 
@@ -1361,7 +1422,13 @@ class Pass {
 
 <details><summary>Answer</summary>
 
-`student` is written once on every path. `zone` is written once when `zone < 1` and once when `zone > 5`, but **0** times for zones 1 to 5. Error: `variable zone might not have been initialized`, at the closing brace. Fix: add `else { this.zone = zone; }`.
+Every path writes `student` once. For `zone`, there are three paths:
+
+- `zone < 1`: once
+- `zone > 5`: once
+- zones 1 to 5: **0** times
+
+The error is `variable zone might not have been initialized`, at the closing brace. The fix is to add `else { this.zone = zone; }`.
 
 </details>
 
@@ -1369,7 +1436,7 @@ class Pass {
 
 <details><summary>Answer</summary>
 
-`0 true`. Line S assigns the parameter to itself, so the field keeps its default. With `final`, javac says `variable speed might not have been initialized`. The fix is `this.speed = speed;`.
+It prints `0 true`. Line S assigns the parameter to itself, so the field keeps its default. With `final`, javac says `variable speed might not have been initialized`. The fix is `this.speed = speed;`.
 
 </details>
 
@@ -1385,7 +1452,10 @@ System.out.println(a.cents() + " " + b.cents() + " " + (a == b));
 
 <details><summary>Answer</summary>
 
-`750 500 false`. `b.plus(new Money(1))` builds a 501 object that nobody stores; `b` still points to the untouched 500 object. `a` now points to a new 750 object.
+It prints `750 500 false`.
+
+- `a` now points to a new 750 object.
+- `b.plus(new Money(1))` builds a 501 object that nobody stores. `b` still points to the untouched 500 object.
 
 </details>
 
@@ -1402,7 +1472,12 @@ System.out.println(s.first() + " " + s.values()[1] + " " + raw[1]);
 
 <details><summary>Answer</summary>
 
-`90 2 80`. Copy-in protected `s` from `raw[0] = 1`, so `raw` is `{1, 80}` and `s`'s array stays `{90, 80}`. The getter handed out `s`'s own array, so `got[1] = 2` changed it to `{90, 2}`. The fix is `int[] values() { return values.clone(); }`.
+It prints `90 2 80`.
+
+- **Copy-in protected `s` from `raw[0] = 1`.** `raw` is now `{1, 80}`, and `s`'s array stays `{90, 80}`.
+- **The getter handed out `s`'s own array.** So `got[1] = 2` changed it to `{90, 2}`.
+
+The fix is `int[] values() { return values.clone(); }`.
 
 </details>
 
@@ -1418,7 +1493,7 @@ System.out.println(m[0][1] + " " + c[0][1]);
 
 <details><summary>Answer</summary>
 
-`0 8`. `c[0][1] = 0` writes through the row shared with `m`. `c[0] = new int[] {8, 8}` replaces a slot in `c`'s own outer array only, so `m` still holds the `{5, 0}` row.
+It prints `0 8`. `c[0][1] = 0` writes through the row that `c` shares with `m`. `c[0] = new int[] {8, 8}` replaces a slot only in `c`'s own outer array, so `m` still holds the `{5, 0}` row.
 
 </details>
 
@@ -1426,7 +1501,7 @@ System.out.println(m[0][1] + " " + c[0][1]);
 
 <details><summary>Answer</summary>
 
-No. The array's slots can change, which is why it's cloned. The `String` objects can't change, so sharing them is harmless. (Whether a string is in the string pool doesn't matter: a string built at run time is just as immutable.)
+No. The array's slots can change, so you clone the array. The `String` objects can't change, so sharing them is harmless. (It makes no difference whether a string is in the string pool. A string built at run time is just as immutable.)
 
 </details>
 
@@ -1453,7 +1528,12 @@ public class Q1 {
 
 <details><summary>Answer</summary>
 
-`6 10`. The first call changes `LIMITS[0]` through `a`. `b = new int[]` moves only the local `b`, so `b[1] = 99` changes a new array. The second call changes a copy (`{6, 10}` becomes `{7, 10}`) that nobody keeps. With `a = new int[2];`, javac reports `final parameter a may not be assigned`.
+It prints `6 10`.
+
+- **The first call** changes `LIMITS[0]` through `a`. Then `b = new int[]` moves only the local `b`, so `b[1] = 99` changes a new array.
+- **The second call** changes a copy that nobody keeps (`{6, 10}` becomes `{7, 10}`).
+
+With `a = new int[2];`, javac reports `final parameter a may not be assigned`.
 
 </details>
 
@@ -1476,7 +1556,13 @@ public class Schedule {
 
 <details><summary>Answer</summary>
 
-There are three ways. (1) No copy-in: the caller keeps an arrow to `times`. Fix: `this.times = times.clone();`. (2) No copy-out: every caller of `times()` gets the arrow. Fix: `return times.clone();`. (3) The class isn't `final`: a subclass could add changeable state or override the getters. Fix: `public final class Schedule`. The `String` field is fine, because a `String` can't change.
+There are three ways:
+
+1. **No copy-in.** The caller keeps an arrow to `times`. Fix: `this.times = times.clone();`.
+2. **No copy-out.** Every caller of `times()` gets the arrow. Fix: `return times.clone();`.
+3. **The class isn't `final`.** A subclass could add changeable state or override the getters. Fix: `public final class Schedule`.
+
+The `String` field is fine, because a `String` can't change.
 
 </details>
 
@@ -1490,7 +1576,7 @@ System.out.println(Arrays.deepToString(g));
 
 <details><summary>Answer</summary>
 
-`[[0, 0, 0], null]`. `new int[2][]` creates only the outer array, with two `null` slots. Then `g[0]` gets a new row of three `int`s, which default to 0. `g[1][0] = 5` throws `NullPointerException`, because slot 1 has no row.
+It prints `[[0, 0, 0], null]`. `new int[2][]` creates only the outer array, with two `null` slots. Then `g[0]` gets a new row of three `int`s, which default to 0. `g[1][0] = 5` throws `NullPointerException`, because slot 1 has no row.
 
 </details>
 
@@ -1498,7 +1584,7 @@ System.out.println(Arrays.deepToString(g));
 
 <details><summary>Answer</summary>
 
-Attack 1 (`raw[0][0] = 99`) gets through, because `tri` shares its rows with `raw`. The first line prints `tri [[99, 0], [4, 0], [4, 3]]`. Attacks 2 and 3 stay blocked: the getter still returns a deep copy.
+Attack 1 (`raw[0][0] = 99`) gets through, because `tri` shares its rows with `raw`. The first line prints `tri [[99, 0], [4, 0], [4, 3]]`. The getter still returns a deep copy, so attacks 2 and 3 stay blocked.
 
 </details>
 
@@ -1605,7 +1691,7 @@ rejected: point 2 must have 2 coordinates
 rejected: point 2 must have 2 coordinates
 ```
 
-The sixth line is the new test. If yours is missing, look at your copy helper. A helper that builds `new int[n][2]` and copies two numbers per point turns `{2, 2, 2}` into `{2, 2}` before the check runs, so the bad point is accepted. `src[i].clone()` keeps the row's real length, so the check sees 3 numbers and rejects it.
+The sixth line is the new test. If yours is missing, look at your copy helper. Suppose it builds `new int[n][2]` and copies two numbers per point. That turns `{2, 2, 2}` into `{2, 2}` before the check runs, so your class accepts the bad point. `src[i].clone()` keeps the row's real length, so the check sees 3 numbers and rejects it.
 
 Three more things to compare with your version:
 

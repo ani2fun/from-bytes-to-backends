@@ -13,18 +13,20 @@ summary: "What happens between javac and a running program: bytecode, the JVM's 
 
 If you only reread one part, make it this one:
 
-1. **`javac` writes bytecode, never machine code.** Bytecode is the instruction set of a pretend CPU, stored in `.class` files on disk.
-2. **The JVM runs bytecode in two ways.** At first, its **interpreter** *acts out* each instruction, using handlers built into the JVM. Once a method gets hot, the **JIT** *translates* it into real machine code, in memory, during the run.
+1. **`javac` writes bytecode, never machine code.** Bytecode is a set of simple instructions for a pretend CPU. `javac` stores it in `.class` files on disk.
+2. **The JVM (Java Virtual Machine) runs that bytecode in two ways.**
+   - At first, its **interpreter** *acts out* each instruction, using small ready-made pieces of machine code called handlers.
+   - Once a method gets **hot**, meaning it has run many times, the **JIT (just-in-time) compiler** *translates* it into real machine code. This happens in memory, during the run.
 3. **So Java is both compiled and interpreted.** It's even compiled twice: by `javac` before the run, and by the JIT during it.
-4. **Classes load lazily, by name.** A missing class is discovered the first time a line of code needs it, which might be weeks after start-up.
-5. **The `java` launcher picks `main`.** A `main(String[])` beats a `main()`, and if the chosen `main` isn't static, the launcher creates the object first.
+4. **Classes load lazily, by name.** "Lazily" means only when they're needed. If a class is missing, you find out the first time a line of code needs it, which might be weeks after start-up.
+5. **The `java` launcher picks `main`.** A `main(String[])` beats a `main()`. If the chosen `main` isn't static, the launcher creates the object first.
 6. **`java Args` runs your last compiled bytecode, not your latest source.** Recompile after every edit.
 
 ---
 
 ## 1. The cast: JDK, JRE and JVM
 
-When you installed "Java", you installed three things, nested inside each other:
+When you install "Java", you install three things, nested inside each other like boxes:
 
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="330" viewBox="0 0 760 330" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="The JDK contains the runtime, which contains the JVM">
   <rect x="0" y="0" width="760" height="330" rx="14" fill="#fbfaf7" stroke="#d9d6cc"/>
@@ -51,13 +53,17 @@ When you installed "Java", you installed three things, nested inside each other:
   </g>
 </svg>
 
-- **The JVM (Java Virtual Machine)** is a native program, written mostly in C++, that runs bytecode on your real CPU. Inside it are the class loader, the verifier, the interpreter, the JIT compiler and the garbage collector. You'll meet each of them below.
-- **The runtime**, often called the **JRE** (Java Runtime Environment), is the JVM plus the standard library. It's enough to *run* Java programs, but not to compile them.
+From the inside out:
+
+- **The JVM (Java Virtual Machine)** is a native program, written mostly in C++, that runs bytecode on your real CPU. ("Native" means it's already machine code for your computer.) Inside it are the class loader, the verifier, the interpreter, the JIT compiler and the garbage collector. You'll meet each of them below.
+- **The runtime**, often called the **JRE** (Java Runtime Environment), is the JVM plus the standard library, the ready-made classes that come with Java. It's enough to *run* Java programs, but not to compile them.
 - **The JDK (Java Development Kit)** adds the developer tools, including the compiler, `javac`.
+
+Think of cooking. The JVM is the stove. The JRE adds a stocked pantry, so you can cook any finished recipe. The JDK adds the desk and pen you need to write new recipes.
 
 If `java -version` works but `javac` is missing, you've installed only a runtime.
 
-You used four of the JDK's tools in this lesson. Each takes a different kind of input, which explains one of your first errors:
+This lesson uses four of the JDK's tools. Each one expects a different kind of input, and mixing them up is a common first error:
 
 | Tool | What it takes | What it gives you |
 | --- | --- | --- |
@@ -71,7 +77,7 @@ You used four of the JDK's tools in this lesson. Each takes a different kind of 
 Error: class not found: Args.java
 ```
 
-`javap` read `Args.java` as a class name and found no class called that. It reads only compiled bytecode.
+What went wrong? `javap` read `Args.java` as the name of a class, and found no class called that. `javap` reads only compiled bytecode, never source files. The command it wanted was `javap -v Args`.
 
 ---
 
@@ -93,27 +99,33 @@ flowchart TB
   C ~~~ J
 ```
 
-In C, `gcc` does all the work before your program runs: it compiles, assembles and **links**, and out comes a native binary for one operating system and one CPU. In Java, the work is split up:
+**In C,** `gcc` does all the work before your program runs. It compiles, assembles and **links** (joins your code to the libraries it uses). Out comes a native binary, a file of machine code for one operating system and one CPU.
 
-1. **`javac`** type-checks your code and writes one `.class` file per class. It writes no machine code, and it doesn't link. There are no header files either: `javac` reads other classes' `.class` files to check types.
+**In Java,** the work is split into steps, and most of them happen while the program runs:
+
+1. **`javac`** type-checks your code and writes one `.class` file per class. It writes no machine code, and it doesn't link. There are no header files either: to check types, `javac` reads other classes' `.class` files.
 2. **`java Greeter`** starts the JVM, a native process.
-3. The **class loader** searches the **classpath** for `Greeter.class`. The classpath is the list of folders and JAR files to search; by default, it's the current folder. A **JAR** is a zip file of `.class` files.
-4. The **verifier** checks that the bytecode is safe before it runs, so a corrupt `.class` file can't trample memory the way a broken C binary can.
-5. The **interpreter** runs the bytecode, counting how often each method runs.
+3. The **class loader** searches the **classpath** for `Greeter.class`. The classpath is the list of folders and JAR files to search. By default, it's the current folder. A **JAR** is a zip file of `.class` files.
+4. The **verifier** checks that the bytecode is safe before it runs. A corrupt `.class` file therefore can't trample memory the way a broken C binary can.
+5. The **interpreter** runs the bytecode and counts how often each method runs.
 6. The **JIT** turns hot methods into machine code during the run (Section 6).
 7. The **garbage collector** frees objects that nothing refers to any more. There's no `free()` in Java (Lesson 6).
 
+**An analogy.** A C binary is a book printed in one language: it's quick to read, but only for people who know that language. Bytecode is a book in a shared language, and every computer has its own reader, the JVM, who knows that language. You write the book once, and any computer with a JVM can use it.
+
 **C bridges**
 
-- `args` holds only your arguments. There's no `argv[0]` program name: `args[0]` is the first real argument.
+These notes are for readers who know C. If you don't, you can skip them.
+
+- `args` holds only your arguments. C's `argv[0]`, the program name, doesn't exist here: `args[0]` is the first real argument.
 - Arrays know their own length (`args.length`), so there's no `argc`.
-- `main` returns `void`. To set an exit status, call `System.exit(n)`.
+- `main` returns `void`, which means "nothing". To set an exit status (the number a program hands back to the shell when it ends), call `System.exit(n)`.
 
 ---
 
 ## 3. What `javac` really makes: bytecode
 
-Here's the worked example from the lesson:
+Here's a small, complete program to work with:
 
 ```java
 // File: Greeter.java (the file name must match the public class name)
@@ -145,7 +157,7 @@ arg: beta
 Running on Java 25
 ```
 
-Now look inside the `.class` file with `javap -c`. The `//` comments are mine, not `javap`'s:
+Now look inside the `.class` file with `javap -c`. The `//` comments were added for this page; `javap` doesn't print them:
 
 ```
   static int add(int, int);
@@ -156,7 +168,12 @@ Now look inside the `.class` file with `javap -c`. The `//` comments are mine, n
        3: ireturn      // return the value on top of the stack
 ```
 
-The JVM is a **stack machine**. Instead of registers, its instructions push and pop values on an **operand stack**, and each method call gets numbered **local-variable slots**. Here's `add(2, 3)`, one instruction at a time:
+The JVM is a **stack machine**. A real CPU works on values in registers, its small set of built-in storage slots. The JVM's instructions use two things instead:
+
+- an **operand stack**, a pile where you add ("push") and remove ("pop") values only at the top, like a stack of plates;
+- numbered **local-variable slots**, which each method call gets for its parameters and variables.
+
+Here's `add(2, 3)`, one instruction at a time:
 
 | Instruction | Operand stack afterwards | What happened |
 | --- | --- | --- |
@@ -166,7 +183,7 @@ The JVM is a **stack machine**. Instead of registers, its instructions push and 
 | `iadd` | 5 | popped 2 and 3, pushed 5 |
 | `ireturn` | (returns 5) | returned the top of the stack |
 
-Notice that one line of source, `return a + b;`, became four instructions. Bytecode has no "lines": it's a list of instructions, each one byte long here. That's why `-XX:+PrintCompilation` later reported `add` as **4 bytes**.
+Notice that one line of source, `return a + b;`, became four instructions. Bytecode isn't organized into lines: it's a list of instructions, and each of these four is one byte long. That's why the JVM reports `add` as **4 bytes** in Section 7.
 
 The class file also records which Java version it was compiled for:
 
@@ -181,12 +198,14 @@ $ javap -v Greeter | grep major
 
 | Way | Command | Use it for |
 | --- | --- | --- |
-| Compile, then run | `javac Greeter.java`, then `java Greeter` | real projects. From U06, Gradle does this for you, and you ship a JAR that runs with `java -jar app.jar` |
+| Compile, then run | `javac Greeter.java`, then `java Greeter` | real projects. From U06, a build tool called Gradle does this for you, and you ship a JAR that runs with `java -jar app.jar` |
 | Source-file mode (Java 11, JEP 330) | `java Greeter.java` | quick programs. It compiles in memory and writes no `.class` file. Since Java 22 (JEP 458), the file can use other `.java` files in the same folder |
 | Compact source file (Java 25, JEP 512) | `java Hi.java`, for a file with no class declaration | learning and scripts |
-| JShell (Java 9) | `jshell` | quick experiments in a REPL (read-eval-print loop) |
+| JShell (Java 9) | `jshell` | quick experiments in a REPL (read-eval-print loop): you type a line and see its result at once |
 
-A compact source file has no class at all:
+A **JEP** is a JDK Enhancement Proposal, the public document that describes a change to Java.
+
+A compact source file declares no class at all:
 
 ```java
 // File: Hi.java
@@ -202,7 +221,7 @@ Your name: Ada
 Hi, Ada!
 ```
 
-The compiler wraps a compact source file in a class for you. Your own `javap` output showed this, next to your classic version:
+The compiler wraps a compact source file in a class for you, and `javap` can show it. Below is the output for a small program called `Args`, written both ways. The compact version sits in a folder called `nostatic/`:
 
 ```
 ❯ javap Args            # the compact version, in nostatic/
@@ -220,7 +239,10 @@ public class Args {
 }
 ```
 
-Both have a constructor, `Args()`, that neither file wrote: when you don't write one, the compiler adds a default constructor with no parameters (Lesson 5). Also notice that the compact `main` has no `static`. Section 5 explains why that matters.
+Two things to notice:
+
+- Both classes have a constructor, `Args()`, that neither file wrote. A constructor is the code that sets up a new object. When you don't write one, the compiler adds a default constructor with no parameters (Lesson 5).
+- The compact `main` has no `static`. Section 5 explains why that matters.
 
 JShell is handy for checking a hunch:
 
@@ -235,7 +257,21 @@ $3 ==> -2147483648           // silent wrap-around (Lesson 3)
 
 ### Stale bytecode: `java Args` vs `java Args.java`
 
-This one caught you during the exercises. You fixed `Args.java` to print "1 argument", ran `java Args x`, and still got the old output:
+This one catches almost everyone. `Args` is a small program that prints how many arguments it got, then lists them:
+
+```java
+// File: Args.java
+public class Args {
+    public static void main(String[] args) {
+        System.out.println(args.length + " arguments");
+        for (int i = 0; i < args.length; i++) {
+            System.out.println(i + ": " + args[i]);
+        }
+    }
+}
+```
+
+With one argument, it says "1 arguments", which is bad English. Suppose you edit `Args.java` so that it prints "1 argument". You run `java Args x`, and you still get the old output:
 
 ```
 ❯ java Args x
@@ -252,9 +288,11 @@ flowchart LR
   r2["java Args.java"] -->|"compiles in memory, then runs"| src
 ```
 
-`java Args` runs whatever bytecode `javac` last wrote. Your edit was in `Args.java`, but `Args.class` was still the old version. Source-file mode, `java Args.java`, compiles your current source every time, so it showed the fix. One folder can hold two different programs.
+`java Args` runs whatever bytecode `javac` last wrote. The edit is in `Args.java`, but `Args.class` is still the old version. Source-file mode, `java Args.java`, compiles your current source every time, so it does show the fix. One folder can hold two different programs under the same name.
 
-The fix was one command:
+It's like editing a document after you've printed it. The paper in your hand doesn't change until you print again.
+
+The fix is one command, `javac`:
 
 ```
 ❯ javac Args.java
@@ -263,15 +301,17 @@ The fix was one command:
 0: x
 ```
 
-**The rule:** `java Args` runs your last *compiled* code, and your edits are invisible to it until you run `javac` again. At work, the same bug at a bigger scale sounds like "I changed the code, but production still does the old thing": the deployed build was made before the change.
+**The rule:** `java Args` runs your last *compiled* code. It can't see your edits until you run `javac` again.
 
-**A side finding.** In Java 11-21, source-file mode refused to run when a `.class` file of the same name sat on the classpath ("error: class found on application class path"). Your runs showed that Java 25.0.5 no longer does: `java Args.java x` ran your new source while the stale `Args.class` was right beside it.
+At work, the same bug on a bigger scale sounds like this: "I changed the code, but production still does the old thing." The deployed build was made before the change.
+
+**A related detail.** In Java 11-21, source-file mode refused to run when a `.class` file of the same name sat on the classpath ("error: class found on application class path"). A test on Java 25.0.5 shows that it no longer refuses: `java Args.java x` ran the new source while the stale `Args.class` was right beside it.
 
 ---
 
 ## 5. Who calls `main`? The launcher's rules
 
-The `java` command, the **launcher**, decides which `main` to call. Your code doesn't. Since Java 25 (JEP 512), the rules are:
+The `java` command, called the **launcher**, decides which `main` to call. Your code doesn't. Since Java 25 (JEP 512), it follows these rules:
 
 ```mermaid
 flowchart TD
@@ -286,7 +326,7 @@ flowchart TD
   G -->|no| I["new Two(), which runs the constructor,<br/>then call main on that object"]
 ```
 
-**The `Two.java` puzzle:**
+**The `Two.java` puzzle.** This class has two `main` methods. Which one runs?
 
 ```java
 public class Two {
@@ -295,7 +335,9 @@ public class Two {
 }
 ```
 
-It compiles: two methods with the same name but different parameter lists are **overloads** (Lesson 5). `java Two.java` prints `static main with args`, because a `main` with a `String[]` parameter wins. The instance `main()` is never considered.
+First, it does compile. Two methods with the same name but different parameter lists are called **overloads** (Lesson 5), and Java allows them.
+
+`java Two.java` prints `static main with args`, because a `main` with a `String[]` parameter wins. The launcher never considers the instance `main()`. (An **instance** method is one without `static`: it belongs to an object, not to the class.)
 
 **`Solo.java`: watching the launcher create the object**
 
@@ -312,7 +354,7 @@ constructor ran
 instance main ran
 ```
 
-The constructor's line is the proof: the launcher did `new Solo()`, then called `main` on that new object. None of your code created it.
+The constructor's line is the proof. The launcher did `new Solo()`, then called `main` on that new object. Nothing in the source code creates it.
 
 **Why an instance method needs an object, in C terms:**
 
@@ -328,19 +370,26 @@ struct Args a;          // ≈ new Args()
 args_main(&a, argv);    // ≈ a.main(args)
 ```
 
-In Java, that hidden `self` is called `this`. In an instance method's bytecode, local slot 0 holds `this`. In the static `add`, slot 0 held `a`, because a static method has no `this`.
+In Java, that hidden `self` is called `this`. You can see it in the bytecode:
 
-> **What you got wrong at first, twice:** you thought an instance `main` runs only if your own code creates the object, and later that a compiled class's `main` runs "the classic way" without one. Compiling doesn't make a method static. Check with `javap`: if `main` has no `static`, the launcher must create an object.
+- In an instance method, local slot 0 holds `this`.
+- In the static `add`, slot 0 held `a`, because a static method has no `this`.
+
+Here's an everyday version. "What's the capital of France?" has one answer, whoever you ask: that's a static method. "What's your name?" makes sense only when there's a person to ask: that's an instance method.
+
+> **Common mistake.** Many people think an instance `main` runs only if their own code creates the object, or that a compiled class's `main` runs "the classic way", without one. Compiling doesn't make a method static. Check with `javap`: if `main` has no `static`, the launcher must create an object.
 
 ---
 
 ## 6. The big one: interpreter vs JIT
 
-This idea took the most work, so it gets the most space.
+This is the hardest idea in the lesson, so it gets the most space.
 
 ### The CPU runs only machine code
 
-A CPU runs exactly one kind of thing: **machine code**, the bytes that encode instructions for one CPU family (x86-64 in most PCs, ARM in Apple Silicon and phones). It can't read Java, and it can't read bytecode. So the question to ask is always: **who wrote the machine code the CPU is running right now?**
+A CPU runs exactly one kind of thing: **machine code**, the bytes that encode instructions for one CPU family (x86-64 in most PCs, ARM in Apple Silicon and phones). It can't read Java, and it can't read bytecode.
+
+So there's one question to keep asking: **who wrote the machine code the CPU is running right now?**
 
 ```mermaid
 flowchart LR
@@ -353,13 +402,15 @@ flowchart LR
 
 | Who writes machine code | When | What that machine code is |
 | --- | --- | --- |
-| a C/C++ compiler | when the JDK was built, long before your program existed | the JVM itself, including the interpreter |
+| a C/C++ compiler | when the JDK was built, long before your program existed | the JVM itself, including the code that sets up the interpreter's handlers at start-up |
 | `javac` | **never**: it writes only bytecode | nothing |
 | the JIT compiler, inside the JVM | during your run, after a method has run many times | your hot methods |
 
 ### Interpreting means *acting out*, not translating
 
-In everyday English, an interpreter translates. In computing, an **interpreter performs**: it reads each instruction and does what it says, and it produces no translation at all. You already use one every day. When you run `bash backup.sh`, bash reads each line and runs it. Your script never becomes machine code; the CPU runs bash's machine code. The JVM's interpreter is bash, and your bytecode is the script.
+In everyday English, an interpreter translates. In computing, an **interpreter performs**: it reads each instruction and does what it says. It produces no translation at all.
+
+You may already use one every day. When you run `bash backup.sh`, bash reads each line and runs it. Your script never becomes machine code; the CPU runs bash's machine code. The JVM's interpreter plays the part of bash, and your bytecode is the script.
 
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="400" viewBox="0 0 800 400" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="The interpreter acts out bytecode with prebuilt handlers; the JIT translates hot bytecode into new machine code">
   <defs>
@@ -418,15 +469,15 @@ In everyday English, an interpreter translates. In computing, an **interpreter p
   <text x="400" y="390" font-size="12.5" text-anchor="middle" fill="#555">javac never makes machine code: it only writes bytecode (.class files).</text>
 </svg>
 
-Here's how the JVM's interpreter works. At start-up, HotSpot (the JVM you're running) builds a small piece of real machine code for every bytecode instruction: one **handler** for `iload_0`, one for `iadd`, and so on, about 200 in all. Running `add` in the interpreter goes like this:
+Here's how the JVM's interpreter works. HotSpot is the name of the JVM inside the usual JDK builds. When it starts, it builds a small piece of real machine code for every bytecode instruction: one **handler** for `iload_0`, one for `iadd`, and so on, about 200 in all. Running `add` in the interpreter then goes like this:
 
 1. Read the first bytecode, `iload_0`, and jump to its handler.
 2. The handler's machine code does the work (pushes `a`), then reads the next bytecode and jumps to *that* instruction's handler.
 3. Repeat until `ireturn`.
 
-Think of a **playlist**. The songs (the handlers) are already recorded, and the playlist (your bytecode) contains no music at all; it only says which song plays next. Pressing play records nothing new.
+Think of a **playlist**. The songs (the handlers) are already recorded. The playlist (your bytecode) contains no music at all; it only says which song plays next. Pressing play records nothing new.
 
-If you think in C, here's a toy interpreter:
+If you think in C, here's a toy interpreter. If you don't, read it as "look at the next instruction, do what it says, repeat":
 
 ```c
 enum { ILOAD_0 = 0x1a, ILOAD_1 = 0x1b, IADD = 0x60, IRETURN = 0xac }; // the real opcode numbers
@@ -444,24 +495,34 @@ int run(const unsigned char *code, int *locals) {
 }
 ```
 
-The CPU runs the machine code of this loop, which `gcc` produced long ago. No machine code for `add` ever appears. HotSpot's real interpreter is faster than a `switch` (it jumps straight from handler to handler), but the idea is the same. *(The handler details are beyond our sources; U35 covers the JVM's internals.)*
+When this toy runs, the CPU runs the machine code of the loop, which `gcc` produced long ago. No machine code for `add` ever appears.
+
+HotSpot's real interpreter is faster than a `switch`, because it jumps straight from handler to handler, but the idea is the same. *(The handler details are beyond our sources; U35 covers the JVM's internals.)*
 
 ### The JIT translates hot code
 
-While interpreting, the JVM counts how often each method is called and how many times each loop goes round. When a count passes a threshold (roughly hundreds of calls for a quick compile, thousands for a heavily optimized one; the exact numbers vary), the **JIT (just-in-time) compiler** writes brand-new machine code for that method into memory, in an area called the **code cache**. From then on, calls jump straight to it.
+While it interprets, the JVM keeps two counts: how often each method is called, and how many times each loop goes round. When a count passes a threshold, the **JIT (just-in-time) compiler** steps in. It writes brand-new machine code for that method into an area of memory called the **code cache**. From then on, calls jump straight to that code.
 
-So the interpreter *acts out*, and the JIT *translates*. That's why the JVM needs both: if the interpreter already produced machine code, the JIT would have nothing left to do.
+How high is the threshold? Roughly hundreds of calls for a quick compile, and thousands for a heavily optimized one. The exact numbers vary.
+
+**Picture a cook.** The first time, you follow the recipe line by line: read a step, do it, read the next. That's the interpreter. After cooking the same dish a thousand times, you've learned one smooth routine and no longer look at the page. That's the JIT's machine code. You wouldn't bother to learn a dish by heart if you cooked it only once.
+
+So the interpreter *acts out*, and the JIT *translates*. The JVM needs both. If the interpreter already produced machine code, the JIT would have nothing left to do.
 
 | | Interpreter | JIT |
 | --- | --- | --- |
 | What it produces | no code, only results (`add(2, 3)` gives 5) | new machine code |
 | When it does its work | on every single call | once, when a method gets hot |
 | Strength | starts instantly | fast code, optimized for what actually happens at run time |
-| Weakness | slow: dispatch overhead on every instruction | compiling takes time, so it's worth it only for hot code |
+| Weakness | slow: for every instruction, it first has to find and jump to the right handler (this cost is called dispatch overhead) | compiling takes time, so it's worth it only for hot code |
 
-**Why not compile everything up front?** Most code in a program runs rarely, so compiling all of it would make start-up slow. The JIT also compiles *while watching the program run*, so it knows which branches are taken and which values are typical, and it optimizes for exactly that. And bytecode stays portable: the machine code is made on the machine that runs it, for that exact CPU.
+**Why not compile everything up front?** There are three reasons:
 
-> **What you got wrong at first, three times:** "the interpreter converts bytecode into machine code". It doesn't: it executes bytecode, using handlers that already exist. Only the JIT writes machine code. You also mixed up `javac` with `gcc` ("javac, which is gcc"), and said the JIT wrote `Hot.class`. Keep these three apart:
+- **Start-up would be slow.** Most code in a program runs rarely, so compiling all of it would waste time.
+- **The JIT compiles *while watching the program run*.** It knows which branches are taken and which values are typical, and it optimizes for exactly that.
+- **Bytecode stays portable.** The machine code is made on the machine that runs it, for that exact CPU.
+
+> **Common mistake: "the interpreter converts bytecode into machine code".** It doesn't. It executes bytecode, using handlers that already exist. Only the JIT writes machine code for your methods. It's also easy to mix up `javac` with `gcc`, or to think that the JIT wrote `Hot.class`. Keep these three apart:
 >
 > - a **C/C++ compiler** built the JVM, long ago;
 > - **`javac`** writes `.class` files to **disk**, before the run;
@@ -471,7 +532,7 @@ So the interpreter *acts out*, and the JIT *translates*. That's why the JVM need
 
 ## 7. Watching the JIT with your own eyes
 
-Rather than take my word for it, you watched the JIT work:
+You don't have to take this on trust. Here's a program that lets you watch the JIT work:
 
 ```java
 // File: Hot.java
@@ -489,7 +550,9 @@ public class Hot {
 }
 ```
 
-`-XX:+PrintCompilation` makes the JVM print one line each time the JIT compiles a method. *(This flag goes beyond our sources.)* With 10 calls, `add` never got hot, so nothing was printed:
+The option `-XX:+PrintCompilation` makes the JVM print one line each time the JIT compiles a method. *(This flag goes beyond our sources.)* The `grep "Hot::"` part keeps only the lines about our own class.
+
+With 10 calls, `add` never gets hot, so nothing is printed:
 
 ```
 ❯ java -XX:+PrintCompilation Hot 10 | grep "Hot::"
@@ -509,7 +572,7 @@ With a million calls:
 23   12 %     4       Hot::main @ 12 (47 bytes)   made not entrant: uncommon trap
 ```
 
-You predicted both runs correctly, including the `%` line for `main`.
+Before you read on, look at the lines for `main`. It's called only once, so why was it compiled at all? The `%` is the clue.
 
 **How to read one line,** using `20    8       3       Hot::add (4 bytes)` as the example:
 
@@ -519,10 +582,10 @@ You predicted both runs correctly, including the `%` line for `main`.
 | `8` | the compile's ID number |
 | `3` | the tier: 1-3 are the quick compiler, **C1**; 4 is the optimizing compiler, **C2** |
 | `Hot::add (4 bytes)` | the method, and the size of its *bytecode*: the four one-byte instructions from Section 3 |
-| `%` (on other lines) | **on-stack replacement (OSR)**: a loop that was *already running* was switched over to compiled code partway through. `@ 12` is the bytecode position where the loop starts |
+| `%` (on other lines) | **on-stack replacement (OSR)**: the JVM switched a loop that was *already running* over to compiled code partway through. `@ 12` is the bytecode position where the loop starts |
 | `made not entrant` | this compiled version is retired: no new calls may enter it |
 
-**What your run did, as a story:**
+**What happened in this run, as a story:**
 
 <svg xmlns="http://www.w3.org/2000/svg" width="820" height="330" viewBox="0 0 820 330" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Timeline of java Hot 1000000: add and main's loop move from interpreted to C1 to C2 machine code; main's loop deoptimizes when it ends">
   <rect x="0" y="0" width="820" height="330" rx="14" fill="#fbfaf7" stroke="#d9d6cc"/>
@@ -578,9 +641,14 @@ You predicted both runs correctly, including the `%` line for `main`.
 </svg>
 
 1. **Before 20 ms,** `add` ran many times with no machine code of its own. The handlers acted it out.
-2. **At 20 ms,** C1 compiled `add` (tier 3), then C2 compiled an optimized version (tier 4), and the tier-3 version was retired.
+2. **At 20 ms,** C1 compiled `add` (tier 3). Then C2 compiled an optimized version (tier 4), and the JVM retired the tier-3 version.
 3. **At 21-22 ms,** the loop in `main` got hot. `main` itself is called only once, so it could never get hot by being *called*; its loop got hot instead. The JIT switched the running loop over to compiled code: C1 at 21 ms, then C2 at 22 ms (the `%` lines).
-4. **At 23 ms,** the C2 loop code was thrown away with "uncommon trap". That's **deoptimization**. When C2 compiled the loop, the loop had never ended, so C2 treated "the loop ends" as too rare to bother compiling. When `i` reached 1,000,000, the loop *did* end, the trap fired, and `main` finished in the interpreter. *(That reading is my moderate-confidence interpretation; U35 covers it properly.)*
+4. **At 23 ms,** the JVM threw away the C2 loop code, with the note "uncommon trap". That's **deoptimization**: dropping compiled code and going back to the interpreter.
+   - When C2 compiled the loop, the loop had never ended. C2 treated "the loop ends" as too rare to bother compiling.
+   - When `i` reached 1,000,000, the loop *did* end. The trap fired, and `main` finished in the interpreter.
+   - *(This reading of step 4 is a moderate-confidence interpretation; U35 covers it properly.)*
+
+It's a bit like a shop that stops stocking an item nobody has ever asked for. That's sensible, until the day someone asks. Then the shop has to fall back to a slower way: ordering it.
 
 The life of a method, in general:
 
@@ -599,6 +667,8 @@ stateDiagram-v2
 ---
 
 ## 8. Classes load lazily: the A/B experiment
+
+What happens if you compile two classes, then lose one of them? `A` uses `B`, but only when you pass an argument:
 
 ```java
 // File: B.java
@@ -653,14 +723,14 @@ sequenceDiagram
   Note over Sh,CL: With no argument (java A), line 6 never runs, B is never requested, and the program finishes normally.
 ```
 
-You predicted the second run exactly. The first one surprised you: you expected it to stop after "A started", but a skipped `if` doesn't end the program, so `main` carried on and printed "A finished".
+The second run crashes, as you might expect. The first run surprises many people: they expect it to stop after "A started". But a skipped `if` doesn't end the program. `main` carries on and prints "A finished", and nobody notices that `B` is missing.
 
 **Reading the error.** It has two layers:
 
 - `ClassNotFoundException: B` is the class loader saying, "I searched the classpath and found no `B.class`."
 - `NoClassDefFoundError: B` is what the JVM throws at your code: "this class existed when you compiled, but it can't be loaded now."
 
-The **Caused by** line shows that the first error is the reason for the second. The stack trace also pins down the exact moment: `at A.main(A.java:6)`, the first time execution reached `B.greet()`.
+The **Caused by** line says that the first error is the reason for the second. The stack trace also shows the exact moment: `at A.main(A.java:6)`, the first time the program reached `B.greet()`.
 
 **Compared with C:**
 
@@ -670,22 +740,41 @@ The **Caused by** line shows that the first error is the reason for the second. 
 | C, dynamic linking: `libb.so` is missing on the server | at **start-up**, before `main` runs: "error while loading shared libraries" |
 | Java: `B.class` is missing at run time | at **first use**, which may be weeks after start-up, or never |
 
-**Why Java works this way.** Loading classes on demand, by name, means fast start-up (only what's used gets loaded), plug-ins, and code that can be loaded while the program runs. The price is that missing pieces surface late.
+**Why Java works this way.** Loading classes on demand, by name, has clear benefits:
 
-**In production:** a refund handler runs once a week and uses a class from a library that wasn't packaged with the service. Deploys look fine, and every health check passes. Then the first refund, a week later, crashes with `NoClassDefFoundError`. That's why build tools package every dependency (U06), and why your tests should exercise every code path, not only the common one.
+- start-up is fast, because the JVM loads only what's used;
+- programs can support plug-ins;
+- code can be loaded while the program runs.
+
+The price is that missing pieces surface late. It's like packing for a trip: you don't notice that you forgot your umbrella until the first day it rains.
+
+**In production.** Picture a refund handler that runs once a week. It uses a class from a library that nobody packaged with the service.
+
+- The deploy looks fine, and every health check passes.
+- A week later, the first refund crashes with `NoClassDefFoundError`.
+
+That's why build tools package every dependency (U06). It's also why your tests should exercise every code path, not only the common one.
 
 ---
 
 ## 9. Production and Senior notes
 
-**Version mismatch.** CI builds your service with JDK 25 (class-file version 69), but the server's Docker image runs Java 21, which accepts versions up to 65. The service dies at start-up with `UnsupportedClassVersionError`. There are two fixes:
+**Version mismatch.** CI (the server that builds and tests your code automatically) builds your service with JDK 25, which writes class-file version 69. But the server's Docker image runs Java 21, which accepts versions up to 65. The service dies at start-up with `UnsupportedClassVersionError`. There are two fixes:
 
 - run the same Java version you build with, or
 - compile with `javac --release 21`, which makes the compiler reject Java 25-only language features and APIs.
 
-**The cold JVM.** Right after a deploy, every server starts cold: the JVM boots, loads classes and interprets bytecode before the JIT kicks in. So p99 latency (the time within which 99% of requests finish) is bad for the first minute. Teams warm the JVM up before sending it traffic, or hold traffic back until a readiness check passes (U41). *Beyond our sources, moderate confidence:* Project Leyden's ahead-of-time cache (JEP 483 in JDK 24, JEPs 514 and 515 in JDK 25) saves class-loading and profiling work from a training run, to shorten warm-up.
+**The cold JVM.** Right after a deploy, every server starts cold. The JVM boots, loads classes and interprets bytecode before the JIT kicks in. So **p99 latency** (the time within which 99% of requests finish) is bad for the first minute. Think of a car engine on a winter morning: it runs, but not at its best until it's warm. Teams handle this in two ways:
 
-**What the JIT knows that `javac` doesn't:** run-time profiles, such as which branches run and which concrete types show up. It uses them to optimize aggressively, for example by **inlining** small hot methods (copying their body into the caller). And it **deoptimizes** when an assumption breaks, which is exactly what your "uncommon trap" line showed.
+- they warm the JVM up before sending it traffic, or
+- they hold traffic back until a readiness check passes (U41).
+
+*Beyond our sources, moderate confidence:* Project Leyden's ahead-of-time cache (JEP 483 in JDK 24, JEPs 514 and 515 in JDK 25) shortens warm-up. It saves class-loading and profiling work from a training run, so later runs don't repeat it.
+
+**What the JIT knows that `javac` doesn't.** The JIT has run-time profiles: records of what the program really did, such as which branches run and which concrete types show up. It uses them in two ways:
+
+- It optimizes aggressively, for example by **inlining** small hot methods (copying their body into the caller, so there's no call left to make).
+- It **deoptimizes** when an assumption breaks. That's what the "uncommon trap" line in Section 7 showed.
 
 **Questions interviewers ask:**
 
@@ -695,17 +784,17 @@ The **Caused by** line shows that the first error is the reason for the second. 
 - Why is the first request after a deploy slow?
 - *(Senior)* What does the JIT know that `javac` doesn't?
 
-They're all in the self-test in Section 13.
+The self-test in Section 13 answers them.
 
 ---
 
 ## 10. Habits from the exercises
 
-The exercises taught habits that matter more than any single fact.
+These habits matter more than any single fact in this lesson. Each one comes from a real mistake in this lesson's exercises.
 
 ### Give each variable a job
 
-In the `Stats` faded example, your first question was whether `max` should be compared with `v` or with `sum`. Give each variable a job:
+`Stats` is a small program that takes numbers as arguments and prints their count, sum and maximum. While you write its loop, it's easy to get stuck on one question: should you compare `max` with `v` or with `sum`? To find out, give each variable a job:
 
 | Variable | Its job |
 | --- | --- |
@@ -713,22 +802,34 @@ In the `Stats` faded example, your first question was whether `max` should be co
 | `sum` | the running total so far |
 | `max` | the biggest single number seen so far |
 
-Then compare with the variable whose job you're updating: `if (v > max) max = v;`. Tracing the wrong version with `4 9 2` shows why. `sum += v` runs first, so `sum` already includes `v`, and `v > sum` is never true for positive numbers: `max` stays stuck at 4. When an update line confuses you, write a small table like this by hand, one row per pass of the loop.
+Then compare with the variable whose job you're updating: `if (v > max) max = v;`.
+
+Tracing the wrong version, `v > sum`, with the input `4 9 2` shows why. `sum += v` runs first, so `sum` already includes `v`. For positive numbers, `v > sum` is then never true, and `max` stays stuck at 4:
+
+| `v` | `sum` after `sum += v` | Is `v > sum`? | `max` |
+| --- | --- | --- | --- |
+| 4 | 4 | no | 4 |
+| 9 | 13 | no | 4 (wrong: it should be 9) |
+| 2 | 15 | no | 4 (wrong) |
+
+When an update line confuses you, write a small table like this by hand, one row per pass of the loop.
 
 ### Choose test inputs that can fail
 
-In `Stats`, `max` starts at the first value, not at 0. You tested that with `0 -1 -8`:
+In `Stats`, `max` must start at the first value, not at 0. Does the input `0 -1 -8` test that?
 
 ```
 ❯ java Stats 0 -1 -8
 count=3 sum=-9 max=0
 ```
 
-That input passes *with or without* the bug, so it can't tell them apart. Had `max` started at 0, an all-negative input like `-5 -1 -8` would print `max=0`, a number that isn't even in the input. **A good test input is one where buggy code and correct code give different answers.**
+No. That input passes *with or without* the bug, so it can't tell them apart. An all-negative input can. If `max` started at 0, then `-5 -1 -8` would print `max=0`, a number that isn't even in the input.
+
+**A good test input is one where buggy code and correct code give different answers.** A smoke alarm works the same way: you can't test it in a room with no smoke.
 
 ### Test 0, 1 and many
 
-`Args` printed `1 arguments`. You'd tested 0 and 3 arguments, but not 1, and 1 is exactly where English changes. Output that depends on a count very often changes at exactly 1. After your REVEAL, the fix was an `if`/`else`:
+`Args` printed `1 arguments`. Testing with 0 and 3 arguments doesn't catch that, because 1 is exactly where English changes. Output that depends on a count very often changes at exactly 1. The fix is an `if`/`else`:
 
 ```java
 String word;
@@ -740,9 +841,11 @@ if (args.length == 1) {        // exactly one: singular
 System.out.println(args.length + " " + word);
 ```
 
-The test is `== 1`, not `<= 1`, because English says "0 arguments". C's `?:` operator works in Java too: `String word = (args.length == 1) ? "argument" : "arguments";`
+The test is `== 1`, not `<= 1`, because English says "0 arguments".
 
-Then you solved a variant on your own. `Words` counts the arguments longer than 3 characters and prints `no long words`, `1 long word` or `N long words`. Here's your solution, after you fixed its output bug:
+There's also a shorter way to write it. The `?:` operator, which works as in C, means "if this is true, use the first value; otherwise use the second": `String word = (args.length == 1) ? "argument" : "arguments";`
+
+Here's a variant. `Words` counts the arguments longer than 3 characters, and prints `no long words`, `1 long word` or `N long words`:
 
 ```java
 public class Words {
@@ -766,11 +869,19 @@ public class Words {
 }
 ```
 
-Your final tests covered every boundary: no arguments, `apple`, `apple bat cat animal`, `a cat` (arguments, but none of them long) and `bird` (exactly 4 letters, the shortest word that counts as long).
+A good set of tests for it covers every boundary:
+
+- no arguments;
+- `apple`: exactly one long word;
+- `apple bat cat animal`: a mix of long and short words;
+- `a cat`: arguments, but none of them long;
+- `bird`: exactly 4 letters, the shortest word that counts as long.
 
 ### Predict, then run, then compare every line
 
-Write your prediction down before you press Enter. A surprise is where the learning is, but only if you notice it. In `Words`, your prediction said `no long words` and the program printed `no long word`, and the mismatch went unnoticed at first.
+Write your prediction down before you press Enter. A surprise is where the learning is, but only if you notice it.
+
+Small differences are easy to miss. Suppose your prediction for `Words` says `no long words`, and the program prints `no long word`. Would you spot the missing "s"?
 
 ### Recompile after every edit
 
@@ -778,9 +889,9 @@ See "Stale bytecode" in Section 4.
 
 ---
 
-## 11. What tripped you up, and the fix
+## 11. Common mistakes, and the fix
 
-| What you thought | What's actually true |
+| What people often think | What's actually true |
 | --- | --- |
 | An instance `main` runs only if your own code creates the object | If the chosen `main` isn't static, the launcher creates the object with the no-argument constructor, then calls `main` on it |
 | The interpreter converts bytecode into machine code | The interpreter executes bytecode with prebuilt handlers. Only the JIT writes machine code, during the run, for hot methods |
@@ -790,13 +901,13 @@ See "Stale bytecode" in Section 4.
 | After editing `Args.java`, `java Args` runs the new code | It runs the last `.class` file `javac` wrote. Recompile first |
 | My output matched my prediction | Compare every line: `no long word` is not `no long words` |
 
-**Calibration:** you once rated your confidence 5 on a partly wrong answer. Later, your 3s matched your results much better. Keep rating before you answer; the gap between confidence and accuracy is the useful signal.
+**Rate your confidence.** Before you check an answer, rate how sure you are from 1 to 5. A "5" on a wrong answer tells you more than the wrong answer alone: it shows you a gap you didn't know about. The distance between confidence and accuracy is the useful signal.
 
 ---
 
-## 12. Under the hood, and making Java fast (your open question)
+## 12. Under the hood, and making Java fast
 
-You asked about the JVM's internal pipeline, and how to make Java fast at work.
+Two questions often come up next: what does the JVM do inside, step by step, and how do you make Java fast at work?
 
 ### The path a class takes inside the JVM
 
@@ -809,18 +920,24 @@ flowchart TD
 ```
 
 - **Load:** the class loader finds the class's bytes by name on the classpath.
-- **Link:** the verifier checks the bytecode, static fields get default values, and names like `B` are resolved to real classes lazily, on first use. You saw that in Section 8.
-- **Initialize:** static initializers run, once.
-- **Execute:** the tiers from Section 7, with the garbage collector and the code cache working alongside.
+- **Link:** the verifier checks the bytecode, and static fields get default values. The JVM connects names like `B` to real classes lazily, on first use. You saw that in Section 8.
+- **Initialize:** static initializers run, once. These are the lines that give static fields their starting values (Lesson 8).
+- **Execute:** the method moves through the tiers from Section 7. The garbage collector and the code cache work alongside.
 
-The ~200 handlers belong to HotSpot's **template interpreter**. At start-up, it generates one machine-code template per bytecode, plus a table that maps each opcode to its template. If you're curious, HotSpot's source code has one function per bytecode in its `templateTable` files. *(Beyond our sources.)* The course covers all of this in **U35** (Playbook 6.4 and 6.5). It comes after the OS units, U16-U18, because it makes much more sense once you know how memory and threads work underneath.
+The ~200 handlers belong to HotSpot's **template interpreter**. At start-up, it generates one machine-code template per bytecode, plus a table that maps each opcode (the number that stands for one instruction) to its template. If you're curious, HotSpot's source code has one function per bytecode in its `templateTable` files. *(Beyond our sources.)*
+
+The course covers all of this in **U35** (Playbook 6.4 and 6.5). U35 comes after the OS units, U16-U18, because it makes much more sense once you know how memory and threads work underneath.
 
 ### Making Java fast at work
 
-1. **Measure before changing anything.** Slowness is rarely where you'd guess. Profilers such as Flight Recorder show where the time actually goes (U37).
-2. **Don't trust naive timing loops.** In your own `Hot` run, `add` was interpreted, then C1-compiled, then C2-compiled, and `main` was deoptimized, all within a few milliseconds. A simple `System.nanoTime()` loop would average all those phases together and tell you nothing reliable. JMH, the standard Java benchmarking tool, handles warm-up properly (U37).
-3. **Write plain, idiomatic code.** The JIT is tuned for it. Small hot methods get inlined, so splitting code into small methods costs nothing once it's hot. Clever tricks aimed at the JIT usually gain less than you'd hope, and they cost readability.
-4. **Look for the big wins elsewhere.** In backend work, they usually come from the right algorithm and data structure (U07-U14), fewer allocations (U35), fewer database round trips and the right indexes (U22-U25), and correctly sized thread and connection pools (U36-U37).
+1. **Measure before changing anything.** Slowness is rarely where you'd guess. Profilers, tools that record what a program spends its time on, show where the time actually goes. Flight Recorder is one of them (U37).
+2. **Don't trust naive timing loops.** In the `Hot` run, `add` was interpreted, then compiled by C1, then by C2, and `main` was deoptimized, all within a few milliseconds. A simple `System.nanoTime()` loop would average all those phases together and tell you nothing reliable. JMH, the standard Java benchmarking tool, handles warm-up properly (U37).
+3. **Write plain, idiomatic code** (code written the way most Java developers write it). The JIT is tuned for it. It inlines small hot methods, so splitting code into small methods costs nothing once the code is hot. Clever tricks aimed at the JIT usually gain less than you'd hope, and they make the code harder to read.
+4. **Look for the big wins elsewhere.** In backend work, they usually come from:
+   - the right algorithm and data structure (U07-U14);
+   - fewer allocations, meaning fewer new objects (U35);
+   - fewer database round trips and the right indexes (U22-U25);
+   - correctly sized thread and connection pools (U36-U37).
 
 ---
 
@@ -831,73 +948,98 @@ Answer out loud or on paper before you open each answer.
 <details>
 <summary>1. What does <code>java Two.java</code> print (the class from Section 5), and does the file even compile?</summary>
 
-It compiles: the two `main` methods are overloads, since their parameter lists differ. It prints `static main with args`, because the launcher prefers a `main` with a `String[]` parameter. The instance `main()` is never considered.
+It compiles: the two `main` methods are overloads, since their parameter lists differ. It prints `static main with args`, because the launcher prefers a `main` with a `String[]` parameter. It never considers the instance `main()`.
+
 </details>
 
 <details>
 <summary>2. Is Java compiled or interpreted? Where does the machine code the CPU runs come from?</summary>
 
-Both. `javac` compiles source to bytecode before the run. At run time, the interpreter executes the bytecode using the JVM's prebuilt handlers, so for cold code the CPU runs the JVM's own machine code. The JIT compiles hot methods into new machine code during the run, and the CPU then runs that directly.
+Both. `javac` compiles source to bytecode before the run. At run time, there are two sources of machine code:
+
+- For cold code, the interpreter executes the bytecode with the JVM's prebuilt handlers. The CPU runs the JVM's own machine code.
+- For hot methods, the JIT writes new machine code during the run, and the CPU runs that directly.
+
 </details>
 
 <details>
 <summary>3. Who wrote the machine code the CPU runs on the first call to <code>add</code>? On a call after thousands of calls? And who wrote <code>Hot.class</code>?</summary>
 
-The first call runs the interpreter's handlers, the JVM's own code. A call after thousands of calls runs the JIT's machine code. `javac` wrote `Hot.class`.
+- **The first call** runs the interpreter's handlers, the JVM's own code.
+- **A call after thousands of calls** runs the JIT's machine code.
+- **`javac`** wrote `Hot.class`.
+
 </details>
 
 <details>
 <summary>4. You deploy <code>A.class</code> but forget <code>B.class</code>. When does the program fail? How would C differ?</summary>
 
-The first time execution reaches a line that uses `B`, with `NoClassDefFoundError` (caused by `ClassNotFoundException`). If that line never runs, it never fails. In C, a missing `b.o` fails at link time, so no executable is built. A missing shared library fails at start-up, before `main` runs.
+It fails the first time the program reaches a line that uses `B`, with `NoClassDefFoundError` (caused by `ClassNotFoundException`). If that line never runs, it never fails.
+
+In C, a missing `b.o` fails at link time, so no executable is built. A missing shared library fails at start-up, before `main` runs.
+
 </details>
 
 <details>
 <summary>5. In <code>-XX:+PrintCompilation</code> output, what do <code>%</code>, tier 3, tier 4 and "made not entrant" mean?</summary>
 
-`%` is on-stack replacement: a loop that was already running was switched to compiled code partway through. Tier 3 is C1 (quick, and it records a profile); tier 4 is C2 (optimized). "Made not entrant" means a compiled version was retired, and no new calls may enter it.
+- `%` is on-stack replacement: the JVM switched a loop that was already running to compiled code partway through.
+- Tier 3 is C1. It compiles quickly, and it records a profile.
+- Tier 4 is C2, the optimizing compiler.
+- "Made not entrant" means a compiled version was retired: no new calls may enter it.
+
 </details>
 
 <details>
 <summary>6. You edit <code>Args.java</code>, then run <code>java Args</code>. Which code runs? Name two ways to run your new code.</summary>
 
-The old `Args.class`, from your last `javac`. To run the new code, either run `javac Args.java` and then `java Args`, or use source-file mode, `java Args.java`, which compiles your current source every time.
+The old `Args.class` runs, from your last `javac`. To run the new code, do one of these:
+
+- run `javac Args.java`, and then `java Args`;
+- use source-file mode, `java Args.java`, which compiles your current source every time.
+
 </details>
 
 <details>
 <summary>7. A program prints "N items". Which counts do you test, and why does the code check <code>== 1</code> rather than <code>&lt;= 1</code>?</summary>
 
-0, 1 and many (for example 3), because output that depends on a count often changes at exactly 1. The check is `== 1` because English uses the plural for 0: "0 items".
+Test 0, 1 and many (for example 3), because output that depends on a count often changes at exactly 1. The check is `== 1` because English uses the plural for 0: "0 items".
+
 </details>
 
 <details>
 <summary>8. Why does <code>java Greeter.class</code> fail?</summary>
 
-The launcher takes a class name, so it looks for a class literally named `Greeter.class` and fails with "Could not find or load main class". Use `java Greeter`. Class names are case-sensitive too: `greeter` is not `Greeter`.
+The launcher takes a class name. So it looks for a class literally named `Greeter.class`, and fails with "Could not find or load main class". Use `java Greeter`. Class names are case-sensitive too: `greeter` is not `Greeter`.
+
 </details>
 
 <details>
 <summary>9. You compiled with JDK 25, and the server runs Java 21. What happens, and what are two fixes?</summary>
 
 Start-up fails with `UnsupportedClassVersionError`: class-file version 69 is newer than Java 21's maximum of 65. Either run Java 25 on the server, or compile with `javac --release 21`.
+
 </details>
 
 <details>
 <summary>10. Why is a Java service slow for the first minute after a deploy?</summary>
 
-The JVM starts cold. It loads classes and interprets bytecode, and only later does the JIT compile the hot code. Until the hot paths are compiled, requests run slower, so p99 latency is high.
+The JVM starts cold. It loads classes and interprets bytecode, and only later does the JIT compile the hot code. Until then, requests run slower, so p99 latency is high.
+
 </details>
 
 <details>
 <summary>11. (C bridge) What is in <code>args[0]</code>, and how do you set an exit status?</summary>
 
-`args[0]` is the first real argument; there's no program name as in C's `argv[0]`. `main` returns `void`, so call `System.exit(n)` to set an exit status.
+`args[0]` is the first real argument. Java has no program name there, unlike C's `argv[0]`. `main` returns `void`, so call `System.exit(n)` to set an exit status.
+
 </details>
 
 <details>
 <summary>12. Why does an instance <code>main</code> need an object, and who creates it?</summary>
 
-A non-static method can only be called on an object, the way a C function taking a `struct *self` needs a struct to exist first. The launcher creates the object with the no-argument constructor, then calls `main` on it. `Solo.java` showed this: `constructor ran` printed first.
+You can call a non-static method only on an object, just as a C function that takes a `struct *self` needs a struct to exist first. The launcher creates the object with the no-argument constructor, then calls `main` on it. `Solo.java` showed this: `constructor ran` printed first.
+
 </details>
 
 ---
@@ -911,7 +1053,7 @@ A non-static method can only be called on an object, the way a C function taking
 | JVM | the native program that runs bytecode: class loader, verifier, interpreter, JIT, garbage collector |
 | JRE | the runtime: the JVM plus the standard library. It runs Java but can't compile it |
 | JDK | the runtime plus developer tools such as `javac`, `jshell` and `javap` |
-| HotSpot | the JVM in the OpenJDK builds you're using, including Temurin |
+| HotSpot | the JVM in the OpenJDK builds most people use, including Temurin |
 | launcher | the `java` command: it starts the JVM and chooses which `main` to call |
 | classpath | the folders and JAR files where the class loader looks for classes; by default, the current folder |
 | class loader | finds a class's bytes by name and loads them, lazily, on first use |
@@ -937,7 +1079,7 @@ A non-static method can only be called on an object, the way a C function taking
 
 ## 15. What's next
 
-**Next: Lesson 2,** IntelliJ, the debugger and reading stack traces. You already have a first stack trace to practise on, from `java Stats 4 x 2`:
+**Next: Lesson 2,** IntelliJ, the debugger and reading stack traces. Here's a stack trace to practise on. It comes from giving `Stats` something that isn't a number, `java Stats 4 x 2`:
 
 ```
 Exception in thread "main" java.lang.NumberFormatException: For input string: "x"
@@ -948,7 +1090,11 @@ Exception in thread "main" java.lang.NumberFormatException: For input string: "x
 	at Stats.main(Stats.java:16)
 ```
 
-As a preview, read it from the bottom up to see the call chain: `main` (line 16) called `parse` (line 5), which called `Integer.parseInt`, which threw the exception.
+As a preview, read it from the bottom up to see who called whom:
+
+- `main` (line 16) called `parse` (line 5);
+- `parse` called `Integer.parseInt`;
+- `Integer.parseInt` threw the exception, because "x" isn't a number.
 
 **Official references**
 
