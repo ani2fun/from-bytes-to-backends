@@ -28,6 +28,11 @@ The path has six parts:
 5. **Systems at scale**: distributed systems, system design, reliability, incidents
 6. **Senior → Staff**: trade-offs, architecture decisions, technical leadership
 
+For the full plan, unit by unit, see the
+[Java Backend Engineering Roadmap](/synapse/from-bytes-to-backends/appendix/java-backend-engineering-roadmap)
+in the appendix. It lists every lesson, the best resources and what to build. It also has a
+self-assessment that shows you where to start.
+
 ## How each chapter teaches
 - **Why it matters**: the problem the concept solves
 - **Mental model**: what happens under the hood, with diagrams and everyday comparisons
@@ -46,4 +51,5 @@ Learning to program is like learning to cook: reading recipes helps, but you lea
 
 ## How it's organized
 Chapters are named `Uxx-Lyy-topic.md`. `Uxx` is the unit, `Lyy` is the lesson, and `topic` says what
-it's about. They're grouped into parts by unit.
+it's about. They're grouped into parts by unit. The appendix, at the end, holds reference pages that
+don't belong to one unit.
