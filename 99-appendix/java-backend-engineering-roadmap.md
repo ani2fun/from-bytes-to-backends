@@ -71,8 +71,9 @@ The lesson plans use four short labels:
 
 Everything without a **Try first** label is meant to be taught first and practiced second.
 
-Three more conventions:
+Four more conventions:
 
+- **On Synapse** lists lessons from other books on this site: Java, SQL, Low Level Design, System Design and DSA Helmsman. They give you a second explanation of the same topics. DSA Helmsman is a private book: you must sign in to read it, and its owner must have given you access.
 - **Tests.** In U01 to U05, start from tests that someone else wrote from the project's spec. An AI agent can do this for you. From U06 on, you write your own tests.
 - **Comparisons with C are optional.** Skip them if you don't know C. If you want them, refresh your C before U16.
 - **Projects come back.** You extend the log analyzer, the key-value store, the API and the capstone over many units, so keep each one in its own Git repository.
@@ -266,6 +267,14 @@ Whichever you choose, learn the newest language features (records, `var`, switch
 - [Exercism Java track](https://exercism.org/tracks/java): 159 free exercises with optional human mentor feedback.
 - [`BigDecimal` (Java 25 API)](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html): the class to use for money, unless you store whole cents in a `long`. Never use `double` for money.
 
+**On Synapse**
+
+- [First Steps: Overview](/synapse/programming-languages/java/first-steps/index) (Java)
+- [Control Flow: Overview](/synapse/programming-languages/java/control-flow/index) (Java)
+- [Classes & Objects: Overview](/synapse/programming-languages/java/classes-and-objects/index) (Java)
+- [The Collections Framework](/synapse/programming-languages/java/core-libraries/the-collections-framework) (Java)
+- [Input & Output](/synapse/programming-languages/java/first-steps/input-and-output) (Java)
+
 **Practice:** finish the first four parts of your main course (MOOC Parts 1-4 or the equivalent) and 25 Exercism exercises.
 
 **Done when:** you can write a 100-line program with methods, loops and lists without a tutorial.
@@ -355,6 +364,11 @@ This project replaces boot.dev's Bookbot, which counts the letters in a book. Th
 - [Dev.java: Collections and Streams](https://dev.java/learn/api/collections-and-streams/)
 - [NGINX log module](https://nginx.org/en/docs/http/ngx_http_log_module.html): defines the `combined` log format and the `$request_time` variable that your sample log uses.
 
+**On Synapse**
+
+- [I/O, Files & NIO.2](/synapse/programming-languages/java/advanced/io-files-and-nio2) (Java)
+- [Sets & Maps](/synapse/programming-languages/java/core-libraries/sets-and-maps) (Java)
+
 **Build:** a program that takes an access log's path as an argument and prints:
 
 - the total number of requests
@@ -404,6 +418,18 @@ You learn to design with objects: classes, interfaces, records, sealed types, ge
 - Dev.java: [Classes and Objects](https://dev.java/learn/language/oop/classes-objects/), [Records](https://dev.java/learn/language/oop/records/), [Inheritance](https://dev.java/learn/language/oop/inheritance/), [Interfaces](https://dev.java/learn/language/oop/interfaces/), [Generics](https://dev.java/learn/language/fp/generics/).
 - [Effective Java, 3rd edition (Joshua Bloch)](https://www.informit.com/store/effective-java-9780134685991): the standard book on writing good Java. Read the chapters on creating objects, classes and interfaces, and generics.
 - [Refactoring Guru: Design Patterns in Java](https://refactoring.guru/design-patterns/java): clear diagrams and Java code for every classic pattern.
+
+**On Synapse**
+
+- [Classes & Objects: Overview](/synapse/programming-languages/java/classes-and-objects/index) (Java)
+- [Robust OOP & Error Handling: Overview](/synapse/programming-languages/java/robust-oop/index) (Java)
+- [equals & hashCode](/synapse/programming-languages/java/core-libraries/equals-and-hashcode) (Java)
+- [Enums & Records](/synapse/programming-languages/java/core-libraries/enums-and-records) (Java)
+- [Sealed Classes & Pattern Matching](/synapse/programming-languages/java/robust-oop/sealed-classes-and-pattern-matching) (Java)
+- [Generics](/synapse/programming-languages/java/core-libraries/generics) (Java)
+- [Exceptions](/synapse/programming-languages/java/robust-oop/exceptions) (Java)
+- [SOLID Principles](/synapse/low-level-design/solid-principles/solid-principles) (Low Level Design)
+- [Introduction to Design Patterns](/synapse/low-level-design/design-patterns/introduction-design-patterns) (Low Level Design)
 
 **Build:** a library system with a sealed `Item` interface, records for value objects and an enum for loan status.
 
@@ -491,6 +517,15 @@ You learn lambdas, streams and pattern matching. You also pick up the profession
 - Dev.java: [Annotations and Exceptions](https://dev.java/learn/language/annotations-exceptions/), [Dates and Regular Expressions](https://dev.java/learn/api/date-time-regex/), [Modules](https://dev.java/learn/organizing/modules/).
 - [Helsinki Java MOOC](https://java-programming.mooc.fi/), Parts 12-14, for more practice.
 
+**On Synapse**
+
+- [Nested & Anonymous Classes; Lambdas](/synapse/programming-languages/java/robust-oop/nested-and-anonymous-classes-and-lambdas) (Java)
+- [Functional Java & the Streams API](/synapse/programming-languages/java/advanced/functional-java-and-streams) (Java)
+- [Modern Java Idioms & the Type System](/synapse/programming-languages/java/advanced/modern-java-idioms) (Java)
+- [Testing, Tooling & Packaging](/synapse/programming-languages/java/advanced/testing-tooling-and-packaging) (Java)
+- [Packages, Modules & the Build](/synapse/programming-languages/java/robust-oop/packages-modules-and-the-build) (Java)
+- [Dates & Times](/synapse/programming-languages/java/core-libraries/dates-and-times) (Java)
+
 **Build**
 
 - Rewrite your log analyzer's counting and top-10 report using only streams (`groupingBy`, `counting`, `sorted`, `limit`).
@@ -523,6 +558,7 @@ These cover U07 to U11, U13 and U14.
 - [boot.dev Learn DS&A](https://www.boot.dev/courses/learn-data-structures-and-algorithms-python): 16 chapters that make a good topic checklist.
 - Extra graph and number-theory topics: [cp-algorithms](https://cp-algorithms.com/), with clear explanations and proofs. Princeton Part II also covers strongly connected components.
 - Practice: [NeetCode](https://neetcode.io/roadmap) (a structured problem roadmap with video solutions) and [LeetCode Top Interview 150](https://leetcode.com/studyplan/top-interview-150/).
+- Practice on Synapse: [DSA Helmsman](/synapse/dsa-helmsman/index) (private) has 742 problems in 65 patterns, with an editor and a judge. Its [Pattern Map](/synapse/dsa-helmsman/appendix/the-pattern-map) shows how to recognize each pattern.
 
 **Build across the stage:** your own `ArrayList`, linked list, `HashMap`, binary search tree and min-heap in Java, with JUnit tests. Then solve 100-150 problems, grouped by pattern. You finish that count in [U34](#u34-interview-readiness).
 
@@ -558,6 +594,18 @@ You learn the math behind Big-O, then the first problem-solving patterns: two po
 
 </details>
 
+**On Synapse**
+
+- [Time and Space Complexity](/synapse/dsa-helmsman/foundations/complexity-and-correctness/time-complexity) (DSA Helmsman, private)
+- [Arrays: Contiguous Memory and Indexing](/synapse/dsa-helmsman/linear-structures/arrays-and-strings/introduction-to-arrays/introduction-to-arrays) (DSA Helmsman, private)
+- [Proving Loops Correct](/synapse/dsa-helmsman/algorithms/binary-search/proving-loops-correct/proving-loops-correct) (DSA Helmsman, private)
+- [Pattern Two Pointers](/synapse/dsa-helmsman/linear-structures/two-pointers/pattern-two-pointers/pattern-two-pointers) (DSA Helmsman, private)
+- [Pattern Fixed Sized Sliding Window](/synapse/dsa-helmsman/linear-structures/sliding-window/pattern-fixed-sized-sliding-window/pattern-fixed-sized-sliding-window) (DSA Helmsman, private)
+- [Pattern Variable Sized Sliding Window](/synapse/dsa-helmsman/linear-structures/sliding-window/pattern-variable-sized-sliding-window/pattern-variable-sized-sliding-window) (DSA Helmsman, private)
+- [Insertion Sort](/synapse/dsa-helmsman/algorithms/sorting/insertion-sort/insertion-sort) (DSA Helmsman, private)
+- [Merge Sort](/synapse/dsa-helmsman/algorithms/sorting/merge-sort/merge-sort) (DSA Helmsman, private)
+- [Quicksort](/synapse/dsa-helmsman/algorithms/sorting/quicksort/quicksort) (DSA Helmsman, private)
+
 **Build:** a dynamic array, three sorting algorithms with comparison counters, and 8 two-pointer and sliding-window problems with your own tests.
 
 ### U08 Hashing, prefix sums and binary search
@@ -584,6 +632,17 @@ You learn how a hash table really works, then two tools that turn slow scans int
 
 </details>
 
+**On Synapse**
+
+- [Hash Tables: Computing an Index from a Key](/synapse/dsa-helmsman/linear-structures/hashing/introduction-to-hash-tables/introduction-to-hash-tables) (DSA Helmsman, private)
+- [Separate Chaining](/synapse/dsa-helmsman/linear-structures/hashing/separate-chaining/separate-chaining) (DSA Helmsman, private)
+- [Linear Probing](/synapse/dsa-helmsman/linear-structures/hashing/linear-probing/linear-probing) (DSA Helmsman, private)
+- [Pattern Counting](/synapse/dsa-helmsman/linear-structures/hashing/pattern-counting/pattern-counting) (DSA Helmsman, private)
+- [Pattern Prefix Sum](/synapse/dsa-helmsman/linear-structures/prefix-sum/pattern-prefix-sum/pattern-prefix-sum) (DSA Helmsman, private)
+- [Binary Search](/synapse/dsa-helmsman/algorithms/binary-search/binary-search/binary-search) (DSA Helmsman, private)
+- [Lower Bound](/synapse/dsa-helmsman/algorithms/binary-search/lower-bound/lower-bound) (DSA Helmsman, private)
+- [Pattern Minimum Predicate Search](/synapse/dsa-helmsman/algorithms/binary-search/pattern-minimum-predicate-search/pattern-minimum-predicate-search) (DSA Helmsman, private)
+
 **Build:** your own hash map with chaining and resizing, lower-bound and upper-bound binary search, and 8 problems. At least one of the problems is a "binary search on the answer".
 
 ### U09 Linked lists, stacks, queues and monotonic structures
@@ -609,6 +668,17 @@ You learn the linear structures, and the pointer tricks that interviewers like t
 </div>
 
 </details>
+
+**On Synapse**
+
+- [Singly Linked Lists: Order Kept by Pointers](/synapse/dsa-helmsman/linear-structures/linked-lists/singly-linked-list/introduction-to-singly-linked-lists/introduction-to-singly-linked-lists) (DSA Helmsman, private)
+- [Pattern Reversal in Singly Linked Lists](/synapse/dsa-helmsman/linear-structures/linked-lists/singly-linked-list/pattern-reversal/pattern-reversal) (DSA Helmsman, private)
+- [Pattern Fast and Slow Pointers](/synapse/dsa-helmsman/linear-structures/linked-lists/singly-linked-list/pattern-fast-and-slow-pointers/pattern-fast-and-slow-pointers) (DSA Helmsman, private)
+- [Detecting Cycle in Singly Linked Lists](/synapse/dsa-helmsman/linear-structures/linked-lists/singly-linked-list/detecting-cycle-in-singly-linked-lists/detecting-cycle-in-singly-linked-lists) (DSA Helmsman, private)
+- [Stacks: Last In, First Out](/synapse/dsa-helmsman/linear-structures/stacks/introduction-to-stacks/introduction-to-stacks) (DSA Helmsman, private)
+- [Queues: First In, First Out](/synapse/dsa-helmsman/linear-structures/queues/introduction-to-queues/introduction-to-queues) (DSA Helmsman, private)
+- [Pattern Next Closest Occurrence](/synapse/dsa-helmsman/linear-structures/stacks/pattern-next-closest-occurance/pattern-next-closest-occurance) (DSA Helmsman, private)
+- [Pattern: Monotonic Deque](/synapse/dsa-helmsman/linear-structures/queues/pattern-monotonic-deque/pattern-monotonic-deque) (DSA Helmsman, private)
 
 **Build:** a linked list with reversal and cycle detection, a fixed-size circular queue, and 6 monotonic-stack problems.
 
@@ -637,6 +707,16 @@ You learn to think recursively, then use that on trees, heaps and prefix trees (
 
 </details>
 
+**On Synapse**
+
+- [Recursion: Calls, Base Cases and Cost](/synapse/dsa-helmsman/foundations/recursion/recursion-concepts/recursion-concepts) (DSA Helmsman, private)
+- [Binary Trees: Structure, Terminology and Types](/synapse/dsa-helmsman/trees-and-graphs/binary-trees/introduction-to-binary-trees/introduction-to-binary-trees) (DSA Helmsman, private)
+- [Recursive Traversals in Binary Trees](/synapse/dsa-helmsman/trees-and-graphs/binary-trees/recursive-traversals-in-binary-trees/recursive-traversals-in-binary-trees) (DSA Helmsman, private)
+- [Binary Search Trees: The Ordering Property](/synapse/dsa-helmsman/trees-and-graphs/binary-search-trees/introduction-to-binary-search-trees/introduction-to-binary-search-trees) (DSA Helmsman, private)
+- [Tries: Looking Up Words by Prefix](/synapse/dsa-helmsman/trees-and-graphs/tries/introduction-to-tries) (DSA Helmsman, private)
+- [Heaps and Priority Queues](/synapse/dsa-helmsman/trees-and-graphs/heaps/introduction-to-heaps/introduction-to-heaps) (DSA Helmsman, private)
+- [Pattern Top K Elements](/synapse/dsa-helmsman/trees-and-graphs/heaps/pattern-top-k-elements/pattern-top-k-elements) (DSA Helmsman, private)
+
 **Build:** a binary search tree, a min-heap, a running-median class, and 8 tree problems. A trie counts as one of them.
 
 ### U11 Java collections under the hood
@@ -662,6 +742,11 @@ You open up the JDK's own collections and read their source: `ArrayList`, `HashM
 </div>
 
 </details>
+
+**On Synapse**
+
+- [The Collections Framework](/synapse/programming-languages/java/core-libraries/the-collections-framework) (Java)
+- [equals & hashCode](/synapse/programming-languages/java/core-libraries/equals-and-hashcode) (Java)
 
 **Build:** LRU eviction for your key-value store, and a word counter that four threads feed at once.
 
@@ -728,6 +813,19 @@ You build a small coding agent: a program that lets a language model call tools 
 
 </details>
 
+**On Synapse**
+
+- [Graphs: Modeling Many-to-Many Relationships](/synapse/dsa-helmsman/trees-and-graphs/graphs/introduction-to-graphs/introduction-to-graphs) (DSA Helmsman, private)
+- [Traversing a Graph](/synapse/dsa-helmsman/trees-and-graphs/graphs/traversing-a-graph/traversing-a-graph) (DSA Helmsman, private)
+- [Cycle Detection](/synapse/dsa-helmsman/trees-and-graphs/graphs/cycle-detection/cycle-detection) (DSA Helmsman, private)
+- [Topological Sort](/synapse/dsa-helmsman/trees-and-graphs/graphs/topological-sort/topological-sort) (DSA Helmsman, private)
+- [Single Source Shortest Path](/synapse/dsa-helmsman/trees-and-graphs/graphs/single-source-shortest-path/single-source-shortest-path) (DSA Helmsman, private)
+- [All Pairs Shortest Path](/synapse/dsa-helmsman/trees-and-graphs/graphs/all-pairs-shortest-path/all-pairs-shortest-path) (DSA Helmsman, private)
+- [Disjoint Set Union](/synapse/dsa-helmsman/trees-and-graphs/advanced-graphs/disjoint-set-union/disjoint-set-union) (DSA Helmsman, private)
+- [Minimum Spanning Trees](/synapse/dsa-helmsman/trees-and-graphs/advanced-graphs/minimum-spanning-tree/mst-theory) (DSA Helmsman, private)
+- [Backtracking: Choose, Check and Undo](/synapse/dsa-helmsman/algorithms/backtracking/introduction-to-backtracking/introduction-to-backtracking) (DSA Helmsman, private)
+- [Strongly Connected Components](/synapse/dsa-helmsman/trees-and-graphs/advanced-graphs/strongly-connected-components/strongly-connected-components) (DSA Helmsman, private)
+
 **Build:** a graph class with BFS, DFS, topological sort and shortest paths, a union-find, an N-Queens counter, and 10 graph and backtracking problems.
 
 ### U14 Greedy, intervals, strings and range queries
@@ -754,6 +852,15 @@ You build a small coding agent: a program that lets a language model call tools 
 </div>
 
 </details>
+
+**On Synapse**
+
+- [Greedy Algorithms: When the Local Choice Is Safe](/synapse/dsa-helmsman/algorithms/greedy/introduction-to-greedy-algorithms) (DSA Helmsman, private)
+- [Pattern Interval Merging](/synapse/dsa-helmsman/algorithms/intervals/pattern-interval-merging/pattern-interval-merging) (DSA Helmsman, private)
+- [Pattern Maximum Overlap](/synapse/dsa-helmsman/algorithms/intervals/pattern-maximum-overlap/pattern-maximum-overlap) (DSA Helmsman, private)
+- [String Matching: Rolling Hash, Prefix Function and Z-Array](/synapse/dsa-helmsman/advanced-topics/string-matching/introduction-to-string-matching) (DSA Helmsman, private)
+- [Pattern Quickselect](/synapse/dsa-helmsman/algorithms/sorting/pattern-quickselect/pattern-quickselect) (DSA Helmsman, private)
+- [Number Theory Basics: Digits, GCD, Divisors and Primes](/synapse/dsa-helmsman/foundations/maths/introduction-to-number-theory-basics) (DSA Helmsman, private)
 
 **Build:** the KMP and Rabin-Karp string searches, a Fenwick tree, and 6 interval and greedy problems.
 
@@ -858,6 +965,13 @@ First you build a static site generator, which turns Markdown files into a websi
 </details>
 
 **Resources:** the [operating systems resources](#operating-systems-resources), plus [Dev.java: Virtual Threads](https://dev.java/learn/api/virtual-threads/).
+
+**On Synapse**
+
+- [Concurrency: the Basics](/synapse/programming-languages/java/advanced/concurrency-the-basics) (Java)
+- [Concurrency: High-Level & Virtual Threads](/synapse/programming-languages/java/advanced/concurrency-high-level-and-virtual-threads) (Java)
+- [Concurrency: Coordination](/synapse/programming-languages/java/advanced/concurrency-coordination) (Java)
+- [Producer-Consumer](/synapse/low-level-design/multithreading-concurrency/producer-consumer) (Low Level Design)
 
 **Build:** run your log analyzer over 1,000 log files at once with virtual threads and measure the speed-up. Then make your key-value store safe for several threads.
 
@@ -987,6 +1101,10 @@ You learn how TCP avoids flooding the network and how names become addresses. Th
 - [Baeldung: Java HttpClient guide](https://www.baeldung.com/java-9-http-client) and [Jackson tutorials](https://www.baeldung.com/jackson)
 - For Lessons 1 to 4, the [networking resources](#networking-resources).
 
+**On Synapse**
+
+- [Networking Essentials](/synapse/system-design-from-first-principles/foundations/networking-essentials) (System Design)
+
 **Build:** an HTTP client that follows every page of a public JSON API, and retries safely when the server is busy.
 
 **Done when:** you can call a paginated JSON API, map the results to records, and handle timeouts and 4xx/5xx errors cleanly.
@@ -1063,6 +1181,15 @@ You learn how to split data into tables, and how to ask questions of it.
 - [PostgreSQL tutorial](https://www.postgresql.org/docs/current/tutorial.html): official. PostgreSQL 19, released on 19 Nov 2026, is the current version.
 - [Use The Index, Luke](https://use-the-index-luke.com/): free book on indexing, written for developers.
 
+**On Synapse**
+
+- [SQL: the book's overview](/synapse/programming-languages/sql/index) (SQL)
+- [Data Definition](/synapse/programming-languages/sql/foundations/data-definition) (SQL)
+- [GROUP BY and HAVING](/synapse/programming-languages/sql/aggregation/group-by-and-having) (SQL)
+- [Joins](/synapse/programming-languages/sql/multiple-tables/joins) (SQL)
+- [Keys and References](/synapse/programming-languages/sql/schema-and-constraints/keys-and-references) (SQL)
+- [Normalisation](/synapse/programming-languages/sql/schema-and-constraints/normalisation) (SQL)
+
 **Build:** 20 queries on an e-commerce database, then a blog schema of your own design (users, posts, comments, tags).
 
 ### U23 Analytical SQL
@@ -1090,6 +1217,12 @@ You learn window functions, recursive queries and set operations. Then you run S
 </details>
 
 **Resources:** those of [U22](#u22-relational-model-and-core-sql), plus [Oracle: JDBC Basics](https://docs.oracle.com/javase/tutorial/jdbc/basics/index.html). It was written for JDK 8, but the core JDBC API is unchanged.
+
+**On Synapse**
+
+- [Window Basics](/synapse/programming-languages/sql/window-functions/window-basics) (SQL)
+- [Non-recursive CTEs](/synapse/programming-languages/sql/ctes-and-recursion/non-recursive-ctes) (SQL)
+- [ACID and Transactions](/synapse/programming-languages/sql/transactions-and-concurrency/acid-and-transactions) (SQL)
 
 **Build:** 20 queries on your blog schema, including joins and window functions. Then run some of them from Java with `PreparedStatement`.
 
@@ -1132,6 +1265,11 @@ You learn window functions, recursive queries and set operations. Then you run S
 - [ROME](https://github.com/rometools/rome): the standard Java library for RSS and Atom.
 - [Use The Index, Luke](https://use-the-index-luke.com/)
 
+**On Synapse**
+
+- [B-Tree Indexes](/synapse/programming-languages/sql/indexes-and-performance/b-tree-indexes) (SQL)
+- [Other Index Types](/synapse/programming-languages/sql/indexes-and-performance/other-index-types) (SQL)
+
 **Build:** the boot.dev "Gator" aggregator in Java. Register users, add and follow feeds, fetch them on a schedule into PostgreSQL, and browse the latest posts.
 
 ### U25 Query execution, EXPLAIN ANALYZE and vector search
@@ -1167,6 +1305,10 @@ You learn window functions, recursive queries and set operations. Then you run S
 - [pgvector](https://github.com/pgvector/pgvector): vector similarity search inside PostgreSQL.
 - [LangChain4j: in-process embedding models](https://docs.langchain4j.dev/integrations/embedding-models/in-process): run a small model such as all-MiniLM-L6-v2 inside your Java process, with no API costs.
 - [LangChain4j: RAG tutorial](https://docs.langchain4j.dev/tutorials/rag)
+
+**On Synapse**
+
+- [EXPLAIN and Query Plans](/synapse/programming-languages/sql/indexes-and-performance/explain-and-query-plans) (SQL)
 
 **Build:** embed every post, store the vectors in pgvector, and compare an exact scan with an HNSW index for speed and recall@10. Optionally, answer questions about recent posts with retrieval-augmented generation (RAG), which sends the best matches to a language model as context.
 
@@ -1218,6 +1360,13 @@ You build a tiny web server by hand first, then see what Spring automates for yo
 - [Spring Start Here (Manning)](https://www.manning.com/books/spring-start-here): the clearest beginner book on Spring fundamentals. This page is the 2021 first edition; Manning also lists a second edition.
 - [Spring Data JPA reference](https://docs.spring.io/spring-data/jpa/reference/) and [Vlad Mihalcea's Hibernate tutorials](https://vladmihalcea.com/tutorials/hibernate/), the best source on JPA performance.
 - [Testcontainers: Getting started in a Spring Boot project](https://testcontainers.com/guides/testing-spring-boot-rest-api-using-testcontainers/)
+
+**On Synapse**
+
+- [Dependency Injection & Error Handling](/synapse/low-level-design/best-practices/dependency-injection-and-error-handling) (Low Level Design)
+- [API & Database Design](/synapse/low-level-design/best-practices/apis-db-design) (Low Level Design)
+- [Authentication & Authorization](/synapse/system-design-from-first-principles/production-engineering/authn-authz) (System Design)
+- [API Design](/synapse/system-design-from-first-principles/foundations/api-design) (System Design)
 
 **Build:** a social-posting API like boot.dev's "Chirpy". Include users, posts, login with JWT and refresh tokens, a webhook endpoint and an admin metrics endpoint. Test it against a real PostgreSQL in Testcontainers. This API grows through U27 to U30 and U32.
 
@@ -1302,6 +1451,11 @@ You learn to store files in the cloud, serve them quickly from servers near the 
 - [Spring Boot: Container Images](https://docs.spring.io/spring-boot/reference/packaging/container-images/index.html): efficient images, Dockerfiles and Buildpacks.
 - [Jib](https://github.com/GoogleContainerTools/jib): build Java images from Gradle or Maven without a Docker daemon.
 
+**On Synapse**
+
+- [Object Storage & Blobs](/synapse/system-design-from-first-principles/building-blocks/object-storage-and-blobs) (System Design)
+- [CDN & Edge](/synapse/system-design-from-first-principles/building-blocks/cdn-and-edge) (System Design)
+
 **Build:** add image or video uploads to your API using presigned URLs, tested locally with LocalStack. Serving them through real S3 and CloudFront is optional and costs money, so set an AWS billing alarm first.
 
 **Done when:** `docker compose up` starts your API, PostgreSQL and Redis together, and your image is under 250 MB.
@@ -1359,6 +1513,10 @@ You learn how APIs get attacked, then you defend yours. This unit and U30 separa
 - [Envelope encryption (Google Cloud KMS)](https://cloud.google.com/kms/docs/envelope-encryption)
 - [GDPR Article 17: right to erasure](https://gdpr-info.eu/art-17-gdpr/)
 - [SaaS Tenant Isolation Strategies (AWS whitepaper)](https://docs.aws.amazon.com/whitepapers/latest/saas-tenant-isolation-strategies/saas-tenant-isolation-strategies.html)
+
+**On Synapse**
+
+- [Authentication & Authorization](/synapse/system-design-from-first-principles/production-engineering/authn-authz) (System Design)
 
 **Build**
 
@@ -1418,6 +1576,20 @@ You learn what changes when one server is not enough: load balancers, caches, re
 - [Spring Data Redis reference](https://docs.spring.io/spring-data/redis/reference/)
 - [Redis probabilistic data types](https://redis.io/docs/latest/develop/data-types/probabilistic/): Bloom filter, HyperLogLog, Count-Min sketch and top-K.
 
+**On Synapse**
+
+- [Estimation & the Numbers](/synapse/system-design-from-first-principles/foundations/estimation-and-numbers) (System Design)
+- [Load Balancing & Gateways](/synapse/system-design-from-first-principles/building-blocks/load-balancing-and-gateways) (System Design)
+- [Caching](/synapse/system-design-from-first-principles/building-blocks/caching) (System Design)
+- [Redis](/synapse/system-design-from-first-principles/key-technologies/redis) (System Design)
+- [Design a Rate Limiter](/synapse/system-design-from-first-principles/case-studies/rate-limiter) (System Design)
+- [Queues & Brokers](/synapse/system-design-from-first-principles/building-blocks/queues-and-brokers) (System Design)
+- [Idempotency & Exactly-once](/synapse/system-design-from-first-principles/patterns/idempotency-and-exactly-once) (System Design)
+- [Kafka](/synapse/system-design-from-first-principles/key-technologies/kafka) (System Design)
+- [Encoding & Schema Evolution](/synapse/system-design-from-first-principles/data-foundations/encoding-and-evolution) (System Design)
+- [Event-driven: CQRS, Outbox & CDC](/synapse/system-design-from-first-principles/patterns/event-driven-cqrs-outbox-cdc) (System Design)
+- [Multi-step Processes & Sagas](/synapse/system-design-from-first-principles/patterns/multi-step-processes-and-sagas) (System Design)
+
 **Build**
 
 - Cache your API's feed endpoint, rate-limit the login endpoint, and add a leaderboard using a sorted set. Measure latency before and after.
@@ -1454,6 +1626,10 @@ You learn the classic patterns, each one starting from the problem it solves. Be
 **Resources**
 
 - [Refactoring Guru: Design Patterns in Java](https://refactoring.guru/design-patterns/java)
+
+**On Synapse**
+
+- [Introduction to Design Patterns](/synapse/low-level-design/design-patterns/introduction-design-patterns) (Low Level Design)
 
 **Build:** test-data builders for your API's tests, one rigid `switch` refactored into Strategy, and one lifecycle modeled with the State pattern.
 
@@ -1492,6 +1668,10 @@ You learn what to test, at which level, and how to tell whether your tests are a
 - [jqwik](https://jqwik.net/docs/current/user-guide.html): property-based testing on the JUnit Platform. Its author asks that AI coding agents not use it, so write and run these tests yourself.
 - [PIT](https://pitest.org/): mutation testing for Java.
 - [jcstress](https://openjdk.org/projects/code-tools/jcstress/): OpenJDK's harness for concurrency stress tests.
+
+**On Synapse**
+
+- [Deployment Strategies](/synapse/system-design-from-first-principles/production-engineering/deployment-strategies) (System Design)
 
 **Build:** rate five of your existing tests on the four properties from Lesson 1, and fix the weakest. Add a Pact contract test between your API and the notification service, property-based tests for a parser, and a PIT report for your core module. Then find and fix a planted flaky test.
 
@@ -1564,6 +1744,11 @@ Don't use AI while you learn a fundamental for the first time, or for security-s
 - [Your AI Product Needs Evals (Hamel Husain)](https://hamel.dev/blog/posts/evals/)
 - [vLLM documentation](https://docs.vllm.ai/), to see how model serving works. Know the basics: GPU batching, the KV cache, and why long contexts cost more.
 
+**On Synapse**
+
+- [Design Ticketmaster](/synapse/system-design-from-first-principles/case-studies/ticketmaster) (System Design)
+- [Inventory Reservations at Scale in PostgreSQL](/synapse/system-design-from-first-principles/reference/inventory-reservations-postgres) (System Design)
+
 **Build**
 
 - Use an agent to add a feature to your U26 API. Review every line of its diff and write down what you had to correct. Then build a similar feature yourself without AI, and compare. What did the agent get wrong, and what did you learn only by doing it yourself?
@@ -1610,6 +1795,17 @@ The capstone keeps growing in U37 and in U40 to U43.
 - [Tech Interview Handbook](https://www.techinterviewhandbook.org/): free guide to resumes, interviews and offer negotiation.
 - Low-level design: [awesome-low-level-design](https://github.com/ashishps1/awesome-low-level-design) as a problem bank, and [Mermaid class diagrams](https://mermaid.js.org/syntax/classDiagram.html) or [UML Distilled (Martin Fowler)](https://martinfowler.com/books/uml.html) for the notation.
 - [LeetCode Top Interview 150](https://leetcode.com/studyplan/top-interview-150/) and [NeetCode](https://neetcode.io/roadmap) for coding rounds.
+
+**On Synapse**
+
+- [Dynamic Programming: Memoization and Tabulation](/synapse/dsa-helmsman/advanced-topics/dynamic-programming/introduction-to-dp) (DSA Helmsman, private)
+- [0/1 Knapsack](/synapse/dsa-helmsman/advanced-topics/dynamic-programming/0-1-knapsack/0-1-knapsack) (DSA Helmsman, private)
+- [Longest Common Subsequence](/synapse/dsa-helmsman/advanced-topics/dynamic-programming/longest-common-subsequence/longest-common-subsequence) (DSA Helmsman, private)
+- [Edit Distance](/synapse/dsa-helmsman/advanced-topics/dynamic-programming/edit-distance/edit-distance) (DSA Helmsman, private)
+- [Matrix Chain Multiplication](/synapse/dsa-helmsman/advanced-topics/dynamic-programming/matrix-chain-multiplication/matrix-chain-multiplication) (DSA Helmsman, private)
+- [Bit Manipulation: Representation, Operators and Tricks](/synapse/dsa-helmsman/algorithms/bit-manipulation/introduction-to-bits-and-tricks) (DSA Helmsman, private)
+- [The Delivery Framework](/synapse/system-design-from-first-principles/interview-playbook/delivery-framework) (System Design)
+- [Design a URL Shortener](/synapse/system-design-from-first-principles/case-studies/url-shortener) (System Design). Open it after your own attempt in Lesson 11
 
 **Practice**
 
@@ -1671,6 +1867,10 @@ Learn these topics alongside your work. Apply each one to a system you own, or t
 - Dev.java: [Security Tools and Garbage Collection](https://dev.java/learn/jvm/security-gc/)
 - Startup: [Project Leyden](https://openjdk.org/projects/leyden/) with JEPs [483](https://openjdk.org/jeps/483), [514](https://openjdk.org/jeps/514) and [515](https://openjdk.org/jeps/515); [GraalVM Native Image](https://www.graalvm.org/latest/reference-manual/native-image/); [CRaC](https://openjdk.org/projects/crac/); [JEP 454: Foreign Function & Memory API](https://openjdk.org/jeps/454).
 
+**On Synapse**
+
+- [The Java Memory Model & Performance](/synapse/programming-languages/java/advanced/the-java-memory-model-and-performance) (Java)
+
 **Build:** plant a memory leak and find it from a heap dump. Then compare your capstone's start-up time on a plain JVM, with an AOT cache, and as a native image.
 
 ### U36 The Java Memory Model and modern concurrency
@@ -1706,6 +1906,13 @@ Learn these topics alongside your work. Apply each one to a system you own, or t
 - **Primary:** [Java Concurrency in Practice (Brian Goetz)](https://jcip.net/): from 2006, but still the definitive book on the memory model and thread safety.
 - [Dev.java: Virtual Threads](https://dev.java/learn/api/virtual-threads/) for everything newer than the book.
 - [JEP 142](https://openjdk.org/jeps/142): reducing false sharing with `@Contended`.
+
+**On Synapse**
+
+- [The Java Memory Model & Performance](/synapse/programming-languages/java/advanced/the-java-memory-model-and-performance) (Java)
+- [Thread Pools & Executors](/synapse/low-level-design/multithreading-concurrency/thread-pools-and-executors) (Low Level Design)
+- [Deadlock](/synapse/low-level-design/multithreading-concurrency/deadlock) (Low Level Design)
+- [Concurrency: High-Level & Virtual Threads](/synapse/programming-languages/java/advanced/concurrency-high-level-and-virtual-threads) (Java)
 
 **Build:** a thread-safe rate limiter and a bounded blocking queue, stress-tested with many threads.
 
@@ -1754,6 +1961,10 @@ Learn these topics alongside your work. Apply each one to a system you own, or t
 - Below the JVM: [perf examples (Brendan Gregg)](https://www.brendangregg.com/perf.html), [bpftrace](https://github.com/bpftrace/bpftrace) and [BPF Performance Tools](https://www.brendangregg.com/bpf-performance-tools-book.html).
 - For Lessons 11 to 13, the [networking resources](#networking-resources).
 
+**On Synapse**
+
+- [Capacity & Autoscaling](/synapse/system-design-from-first-principles/production-engineering/capacity-and-autoscaling) (System Design)
+
 **Build:** size your capstone's thread and connection pools with Little's Law. Load-test it at a target arrival rate, record with Flight Recorder, and fix the top hotspot.
 
 ### U38 Transactions and production databases
@@ -1791,6 +2002,14 @@ Learn these topics alongside your work. Apply each one to a system you own, or t
 
 - **Primary:** [Use The Index, Luke](https://use-the-index-luke.com/) and the [PostgreSQL documentation](https://www.postgresql.org/docs/current/tutorial.html)
 - [Vlad Mihalcea's Hibernate tutorials](https://vladmihalcea.com/tutorials/hibernate/) for transactions and locking through JPA
+
+**On Synapse**
+
+- [Isolation Levels](/synapse/programming-languages/sql/transactions-and-concurrency/isolation-levels) (SQL)
+- [Transactions & Isolation](/synapse/system-design-from-first-principles/distributed-data/transactions-and-isolation) (System Design)
+- [MVCC and Locking](/synapse/programming-languages/sql/transactions-and-concurrency/mvcc-and-locking) (SQL)
+- [PostgreSQL](/synapse/system-design-from-first-principles/key-technologies/postgresql) (System Design)
+- [Scaling Reads](/synapse/system-design-from-first-principles/patterns/scaling-reads) (System Design)
 
 **Build:** reproduce write skew and a deadlock, then run a schema change on your capstone under load with no failed requests.
 
@@ -1854,6 +2073,18 @@ When you study Lesson 15, also compare the **Lambda architecture** (a stream job
 - [Apache Flink documentation](https://nightlies.apache.org/flink/flink-docs-stable/), to judge when Flink fits better than Kafka Streams.
 - Designing Data-Intensive Applications: the chapters on batch and stream processing.
 
+**On Synapse**
+
+- [Sharding & Consistent Hashing](/synapse/system-design-from-first-principles/distributed-data/sharding-and-consistent-hashing) (System Design)
+- [Scaling Writes](/synapse/system-design-from-first-principles/patterns/scaling-writes) (System Design)
+- [Faults, Clocks & Time](/synapse/system-design-from-first-principles/distributed-data/faults-clocks-and-time) (System Design)
+- [Replication](/synapse/system-design-from-first-principles/distributed-data/replication) (System Design)
+- [Linearizability & Ordering](/synapse/system-design-from-first-principles/distributed-data/linearizability-and-ordering) (System Design)
+- [CAP & PACELC, Honestly](/synapse/system-design-from-first-principles/distributed-data/cap-and-pacelc-honestly) (System Design)
+- [Consensus & Coordination](/synapse/system-design-from-first-principles/distributed-data/consensus-and-coordination) (System Design)
+- [Design a Rate Limiter](/synapse/system-design-from-first-principles/case-studies/rate-limiter) (System Design)
+- [Distributed Transactions](/synapse/system-design-from-first-principles/distributed-data/distributed-transactions) (System Design)
+
 **Build**
 
 - Shard and replicate your key-value store.
@@ -1893,6 +2124,12 @@ When you study Lesson 15, also compare the **Lambda architecture** (a stream job
 - **Primary:** [Google SRE books](https://sre.google/books/): *Site Reliability Engineering* and *The Site Reliability Workbook* are free to read online.
 - [OpenTelemetry for Java](https://opentelemetry.io/docs/languages/java/), [Micrometer](https://docs.micrometer.io/micrometer/reference/), [Prometheus overview](https://prometheus.io/docs/introduction/overview/)
 - [Release It!, 2nd edition (Michael Nygard)](https://pragprog.com/titles/mnee2/release-it-second-edition/) for the stability patterns
+
+**On Synapse**
+
+- [Resilience & Incident Response](/synapse/system-design-from-first-principles/production-engineering/resilience-and-incidents) (System Design)
+- [Observability](/synapse/system-design-from-first-principles/production-engineering/observability) (System Design)
+- [Deployment Strategies](/synapse/system-design-from-first-principles/production-engineering/deployment-strategies) (System Design)
 
 **Build:** add traces, metrics and a dashboard for your reliability targets (SLOs) to your capstone. Then run a game day: break a dependency on purpose, fix it, and write the postmortem.
 
@@ -1946,6 +2183,12 @@ When you study Lesson 15, also compare the **Lambda architecture** (a stream job
   - [Istio: what a service mesh is](https://istio.io/latest/about/service-mesh/)
 - For Lessons 5 to 8, the [networking resources](#networking-resources).
 
+**On Synapse**
+
+- [Load Balancing & Gateways](/synapse/system-design-from-first-principles/building-blocks/load-balancing-and-gateways) (System Design)
+- [Service Discovery & Mesh](/synapse/system-design-from-first-principles/production-engineering/service-discovery-and-mesh) (System Design)
+- [Capacity & Autoscaling](/synapse/system-design-from-first-principles/production-engineering/capacity-and-autoscaling) (System Design)
+
 **Build**
 
 - Deploy your capstone to a local kind cluster with tuned probes, requests and limits. Prove that a rolling update drops no requests under load.
@@ -1986,6 +2229,11 @@ You learn to give reviews that teach, to change old code safely, and to contribu
 - [Gilded Rose Refactoring Kata (Emily Bache)](https://github.com/emilybache/GildedRose-Refactoring-Kata): a tangled class to practice characterization tests and refactoring, with Java versions.
 - [Error Prone](https://errorprone.info/): Google's compile-time bug finder for Java.
 - [GitHub Docs: Finding ways to contribute to open source](https://docs.github.com/en/get-started/exploring-projects-on-github/finding-ways-to-contribute-to-open-source-on-github)
+
+**On Synapse**
+
+- [Software Design Principles](/synapse/low-level-design/basics/design-principles) (Low Level Design)
+- [SOLID Principles](/synapse/low-level-design/solid-principles/solid-principles) (Low Level Design)
 
 **Build:** review three merged pull requests in a large Java project before you read the maintainers' comments, then compare. Refactor the Gilded Rose kata behind characterization tests, which pin down what the code does today. Then get one pull request merged in an open-source Java project.
 
@@ -2028,6 +2276,13 @@ You learn to give reviews that teach, to change old code safely, and to contribu
   - [RFC 9457: Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457)
   - [Stripe: idempotent requests](https://docs.stripe.com/api/idempotent_requests), a real-world design
 - [GraphQL: Learn](https://graphql.org/learn/), so you can judge when GraphQL fits
+
+**On Synapse**
+
+- [Thinking in Trade-offs](/synapse/system-design-from-first-principles/foundations/thinking-in-tradeoffs) (System Design)
+- [Service Architecture: Monoliths to Microservices](/synapse/system-design-from-first-principles/production-engineering/service-architecture) (System Design)
+- [API Design](/synapse/system-design-from-first-principles/foundations/api-design) (System Design)
+- [Encoding & Schema Evolution](/synapse/system-design-from-first-principles/data-foundations/encoding-and-evolution) (System Design)
 
 **Build:** write an ADR on whether your capstone should be a modular monolith or microservices, and enforce one of its rules with ArchUnit. Then evolve your API and one event schema without breaking an existing client, with a compatibility check in CI.
 
@@ -2092,6 +2347,13 @@ Will Larson's *Staff Engineer* describes four common shapes of the role. Pick th
 - [ByteByteGo](https://bytebytego.com/): Alex Xu's system design material, including the *System Design Interview* books.
 - Revisit [Designing Data-Intensive Applications](https://dataintensive.net/) and [Fundamentals of Software Architecture](https://www.oreilly.com/library/view/fundamentals-of-software/9781098175504/) with design reviews in mind.
 
+**On Synapse**
+
+- [System Design from First Principles: the book's overview](/synapse/system-design-from-first-principles/index) (System Design)
+- [The Delivery Framework](/synapse/system-design-from-first-principles/interview-playbook/delivery-framework) (System Design)
+- [Design WhatsApp](/synapse/system-design-from-first-principles/case-studies/whatsapp) (System Design). Open it after your own attempt in Lesson 6
+- [Design a News Feed](/synapse/system-design-from-first-principles/case-studies/news-feed) (System Design). Open it after your own attempt in Lesson 7
+
 **Practice:** design 15 systems on paper, then compare your designs with how real companies describe theirs:
 
 - a URL shortener, a rate limiter, notifications, payments, chat and a news feed
@@ -2123,6 +2385,10 @@ Will Larson's *Staff Engineer* describes four common shapes of the role. Pick th
 **Resources**
 
 - **Primary:** [Google SRE books](https://sre.google/books/): the chapters on incident response and postmortems.
+
+**On Synapse**
+
+- [Resilience & Incident Response](/synapse/system-design-from-first-principles/production-engineering/resilience-and-incidents) (System Design)
 
 **Practice:** write a blameless postmortem for each lab, then present one in 5 minutes, as if to an engineering director.
 
