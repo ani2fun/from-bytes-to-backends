@@ -240,6 +240,8 @@ Real constants are primitives and `String`s, because nothing can change them. `C
 - **`<init>`** (*initialize an instance*): javac turns **each constructor** into one `<init>` method. It runs **once per object**, right after `new` zeroes the memory. It has `this`, and it's where instance fields get their values.
 - **`<clinit>`** (*class initialize*): javac gathers **all static field initializers and all `static { }` blocks** of a class, in source order, into one `<clinit>`. The JVM runs it **once per class**, at the class's first active use (the first `new`, the first static method call, or the first use of a static field). It has no `this`, and it's where static fields get their values.
 
+  One exception: reading a constant doesn't count. Take a `static final` primitive or `String` constant, such as `static final int MAX = 5;`. `javac` pastes its value into the code that uses it, so the JVM doesn't initialize the class ([JLS §12.4.1](https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html#jls-12.4.1)).
+
 Think of a café. Opening up in the morning happens once, when the first customer needs it: that's `<clinit>`. Making a coffee happens for every order: that's `<init>`.
 
 ```java run
@@ -1261,6 +1263,91 @@ Two design points:
 
 ---
 
+## Things to remember
+
+These are the points worth knowing by heart. Each heading below is a question to yourself. Say or write
+down what you remember about it, then open it and compare.
+
+A ★ marks what suits a **memory palace**: you picture each item at a spot along a route you know well,
+such as the rooms of your home. It works best for lists, numbers, ordered steps and names. The
+[index page](/synapse/from-bytes-to-backends/index) has a simple plan for coming back to these lists.
+
+<details>
+<summary><strong>Definitions:</strong> invariant, encapsulation, package, immutable object, defensive copy, shallow and deep copy, <code>&lt;init&gt;</code> and <code>&lt;clinit&gt;</code>, time-of-check to time-of-use</summary>
+
+- **Invariant:** a rule that must always hold for an object, such as "the balance is never negative".
+- **Encapsulation:** only the class itself can change its data, so only the class can break its invariants.
+- **Package:** a named group of classes. Files with no `package` line share the unnamed package.
+- **Immutable object:** nothing about it can change after the constructor finishes.
+- **Defensive copy:** a copy made so that no outside code holds an arrow to the object's insides.
+- **Shallow copy:** copies one level, and the slots share the same inner objects. **Deep copy:** also copies every inner object that can change.
+- ★ **`<init>`:** a constructor. It runs once per object. **`<clinit>`:** the static initializers. It runs once per class, at the first active use. Reading a compile-time constant isn't a use.
+- **Time-of-check to time-of-use:** a value changes between the check and the use.
+
+</details>
+
+<details>
+<summary><strong>★ Access, from narrowest to widest:</strong> four levels</summary>
+
+1. `private`: the same class
+2. no keyword (package-private): the same package
+3. `protected`: the package plus subclasses
+4. `public`: all code
+
+</details>
+
+<details>
+<summary><strong>Rules:</strong> <code>private</code>, what <code>final</code> locks, counting writes, the zero from <code>new</code>, <code>this(...)</code>, copying, records</summary>
+
+- `private` works per class, not per object. Code in `Account` may read another `Account`'s private fields.
+- `final` locks the variable, never the object it points to.
+- ★ Every constructor must write a `final` field exactly once on every path. Count the writes: 0 gives "might not have been initialized", and 2 gives "might already have been assigned".
+- The zero from `new` never counts as that write.
+- After `this(...)`, every `final` field already counts as written.
+- Copy first, then validate the copy.
+- `clone()` and `Arrays.copyOf` copy one level only.
+- An array of immutable elements, such as `String[]`, needs only a one-level copy.
+- For your own classes, use a copy constructor, not `clone()`.
+- Records don't copy their components. Do it in a compact constructor, for example with `List.copyOf`.
+
+</details>
+
+<details>
+<summary><strong>★ The recipe for an immutable class:</strong> five steps</summary>
+
+1. Make every field `private final`
+2. Write no setters
+3. Make the class itself `final`
+4. Make every "change" return a new object
+5. Share no changeable object with outside code: copy in and copy out
+
+</details>
+
+<details>
+<summary><strong>★ Default values by slot type:</strong> numbers, <code>boolean</code>, <code>char</code>, references, 2D arrays, locals</summary>
+
+- `byte`, `short`, `int`, `long`: 0. `float`, `double`: 0.0. `boolean`: `false`. `char`: `'\u0000'`. Any reference: `null`.
+- `new int[3][2]` makes three rows of zeros. `new int[3][]` makes three `null` slots.
+- Local variables get no default.
+
+</details>
+
+<details>
+<summary><strong>★ Three words that look alike:</strong> <code>final</code>, <code>finally</code>, <code>finalize()</code></summary>
+
+- `final` locks a variable, method or class. `finally` is the block that runs after `try`. `finalize()` is an old cleanup hook, deprecated for removal since Java 18.
+
+</details>
+
+<details>
+<summary><strong>The idea behind it all:</strong> why immutable objects are safe to share</summary>
+
+- Nobody can change them, so no reader can see a half-made change. And a rule that the constructor checked holds for the object's whole life.
+
+</details>
+
+---
+
 ## Check yourself
 
 **1.** Both classes are in one folder with no `package` line. Which of lines A, B and C compile?
@@ -1715,6 +1802,7 @@ Three more things to compare with your version:
 - [§6.6 Access Control](https://docs.oracle.com/javase/specs/jls/se25/html/jls-6.html#jls-6.6)
 - [§4.12.5 Initial Values of Variables](https://docs.oracle.com/javase/specs/jls/se25/html/jls-4.html#jls-4.12.5)
 - [§8.3.1.2 `final` Fields](https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.3.1.2)
+- [§12.4.1 When Initialization Occurs](https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html#jls-12.4.1)
 - [Chapter 16, Definite Assignment](https://docs.oracle.com/javase/specs/jls/se25/html/jls-16.html)
 - [§17.5 `final` Field Semantics](https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.5)
 

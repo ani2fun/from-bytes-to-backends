@@ -1275,6 +1275,67 @@ So write the plain `for (int i = 0; i < a.length; i++)` shape. Clever micro-tric
 
 ---
 
+## Things to remember
+
+These are the points worth knowing by heart. Each heading below is a question to yourself. Say or write
+down what you remember about it, then open it and compare.
+
+A ★ marks what suits a **memory palace**: you picture each item at a spot along a route you know well,
+such as the rooms of your home. It works best for lists, numbers, ordered steps and names. The
+[index page](/synapse/from-bytes-to-backends/index) has a simple plan for coming back to these lists.
+
+<details>
+<summary><strong>Definitions:</strong> short-circuit, guard clause, fall-through, switch expression, <code>yield</code>, half-open range, definite assignment, backoff and jitter, retry storm</summary>
+
+- **Short-circuit:** `&&` and `||` stop as soon as the answer is known. `&` and `|` always evaluate both sides.
+- **Guard clause:** reject an invalid input first, with `continue` or `return`, and keep the main path unindented.
+- **Fall-through:** with colon labels, control runs on into the next case until a `break`.
+- **Switch expression:** a `switch` that produces a value. It must cover every possible input.
+- ★ **`yield`:** hands back the value of a block arm in a switch expression.
+- ★ **Half-open range [a, b):** includes `a` and excludes `b`.
+- **Definite assignment:** `javac` checks that every path gives a local variable a value before anything reads it.
+- **Exponential backoff:** each retry waits longer than the last. **Jitter:** a small random variation added to each wait.
+- **Retry storm:** callers without a retry limit keep a struggling service down.
+
+</details>
+
+<details>
+<summary><strong>Rules:</strong> conditions, else-if chains, what <code>switch</code> accepts, <code>null</code>, the three loops, <code>continue</code> and <code>break</code>, counters</summary>
+
+- A condition must be a `boolean`. A number or an ordinary object is never true or false.
+- In an else-if chain, the first true test wins. So put the narrower test first.
+- An `else` belongs to the nearest `if` that doesn't have one yet.
+- ★ A `switch` with constant labels accepts `int`, the smaller integer types and `char`, their wrappers, `String` and enums. It doesn't accept `long`, `float`, `double` or `boolean`.
+- `case 2, 3` means 2 or 3. `case 2 | 3` means `case 3`, because `|` is bitwise OR.
+- In a switch expression over an enum, list every constant and leave out `default`. Then `javac` reports each switch that misses a new constant.
+- A `null` selector throws `NullPointerException`, unless there's a `case null`.
+- `while` may run zero times. `do-while` runs at least once.
+- `continue` in a `for` goes to the update. In a `while`, it goes straight to the test.
+- `break` leaves only the innermost loop or switch. To leave an outer loop, label it.
+- The variable of an enhanced `for` is a copy of each element. Assigning to it changes nothing in the array.
+- Never count with a `double`, and never let a counter's type be too small for its limit.
+
+</details>
+
+<details>
+<summary><strong>Under the hood:</strong> dense and sparse labels, a <code>String</code> switch, an enum constant the switch doesn't know</summary>
+
+- ★ Dense labels compile to `tableswitch` (a jump table). Sparse labels compile to `lookupswitch` (a sorted list).
+- ★ A `String` switch looks up `hashCode()` first, and then confirms with `equals`.
+- ★ An enum switch expression without `default` throws `MatchException` (since Java 21) if it meets a constant it wasn't compiled with.
+
+</details>
+
+<details>
+<summary><strong>Formulas, and why they hold:</strong> how many times a loop runs, and how to visit each pair once</summary>
+
+- ★ When `a` is at most `b`, `for (i = a; i < b; i++)` makes **b - a** passes. With `<=`, it makes **b - a + 1**. Proof: `i` takes each of `a, a+1, …, b-1` exactly once, and that list has `b - a` numbers.
+- To visit each pair once, start the inner loop at `j = i + 1`.
+
+</details>
+
+---
+
 ## Self-test
 
 Try each one before opening the answer.

@@ -1065,6 +1065,64 @@ Two other patterns are common:
 - **Let one object own the data and update it through its own methods.** This is the most object-oriented way. A proper `SensorLog` class would keep its array and count as fields, and `log.add(reading)` would replace its own array internally. That's exactly what `ArrayList` does.
 - **Pass in an object for the method to fill.** This is the C style. It works, but a returned record is usually clearer.
 
+## Things to remember
+
+These are the points worth knowing by heart. Each heading below is a question to yourself. Say or write
+down what you remember about it, then open it and compare.
+
+A ★ marks what suits a **memory palace**: you picture each item at a spot along a route you know well,
+such as the rooms of your home. It works best for lists, numbers, ordered steps and names. The
+[index page](/synapse/from-bytes-to-backends/index) has a simple plan for coming back to these lists.
+
+<details>
+<summary><strong>Definitions:</strong> pass-by-value, pass-by-reference, mutate, reassign, compressed reference</summary>
+
+- **Pass-by-value:** the method gets a new variable that holds a copy of the argument's value.
+- **Pass-by-reference:** the method gets another name for the caller's own variable. Java doesn't have it.
+- **Mutate:** change the object at the end of the arrow (`p.score = 15`, `a[0] = 9`).
+- **Reassign:** point a variable at something else (`p = new Player()`).
+- ★ **Compressed reference:** a 32-bit reference, used on 64-bit JVMs with heaps under 32 GB.
+
+</details>
+
+<details>
+<summary><strong>Rules:</strong> what a call copies, the left side of <code>=</code>, order, sharing, giving values back, identity</summary>
+
+- Java always passes by value. For an object, the value it copies is the reference, never the object.
+- ★ Look at the left side of `=`. A dot or bracket reaches the shared object, and the caller sees the change. A bare parameter name changes only the method's own slot.
+- Order matters. After a reassignment, every later dot or bracket reaches the new object.
+- `y = x` between reference variables creates sharing without any method call.
+- To give a new value back, return it, and assign it where you make the call.
+- To give back several values, return a small record, or let one object own the data.
+- Equal identity hash codes never prove "same object". Only `==` does.
+
+</details>
+
+<details>
+<summary><strong>★ Prove it: no Java method can swap its caller's two variables:</strong> the argument in three steps</summary>
+
+- To change the caller's variable, a method would need an arrow to that variable.
+- Java has only arrows to objects on the heap, never to a slot in a frame.
+- So assignments inside the method change only the method's own slots, and those disappear when it returns.
+
+</details>
+
+<details>
+<summary><strong>★ What works instead of a swap method:</strong> three ways</summary>
+
+1. Swap the contents through the arrows
+2. Swap two slots of an array or list that the caller can see
+3. Swap in the method that owns the variables
+
+</details>
+
+<details>
+<summary><strong>The interview answer in one line:</strong> "Does Java pass objects by reference?"</summary>
+
+- No. Java passes references by value, and a failed swap proves it.
+
+</details>
+
 ## Check yourself
 
 **1.** Could any method declared as `static void inc(int x)` make its caller's `n` (which holds 5) become 6?
@@ -1160,7 +1218,7 @@ public static void main(String[] args) {
     System.out.println(list.val + " " + list.next.val);
 }
 
-class Node {
+static class Node {
     int val;
     Node next;
     Node(int v) { val = v; }

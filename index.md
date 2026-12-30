@@ -38,16 +38,33 @@ self-assessment that shows you where to start.
 - **Mental model**: what happens under the hood, with diagrams and everyday comparisons
 - **Worked example**: a program with gaps for you to fill in, then the complete, runnable Java 25 code with its output
 - **Pitfalls & Senior depth**: common bugs, what they do in production, and the questions interviewers ask
-- **Key points**: a short summary to review later
+- **The short version**: the key points, at the start of the chapter
+- **Things to remember**: what's worth knowing by heart, hidden so that you can test your memory first
 - **Check questions**: to test your own understanding
 
 ## How to read it
 - **Go in order.** Each unit builds on the last.
 - **Type and run the examples.** Don't just read them.
 - **Predict the output before you run each one.** A wrong guess shows you exactly what to look at again.
-- **Come back to the Key points.** They're enough to review a chapter on their own.
+- **Come back to "Things to remember".** It's enough to review a chapter on its own, and the plan below shows how.
 
 Learning to program is like learning to cook: reading recipes helps, but you learn at the stove.
+
+## How to use "Things to remember"
+Reading a list again feels like learning, but pulling it out of your own memory is what makes it last.
+That's why each lesson hides its list behind headings. Here's a simple plan:
+
+1. **Right after the lesson,** go through the headings. Say or write down what you remember, then open each one and compare.
+2. **Do it again the next day, a week later and a month later.** Spend your time on what you missed.
+3. **For items with a ★, try a memory palace.** Choose a place you know well, such as your home. Picture one item at each spot along your usual route, and make the pictures odd or funny. To recall the list, walk the route in your mind.
+
+**An example.** Lesson 5 has the three phases that Java goes through to choose an overload:
+
+- **At the front door,** a key slides straight into the lock: an exact match, or widening.
+- **In the hall,** someone is packing a number into a cardboard box: boxing.
+- **In the kitchen,** the table keeps growing to seat any number of guests: varargs.
+
+You don't need to understand those terms yet. Notice only that three pictures in a fixed order are easier to keep than three words.
 
 ## How it's organized
 Chapters are named `Uxx-Lyy-topic.md`. `Uxx` is the unit, `Lyy` is the lesson, and `topic` says what

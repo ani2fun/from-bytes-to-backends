@@ -5,9 +5,9 @@ summary: "What happens between javac and a running program: bytecode, the JVM's 
 
 # How Java Runs: From `javac` to the JIT
 
-*U01 Java from zero · Lesson 1*
+*Java from Zero · Unit 1 · Lesson 1*
 
-> **Sources:** Playbook 6.1, Topic 1, and Roadmap M1 ("Setup and tooling" and "Coming from C"). Anything beyond them is marked *beyond our sources*.
+> **About the examples:** I compiled and ran every program in this chapter on JDK 25, and copied every output from a real run. Timings and `-XX:+PrintCompilation` output differ from one machine and one run to the next.
 
 ## The short version
 
@@ -21,6 +21,15 @@ If you only reread one part, make it this one:
 4. **Classes load lazily, by name.** "Lazily" means only when they're needed. If a class is missing, you find out the first time a line of code needs it, which might be weeks after start-up.
 5. **The `java` launcher picks `main`.** A `main(String[])` beats a `main()`. If the chosen `main` isn't static, the launcher creates the object first.
 6. **`java Args` runs your last compiled bytecode, not your latest source.** Recompile after every edit.
+
+## Why it matters
+
+A backend service is a JVM process that runs for weeks. Once you know what happens between `javac` and the CPU, you can explain things you'll meet at work:
+
+- why the first requests after a deploy are slow;
+- why a missing library crashes a service days after it started;
+- why a build that works on one machine refuses to start on another;
+- why "I changed the code, but nothing happened".
 
 ---
 
@@ -221,10 +230,10 @@ Your name: Ada
 Hi, Ada!
 ```
 
-The compiler wraps a compact source file in a class for you, and `javap` can show it. Below is the output for a small program called `Args`, written both ways. The compact version sits in a folder called `nostatic/`:
+The compiler wraps a compact source file in a class for you, and `javap` can show it. Below is the output for a small program called `Args`, written both ways:
 
 ```
-❯ javap Args            # the compact version, in nostatic/
+❯ javap Args            # the compact version
 Compiled from "Args.java"
 final class Args {
   Args();
@@ -497,7 +506,7 @@ int run(const unsigned char *code, int *locals) {
 
 When this toy runs, the CPU runs the machine code of the loop, which `gcc` produced long ago. No machine code for `add` ever appears.
 
-HotSpot's real interpreter is faster than a `switch`, because it jumps straight from handler to handler, but the idea is the same. *(The handler details are beyond our sources; U35 covers the JVM's internals.)*
+HotSpot's real interpreter is faster than a `switch`, because it jumps straight from handler to handler, but the idea is the same. *(U35 covers the JVM's internals.)*
 
 ### The JIT translates hot code
 
@@ -550,7 +559,7 @@ public class Hot {
 }
 ```
 
-The option `-XX:+PrintCompilation` makes the JVM print one line each time the JIT compiles a method. *(This flag goes beyond our sources.)* The `grep "Hot::"` part keeps only the lines about our own class.
+The option `-XX:+PrintCompilation` makes the JVM print one line each time the JIT compiles a method. The `grep "Hot::"` part keeps only the lines about our own class.
 
 With 10 calls, `add` never gets hot, so nothing is printed:
 
@@ -589,8 +598,8 @@ Before you read on, look at the lines for `main`. It's called only once, so why 
 
 <svg xmlns="http://www.w3.org/2000/svg" width="820" height="330" viewBox="0 0 820 330" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Timeline of java Hot 1000000: add and main's loop move from interpreted to C1 to C2 machine code; main's loop deoptimizes when it ends">
   <rect x="0" y="0" width="820" height="330" rx="14" fill="#fbfaf7" stroke="#d9d6cc"/>
-  <text x="24" y="38" font-size="16" font-weight="bold" fill="#1f2933">Your run of java Hot 1000000, as a timeline</text>
-  <text x="24" y="58" font-size="12" fill="#666">Built from your -XX:+PrintCompilation output. Illustrative: widths inside each millisecond are not to scale.</text>
+  <text x="24" y="38" font-size="16" font-weight="bold" fill="#1f2933">A run of java Hot 1000000, as a timeline</text>
+  <text x="24" y="58" font-size="12" fill="#666">Built from the -XX:+PrintCompilation output above. Illustrative: widths inside each millisecond are not to scale.</text>
   <text x="24" y="123" font-size="14" font-weight="bold" font-family="Menlo, Consolas, monospace" fill="#1f2933">add</text>
   <text x="24" y="203" font-size="14" font-weight="bold" font-family="Menlo, Consolas, monospace" fill="#1f2933">main's</text>
   <text x="24" y="219" font-size="14" font-weight="bold" font-family="Menlo, Consolas, monospace" fill="#1f2933">loop</text>
@@ -646,7 +655,7 @@ Before you read on, look at the lines for `main`. It's called only once, so why 
 4. **At 23 ms,** the JVM threw away the C2 loop code, with the note "uncommon trap". That's **deoptimization**: dropping compiled code and going back to the interpreter.
    - When C2 compiled the loop, the loop had never ended. C2 treated "the loop ends" as too rare to bother compiling.
    - When `i` reached 1,000,000, the loop *did* end. The trap fired, and `main` finished in the interpreter.
-   - *(This reading of step 4 is a moderate-confidence interpretation; U35 covers it properly.)*
+   - *(The log doesn't state this last step outright. It's the likely reading; U35 covers it properly.)*
 
 It's a bit like a shop that stops stocking an item nobody has ever asked for. That's sensible, until the day someone asks. Then the shop has to fall back to a slower way: ordering it.
 
@@ -769,7 +778,7 @@ That's why build tools package every dependency (U06). It's also why your tests 
 - they warm the JVM up before sending it traffic, or
 - they hold traffic back until a readiness check passes (U41).
 
-*Beyond our sources, moderate confidence:* Project Leyden's ahead-of-time cache (JEP 483 in JDK 24, JEPs 514 and 515 in JDK 25) shortens warm-up. It saves class-loading and profiling work from a training run, so later runs don't repeat it.
+Project Leyden's ahead-of-time cache (JEP 483 in JDK 24, JEPs 514 and 515 in JDK 25) shortens warm-up. It saves class-loading and profiling work from a training run, so later runs don't repeat it.
 
 **What the JIT knows that `javac` doesn't.** The JIT has run-time profiles: records of what the program really did, such as which branches run and which concrete types show up. It uses them in two ways:
 
@@ -794,7 +803,7 @@ These habits matter more than any single fact in this lesson. Each one comes fro
 
 ### Give each variable a job
 
-`Stats` is a small program that takes numbers as arguments and prints their count, sum and maximum. While you write its loop, it's easy to get stuck on one question: should you compare `max` with `v` or with `sum`? To find out, give each variable a job:
+`Stats` is a small program that takes numbers from the command line. It prints how many there are, their sum and the largest one. While you write its loop, it's easy to get stuck on one question: should you compare `max` with `v` or with `sum`? To find out, give each variable a job:
 
 | Variable | Its job |
 | --- | --- |
@@ -802,9 +811,98 @@ These habits matter more than any single fact in this lesson. Each one comes fro
 | `sum` | the running total so far |
 | `max` | the biggest single number seen so far |
 
-Then compare with the variable whose job you're updating: `if (v > max) max = v;`.
+**Faded version.** It compiles, but three steps are missing or wrong. Fix each `TODO`, run it, and compare with the expected output. The program needs numbers on the command line, so run it in a terminal.
 
-Tracing the wrong version, `v > sum`, with the input `4 9 2` shows why. `sum += v` runs first, so `sum` already includes `v`. For positive numbers, `v > sum` is then never true, and `max` stays stuck at 4:
+```java
+// File: Stats.java
+public class Stats {
+    static int parse(String text) {
+        return Integer.parseInt(text);              // throws NumberFormatException for text such as "x"
+    }
+
+    public static void main(String[] args) {
+        if (args.length == 0) {                     // zero numbers: nothing to measure
+            System.out.println("usage: java Stats <number> ...");
+            return;
+        }
+        int count = 0;
+        int sum = 0;
+        // TODO 1: is 0 the right starting value? Try numbers that are all negative.
+        int max = 0;   // replace this line
+        for (String a : args) {
+            int v = parse(a);
+            count++;                                // one more number seen
+            // TODO 2: add v to the running total.
+            // TODO 3: remember v when it's the biggest number so far.
+        }
+        System.out.println("count=" + count + " sum=" + sum + " max=" + max);
+    }
+}
+```
+
+Expected output:
+
+```text
+$ java Stats
+usage: java Stats <number> ...
+$ java Stats 7
+count=1 sum=7 max=7
+$ java Stats 4 9 2
+count=3 sum=15 max=9
+$ java Stats -5 -1 -8
+count=3 sum=-14 max=-1
+```
+
+<details>
+<summary>Completed example: open it after your own attempt</summary>
+
+```java
+// File: Stats.java
+public class Stats {
+    static int parse(String text) {
+        return Integer.parseInt(text);              // throws NumberFormatException for text such as "x"
+    }
+
+    public static void main(String[] args) {
+        if (args.length == 0) {                     // zero numbers: nothing to measure
+            System.out.println("usage: java Stats <number> ...");
+            return;
+        }
+        int count = 0;
+        int sum = 0;
+        int max = parse(args[0]);                   // start at the first value, never at 0
+        for (String a : args) {
+            int v = parse(a);
+            count++;                                // one more number seen
+            sum += v;                               // the running total
+            if (v > max) {                          // compare v with max, never with sum
+                max = v;
+            }
+        }
+        System.out.println("count=" + count + " sum=" + sum + " max=" + max);
+    }
+}
+```
+
+```text
+$ java Stats
+usage: java Stats <number> ...
+$ java Stats 7
+count=1 sum=7 max=7
+$ java Stats 4 9 2
+count=3 sum=15 max=9
+$ java Stats -5 -1 -8
+count=3 sum=-14 max=-1
+$ java Stats 4 x 2
+Exception in thread "main" java.lang.NumberFormatException: For input string: "x"
+	at java.base/java.lang.NumberFormatException.forInputString(NumberFormatException.java:67)
+	at java.base/java.lang.Integer.parseInt(Integer.java:565)
+	at java.base/java.lang.Integer.parseInt(Integer.java:662)
+	at Stats.parse(Stats.java:4)
+	at Stats.main(Stats.java:16)
+```
+
+**Why `v > max` and not `v > sum`?** Compare with the variable whose job you're updating. Tracing the wrong version, `v > sum`, with the input `4 9 2` shows why. `sum += v` runs first, so `sum` already includes `v`. For positive numbers, `v > sum` is then never true, and `max` stays stuck at 4:
 
 | `v` | `sum` after `sum += v` | Is `v > sum`? | `max` |
 | --- | --- | --- | --- |
@@ -813,6 +911,12 @@ Tracing the wrong version, `v > sum`, with the input `4 9 2` shows why. `sum += 
 | 2 | 15 | no | 4 (wrong) |
 
 When an update line confuses you, write a small table like this by hand, one row per pass of the loop.
+
+**Why does `max` start at the first value?** With a starting value of 0, the input `-5 -1 -8` would print `max=0`, a number that isn't even in the input.
+
+**The last run fails on purpose.** "x" isn't a number, so the program crashes. Section 15 shows how to read its stack trace.
+
+</details>
 
 ### Choose test inputs that can fail
 
@@ -823,7 +927,7 @@ In `Stats`, `max` must start at the first value, not at 0. Does the input `0 -1 
 count=3 sum=-9 max=0
 ```
 
-No. That input passes *with or without* the bug, so it can't tell them apart. An all-negative input can. If `max` started at 0, then `-5 -1 -8` would print `max=0`, a number that isn't even in the input.
+No. That input passes *with or without* the bug, so it can't tell them apart. An all-negative input can: `-5 -1 -8` gives `max=-1` when the code is right, and `max=0` when `max` starts at 0.
 
 **A good test input is one where buggy code and correct code give different answers.** A smoke alarm works the same way: you can't test it in a room with no smoke.
 
@@ -848,20 +952,21 @@ There's also a shorter way to write it. The `?:` operator, which works as in C, 
 Here's a variant. `Words` counts the arguments longer than 3 characters, and prints `no long words`, `1 long word` or `N long words`:
 
 ```java
+// File: Words.java
 public class Words {
     public static void main(String[] args) {
-        int count = 0;
+        int count = 0;                                     // long words seen so far
 
         for (int i = 0; i < args.length; i++) {
-            if (args[i].length() > 3) {
+            if (args[i].length() > 3) {                    // 4 characters or more
                 count += 1;
             }
         }
 
         if (count == 0) {
-            System.out.println("no long words");
+            System.out.println("no long words");           // plural for zero
         } else if (count == 1) {
-            System.out.println(count + " long word");
+            System.out.println(count + " long word");      // singular only at exactly 1
         } else {
             System.out.println(count + " long words");
         }
@@ -869,13 +974,26 @@ public class Words {
 }
 ```
 
-A good set of tests for it covers every boundary:
+```
+$ java Words
+no long words
+$ java Words a cat
+no long words
+$ java Words bird
+1 long word
+$ java Words apple
+1 long word
+$ java Words apple bat cat animal
+2 long words
+```
+
+These five runs cover every boundary:
 
 - no arguments;
-- `apple`: exactly one long word;
-- `apple bat cat animal`: a mix of long and short words;
 - `a cat`: arguments, but none of them long;
-- `bird`: exactly 4 letters, the shortest word that counts as long.
+- `bird`: exactly 4 letters, the shortest word that counts as long, so it tests the boundary of `> 3`;
+- `apple`: exactly one long word;
+- `apple bat cat animal`: a mix of long and short words.
 
 ### Predict, then run, then compare every line
 
@@ -924,7 +1042,7 @@ flowchart TD
 - **Initialize:** static initializers run, once. These are the lines that give static fields their starting values (Lesson 8).
 - **Execute:** the method moves through the tiers from Section 7. The garbage collector and the code cache work alongside.
 
-The ~200 handlers belong to HotSpot's **template interpreter**. At start-up, it generates one machine-code template per bytecode, plus a table that maps each opcode (the number that stands for one instruction) to its template. If you're curious, HotSpot's source code has one function per bytecode in its `templateTable` files. *(Beyond our sources.)*
+The ~200 handlers belong to HotSpot's **template interpreter**. At start-up, it generates one machine-code template per bytecode, plus a table that maps each opcode (the number that stands for one instruction) to its template. If you're curious, HotSpot's source code has one function per bytecode in its `templateTable` files.
 
 The course covers all of this in **U35** (Playbook 6.4 and 6.5). U35 comes after the OS units, U16-U18, because it makes much more sense once you know how memory and threads work underneath.
 
@@ -938,6 +1056,65 @@ The course covers all of this in **U35** (Playbook 6.4 and 6.5). U35 comes after
    - fewer allocations, meaning fewer new objects (U35);
    - fewer database round trips and the right indexes (U22-U25);
    - correctly sized thread and connection pools (U36-U37).
+
+---
+
+## Things to remember
+
+These are the points worth knowing by heart. Each heading below is a question to yourself. Say or write
+down what you remember about it, then open it and compare.
+
+A ★ marks what suits a **memory palace**: you picture each item at a spot along a route you know well,
+such as the rooms of your home. It works best for lists, numbers, ordered steps and names. The
+[index page](/synapse/from-bytes-to-backends/index) has a simple plan for coming back to these lists.
+
+<details>
+<summary><strong>Definitions:</strong> JVM, JRE, JDK, bytecode, classpath, JAR, interpreter, JIT compiler, code cache, OSR, deoptimization</summary>
+
+- **JVM:** the native program that runs bytecode on the real CPU.
+- **Runtime (JRE):** the JVM plus the standard library. It's enough to run Java, but not to compile it.
+- **JDK:** the runtime plus the developer tools, including `javac`.
+- **Bytecode:** the instructions of a pretend CPU (a stack machine), stored in `.class` files.
+- **Classpath:** the list of folders and JAR files where Java looks for classes. By default, it's the current folder.
+- **JAR:** a zip file of `.class` files.
+- **Interpreter:** acts out each bytecode instruction with ready-made handlers. It writes no machine code.
+- **JIT compiler:** translates hot methods into machine code, in memory, during the run.
+- ★ **Code cache:** the memory area that holds the JIT's machine code.
+- ★ **On-stack replacement (OSR):** switching a loop that is already running over to compiled code. It's the `%` in the output of `-XX:+PrintCompilation`.
+- **Deoptimization:** throwing compiled code away and going back to the interpreter, because an assumption broke.
+
+</details>
+
+<details>
+<summary><strong>Who does what, and when:</strong> <code>javac</code>, the JIT, the C/C++ compiler, the order of events, the compiler tiers</summary>
+
+- `javac` writes bytecode to disk, before the run. It never writes machine code.
+- The JIT writes machine code to memory, during the run. That code is gone when the program exits.
+- A C/C++ compiler built the JVM itself, long before your program existed.
+- ★ The order of events: load the class, verify it, interpret it, compile what gets hot.
+- ★ The compiler tiers: 1-3 are C1 (quick), and 4 is C2 (optimizing).
+
+</details>
+
+<details>
+<summary><strong>Rules:</strong> <code>java Args</code> or <code>java Args.java</code>, which <code>main</code> runs, when classes load, three errors, test inputs</summary>
+
+- `java Args` takes a class name and runs the last compiled `.class` file. `java Args.java` compiles the source afresh every time.
+- The launcher prefers `main(String[])` over `main()`. If the chosen `main` isn't static, the launcher creates the object first, with the no-argument constructor.
+- Classes load lazily, by name, the first time code needs them.
+- ★ `ClassNotFoundException`: a search by name found nothing. `NoClassDefFoundError`: the class was there at compile time, but the JVM can't load it now.
+- ★ `UnsupportedClassVersionError`: the class was compiled for a newer Java than the one running it. Fix: run the same version, or compile with `javac --release`.
+- Test with 0, 1 and many. Include at least one input where buggy and correct code give different answers.
+
+</details>
+
+<details>
+<summary><strong>Numbers and names:</strong> two class-file versions, three ways to run source code</summary>
+
+- ★ Class-file major version 69 is Java 25, and 65 is Java 21.
+- ★ Running source code directly: a single file since Java 11 (JEP 330), several files since Java 22 (JEP 458). Compact source files and instance `main` arrived in Java 25 (JEP 512).
+
+</details>
 
 ---
 
@@ -1086,18 +1263,19 @@ Exception in thread "main" java.lang.NumberFormatException: For input string: "x
 	at java.base/java.lang.NumberFormatException.forInputString(NumberFormatException.java:67)
 	at java.base/java.lang.Integer.parseInt(Integer.java:565)
 	at java.base/java.lang.Integer.parseInt(Integer.java:662)
-	at Stats.parse(Stats.java:5)
+	at Stats.parse(Stats.java:4)
 	at Stats.main(Stats.java:16)
 ```
 
 As a preview, read it from the bottom up to see who called whom:
 
-- `main` (line 16) called `parse` (line 5);
+- `main` (line 16) called `parse` (line 4);
 - `parse` called `Integer.parseInt`;
 - `Integer.parseInt` threw the exception, because "x" isn't a number.
 
-**Official references**
+**References**
 
-- Dev.java: [Your First Steps in Java](https://dev.java/learn/first-steps/) and [Language Basics](https://dev.java/learn/language/constructs/) (both linked from Roadmap M1)
+- Course modules: Playbook 6.1, Topic 1, and Roadmap Module 1, "Setup and tooling"
+- Dev.java: [Your First Steps in Java](https://dev.java/learn/first-steps/) and [Language Basics](https://dev.java/learn/language/constructs/)
 - [JEP 512: Compact Source Files and Instance Main Methods](https://openjdk.org/jeps/512)
 - [JEP 330: Launch Single-File Source-Code Programs](https://openjdk.org/jeps/330) and [JEP 458: Launch Multi-File Source-Code Programs](https://openjdk.org/jeps/458)

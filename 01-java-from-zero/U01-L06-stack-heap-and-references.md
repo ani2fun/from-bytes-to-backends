@@ -1080,6 +1080,84 @@ If `pop` skipped step 2, `refs` would stay at 2. The number makes the leak visib
 
 ---
 
+## Things to remember
+
+These are the points worth knowing by heart. Each heading below is a question to yourself. Say or write
+down what you remember about it, then open it and compare.
+
+A ★ marks what suits a **memory palace**: you picture each item at a spot along a route you know well,
+such as the rooms of your home. It works best for lists, numbers, ordered steps and names. The
+[index page](/synapse/from-bytes-to-backends/index) has a simple plan for coming back to these lists.
+
+<details>
+<summary><strong>Definitions:</strong> stack, heap, reference, aliases, root, garbage, leak, loitering reference, identity hash code</summary>
+
+- **Stack:** one per thread. Each method call pushes a frame, and each return pops it.
+- **Heap:** one memory area that the whole program shares. Every object and array lives there.
+- **Reference:** a value that tells the JVM where an object is. You can never turn it into a number.
+- **Aliases:** two variables that refer to the same object.
+- ★ **Garbage collection root:** a starting point for the collector. The roots are every reference in a live frame, every static field of a loaded class, and a few that the JVM keeps for itself.
+- **Garbage:** an object that no path from a root reaches.
+- **Java memory leak:** an object that is still reachable but will never be used again.
+- **Loitering reference:** an array slot that still points to an element the structure has removed.
+- **Identity hash code:** a generated number stored with the object. It isn't an address, and two objects can share one.
+
+</details>
+
+<details>
+<summary><strong>★ What lives where:</strong> locals and parameters, objects and arrays, static fields</summary>
+
+- Locals and parameters: in the frame.
+- Objects and arrays: on the heap, with all their fields and elements, primitives included.
+- Static fields: with their class, not in any frame.
+
+</details>
+
+<details>
+<summary><strong>Rules:</strong> copying, <code>==</code>, <code>new</code>, three about <code>null</code>, clearing references, the top of an array-backed stack</summary>
+
+- `q = p` copies the arrow, never the object.
+- `==` on references asks "same object?" and never looks inside.
+- `new` finds room on the heap, zeroes the fields, runs the constructor and gives back a reference.
+- Following `null` throws `NullPointerException`. Copying it or comparing it with `==` never does, and printing a `null` `String` or object just shows `null`.
+- ★ `null` comes from three places: an assignment, a default value, or a method that returns it.
+- The line that throws is where the program used the `null`. Walk down the trace to find where it was made.
+- Setting a variable to `null` removes one path. The object goes only when no path is left.
+- When an array-backed structure removes an element: read it, clear the slot, then return it.
+- In an array-backed stack, the newest element is at `size - 1`. `size` is the first free slot.
+
+</details>
+
+<details>
+<summary><strong>Ideas, and why they hold:</strong> cycles, the direction of arrows, two phases, why references aren't numbers</summary>
+
+- **Cycles are collected.** The collector asks "can a root reach it?" and doesn't count references. So two objects that only point at each other are garbage.
+- **Arrows have a direction.** Pointing at a live object doesn't keep you alive. Being pointed at from a live one does.
+- ★ **A collection has two phases:** mark everything that the roots can reach, then reuse the memory of everything else.
+- **References aren't numbers,** because the collector moves objects and must find and update every reference.
+
+</details>
+
+<details>
+<summary><strong>★ Three common ways Java leaks:</strong> one that grows, one in a slot, one that's never removed</summary>
+
+1. A static collection that only grows
+2. A loitering reference in an array slot
+3. A listener that is registered and never removed
+
+</details>
+
+<details>
+<summary><strong>Numbers and names:</strong> the default stack size, <code>-Xss</code>, <code>-Xmx</code>, <code>System.gc()</code></summary>
+
+- ★ The default thread stack in Java 25 is 1 MB on x64 Linux and macOS, and 2 MB on ARM (Apple silicon included). You set it with `-Xss`. Running out gives `StackOverflowError`.
+- ★ `-Xmx` sets the heap limit. Running out gives `OutOfMemoryError: Java heap space`.
+- `System.gc()` is a request, never a command.
+
+</details>
+
+---
+
 ## Check yourself
 
 **1.** In `Rooms`, the debugger pauses on line 3 during the **second** call to `area`. Which frames exist, and which locals does each show?

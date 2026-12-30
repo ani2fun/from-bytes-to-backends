@@ -350,7 +350,6 @@ Code often catches a low-level exception and throws a higher-level one in its pl
 Here, a configuration loader expects a port number, but it gets `"8O8O"`, with the letter O instead of zero:
 
 ```java
-// File: Config.java
 public class Config {
     public static void main(String[] args) {
         int port = loadPort("8O8O");
@@ -899,6 +898,66 @@ Interviewers often ask questions like these:
 - "When would you use an exception breakpoint instead of a conditional line breakpoint?"
 - "Can attaching a debugger change how a program behaves?"
 - "Why shouldn't a production JVM run with a JDWP port open?"
+
+---
+
+## Things to remember
+
+These are the points worth knowing by heart. Each heading below is a question to yourself. Say or write
+down what you remember about it, then open it and compare.
+
+A ★ marks what suits a **memory palace**: you picture each item at a spot along a route you know well,
+such as the rooms of your home. It works best for lists, numbers, ordered steps and names. The
+[index page](/synapse/from-bytes-to-backends/index) has a simple plan for coming back to these lists.
+
+<details>
+<summary><strong>Definitions:</strong> run configuration, stack frame, stack trace, unwinding, JDWP, flaky test, canary</summary>
+
+- **Run configuration:** a saved recipe for one `java` command: JDK, VM options, main class, program arguments and working directory.
+- **Stack frame:** one unfinished method call. It holds the call's local variables and the place to return to.
+- **Stack trace:** the list of calls that hadn't finished when the exception was created, newest on top.
+- **Unwinding:** popping frames one by one, while looking for a `catch` that handles the exception.
+- ★ **JDWP:** the protocol a debugger uses to talk to the JVM. The debugger is a separate process.
+- **Flaky test:** a test that sometimes passes and sometimes fails with no code change.
+- ★ **Canary:** one instance out of many that gets a change before the rest.
+
+</details>
+
+<details>
+<summary><strong>Rules:</strong> the two option boxes, reading a trace, breakpoints, repeatable runs, honest notes</summary>
+
+- ★ VM options go before the class name and configure the JVM. Program arguments go after it and arrive in `args`.
+- An option in the wrong box goes wrong in one of two ways. Java takes a program argument among the VM options as the class name. A VM option among the program arguments silently arrives in `args` as a string.
+- The top frame is where the problem was noticed. Walk down to the frame that made the bad value: that's the origin.
+- A lower frame's line number shows the call it's waiting on. That's not always the line that caused the trouble.
+- ★ In a chained trace, the root cause is the last `Caused by`.
+- `... n more` means the remaining frames are the same as those of the exception above.
+- A breakpoint pauses before its line runs.
+- A good breakpoint condition describes the failure (`i >= values.length`), not one run's numbers (`i == 4`).
+- Use an exception breakpoint when you know what fails but not where. Use a condition for a wrong value that never throws.
+- Make a program behave the same way on every run before you predict or debug it.
+- Record what the tool showed, not what you expected.
+
+</details>
+
+<details>
+<summary><strong>★ The four questions for any stack trace, in order:</strong> what, where, how, and one more</summary>
+
+1. What happened? (the exception class and its message)
+2. Where was it thrown? (the top frame, or the first frame in your own code)
+3. How did we get there? (which caller supplied the bad value)
+4. Is there a deeper cause? (the last `Caused by`)
+
+</details>
+
+<details>
+<summary><strong>Facts for production:</strong> exceptions that lose their trace, and exceptions that never do</summary>
+
+- ★ After C2 compiles a hot method, exceptions that the JVM throws itself can lose their stack trace and message. `-XX:-OmitStackTraceInFastThrow` brings them back.
+- Exceptions that your own code creates with `throw new …` always keep their trace.
+- The helpful `NullPointerException` message shows the real names of local variables only if the class was compiled with `-g`.
+
+</details>
 
 ---
 

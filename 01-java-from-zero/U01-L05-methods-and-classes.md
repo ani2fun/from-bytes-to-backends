@@ -557,6 +557,8 @@ Nothing is initialized at compile time; javac only writes these instructions. Th
 - a call to one of its static methods;
 - a read or write of one of its static fields.
 
+**One exception: reading a constant doesn't count.** Take a `static final` primitive or `String` constant, such as `static final int MAX = 5;`. `javac` pastes its value into the code that uses it. So the program never touches the class, and the JVM doesn't initialize it ([JLS §12.4.1](https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html#jls-12.4.1)).
+
 For the class whose `main` you launch, it happens before `main` starts. The JVM holds a lock while `<clinit>` runs. So even if many threads touch the class at once, it runs exactly once.
 
 (The explicit `= 0` is redundant. The JVM already zeroed the field when it prepared the class. javac emits the store anyway.)
@@ -1195,6 +1197,74 @@ Two experiments confirm the compiler rules from this chapter:
 - *Cause:* javac picks from declared types, in phases. `'A' + 1` is an `int`, and widening wins over boxing.
 - *Fix:* know the three phases. Don't write overloads with the same number of parameters that behave differently. The book *Effective Java* advises you to use overloading with care, and to give such methods different names instead.
 
+## Things to remember
+
+These are the points worth knowing by heart. Each heading below is a question to yourself. Say or write
+down what you remember about it, then open it and compare.
+
+A ★ marks what suits a **memory palace**: you picture each item at a spot along a route you know well,
+such as the rooms of your home. It works best for lists, numbers, ordered steps and names. The
+[index page](/synapse/from-bytes-to-backends/index) has a simple plan for coming back to these lists.
+
+<details>
+<summary><strong>Definitions:</strong> instance and static field, <code>this</code>, overloading, overriding, shadowing, varargs, constructor chaining, <code>&lt;init&gt;</code> and <code>&lt;clinit&gt;</code>, lost update</summary>
+
+- **Instance field:** one copy per object. **Static field:** one copy per class.
+- **`this`:** the hidden first argument of every instance method. It's the object the method was called on.
+- **Overloading:** several methods with one name and different parameter lists. `javac` chooses at compile time.
+- **Overriding:** a subclass replaces a parent's method. The JVM chooses at run time.
+- **Shadowing:** a parameter or local variable with a field's name hides the field. `this.name` still reaches it.
+- **Varargs:** `int... values` accepts any number of `int`s and arrives as an `int[]`. It must be the last parameter.
+- **Constructor chaining:** `this(...)` hands the work to another constructor of the same class.
+- ★ **`<init>`:** a constructor's name in the class file. **`<clinit>`:** the class's static initialization. It runs once, at the class's first active use. Reading a compile-time constant isn't a use.
+- **Lost update:** two threads read the same value, both add 1, and one addition disappears.
+
+</details>
+
+<details>
+<summary><strong>Rules:</strong> static code, <code>return</code>, telling overloads apart, the free constructor, delegating, default values, two habits</summary>
+
+- Static code has no `this`, so it can't use an instance member without naming an object.
+- Every path through a non-`void` method must end in `return` or `throw`. `javac` checks paths, not values.
+- ★ Only the number, types and order of the parameters tell overloads apart. The return type, `static` and the parameter names don't.
+- Java writes a no-argument constructor only when the class declares no constructor at all.
+- Short constructors call `this(...)`, and short overloads call the full overload. Then each rule lives in one place.
+- ★ Locals have no default value. Fields and array elements start at `0`, `0.0`, `false`, `'\u0000'` or `null`.
+- `x = x;` in a constructor assigns the parameter to itself. Write `this.x = x;`.
+- Call static methods through the class name, not through a variable.
+
+</details>
+
+<details>
+<summary><strong>★ The three phases of choosing an overload, in order:</strong> and what happens when a phase finds several matches</summary>
+
+1. Exact match or widening
+2. Boxing and unboxing
+3. Varargs
+
+The first phase with a match wins. Within a phase, the most specific method wins. If there isn't one, the call is ambiguous and doesn't compile.
+
+</details>
+
+<details>
+<summary><strong>★ What happens on <code>new</code>, in order:</strong> four steps, from empty memory to a finished object</summary>
+
+1. Allocate the object and set every field to zero.
+2. Run the constructor, which first runs `this(...)` or `super(...)`.
+3. After `super(...)`, run the field initializers in source order.
+4. Run the rest of the constructor body.
+
+</details>
+
+<details>
+<summary><strong>Facts:</strong> slot 0, <code>++</code> and threads, code before <code>this(...)</code></summary>
+
+- ★ An instance method keeps `this` in local slot 0. In a static method, the first parameter takes slot 0.
+- `++` on a field is three steps: read, add, write. It isn't safe when several threads share the field.
+- ★ Since Java 25 (JEP 513), statements may come before `this(...)` or `super(...)`, if they don't use the object being built.
+
+</details>
+
 ## Check yourself
 
 **1. Complete the faded example.** In this `Battery` class, write four members:
@@ -1555,6 +1625,7 @@ You can overload a static method, but you can't override it. A subclass can only
 - **Java Language Specification, Java SE 25:**
   - [§8.4.2 Method Signature](https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.4.2)
   - [§8.8.7 Constructor Body](https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.8.7) and [§8.8.9 Default Constructor](https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.8.9)
+  - [§12.4.1 When Initialization Occurs](https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html#jls-12.4.1)
   - [§12.5 Creation of New Class Instances](https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html#jls-12.5)
   - [§14.22 Unreachable Statements](https://docs.oracle.com/javase/specs/jls/se25/html/jls-14.html#jls-14.22)
   - [§15.12.2 Compile-Time Step 2: Determine Method Signature](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.12.2) (the three phases and "most specific")

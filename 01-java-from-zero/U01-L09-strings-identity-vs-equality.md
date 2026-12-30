@@ -338,7 +338,8 @@ Could you cache every `int`? No:
 ### What happens to `final` after compilation
 
 - **A `final` local variable exists only for `javac`.** `javac` checks "assigned once" and then drops the word. Two methods that differ only by `final int k` vs `int k` compile to the same instructions. A local that is a *constant* disappears entirely, because `javac` pastes its value in.
-- **A `final` field stays in the class file** (`javap` shows the `ACC_FINAL` flag), and **the JVM keeps enforcing it: only the constructor may set an instance `final` field.** It also carries a thread-safety guarantee (covered in the Java Memory Model, U36).
+- **A `final` field stays in the class file** (`javap` shows the `ACC_FINAL` flag), and **the JVM keeps enforcing it: in ordinary code, only the constructor may set an instance `final` field.** It also carries a thread-safety guarantee (covered in the Java Memory Model, U36).
+- **One way around it is deep reflection,** which lets a running program inspect and change an object's private fields. On Java 25, `field.setAccessible(true)` followed by `field.set(object, value)` still changes a `final` field. Java 26 starts warning about that (JEP 500, "Prepare to Make Final Mean Final"), and a later release will refuse it by default.
 - **What matters is local vs field, not static vs instance.** `javac` erases a `final` local in a static method, a static block or a constructor in the same way. **A `static final` field stays, and only the class's static initialiser** (a `static { }` block or the field's `= ...`) may set it.
 - **Why the difference?** Locals live in the method's stack frame and vanish when it's popped. (The heap objects they pointed to survive if anything else still references them.) Fields outlive any single call, so the JVM guards `final` only on fields.
 
@@ -853,6 +854,81 @@ Why is line E `false false`?
 
 ---
 
+## Things to remember
+
+These are the points worth knowing by heart. Each heading below is a question to yourself. Say or write
+down what you remember about it, then open it and compare.
+
+A ★ marks what suits a **memory palace**: you picture each item at a spot along a route you know well,
+such as the rooms of your home. It works best for lists, numbers, ordered steps and names. The
+[index page](/synapse/from-bytes-to-backends/index) has a simple plan for coming back to these lists.
+
+<details>
+<summary><strong>Definitions:</strong> identity and equality, string pool, constant folding, constant variable, wrapper, boxing and unboxing</summary>
+
+- **Identity (`==` on references):** are they the same object? **Equality (`equals`):** do they hold the same value?
+- **String pool:** a table in the JVM with one shared `String` object per constant text.
+- **Constant folding:** `javac` works out a constant expression itself, and writes the finished text into the class file.
+- **Constant variable:** a variable that is `final` and set to a constant expression. It needs both.
+- **Wrapper:** the class that matches a primitive type, such as `Integer` for `int`.
+- **Boxing:** `int` to `Integer`, through `Integer.valueOf(n)`. **Unboxing:** `Integer` to `int`, through `x.intValue()`.
+
+</details>
+
+<details>
+<summary><strong>Rules:</strong> storing results, comparing safely, what's pooled, <code>new String</code>, <code>intern()</code>, four about wrappers and <code>null</code>, <code>127L</code></summary>
+
+- No method changes a `String`. Store the result, or it's lost.
+- Compare strings and wrappers with `equals`, or with `Objects.equals(a, b)` when either may be `null`. Never use `==`.
+- Put the literal first: `"PAID".equals(status)` is safe when `status` is `null`.
+- Literals and constant expressions are pooled. Text built during the run is a new object, and it isn't pooled unless you call `intern()` on it.
+- `new String("abc")` always makes a new object outside the pool.
+- `intern()` returns the pooled object. It doesn't change the string you call it on.
+- `==` between a wrapper and a primitive unboxes the wrapper and compares numbers.
+- Unboxing `null` throws `NullPointerException`. If the trace mentions an `intValue()` that isn't in the source, that's what happened.
+- `flag ? integerValue : 0` has type `int`, so a `null` in the `Integer` throws.
+- ★ `Long.equals` is false for anything that isn't a `Long`. Write `127L`, not `127`.
+- Do arithmetic in primitives. Box only when a collection or `null` needs it.
+
+</details>
+
+<details>
+<summary><strong>The contract between <code>equals</code> and <code>hashCode</code>:</strong> the rule, whether it works in reverse, and why <code>HashMap</code> needs it</summary>
+
+- ★ If `a.equals(b)`, then `a.hashCode() == b.hashCode()`. The reverse isn't guaranteed: `"Aa"` and `"BB"` both hash to 2112.
+- **Why it's needed:** a `HashMap` picks the bucket by hash, and only then confirms with `equals`. If equal keys had different hashes, it could never find them.
+
+</details>
+
+<details>
+<summary><strong>Numbers and formulas:</strong> what each wrapper caches, how a <code>String</code> computes its hash</summary>
+
+- ★ `Integer.valueOf` caches -128 to 127. `Byte`, `Short` and `Long` cache the same range, and `Character` caches 0 to 127. `Float` and `Double` cache nothing.
+- ★ `String.hashCode`: start at 0, then `h = 31 × h + character` for each character.
+
+</details>
+
+<details>
+<summary><strong>★ The four steps of <code>String.equals</code>, in order:</strong> three quick exits, then the slow part</summary>
+
+1. Same object? True.
+2. Not a `String`? False.
+3. Different length? False.
+4. Compare every character.
+
+</details>
+
+<details>
+<summary><strong>★ Three reasons <code>String</code> is immutable:</strong> sharing, speed, security</summary>
+
+1. Safe sharing, which makes the pool possible
+2. A hash code that a `String` can compute once and remember
+3. A path or URL can't change after it passed a check
+
+</details>
+
+---
+
 ## Check yourself
 
 **1.** What does this print?
@@ -1135,7 +1211,7 @@ Each cached `Integer` costs about 20 bytes, and the JVM builds the cache at star
 <details><summary>Answer</summary>
 
 - **On a local, no.** `javac` checks it and erases it, and the instructions are the same as without `final`.
-- **On a field, yes.** The class file keeps `ACC_FINAL`. The JVM lets only the constructor set it (or the static initialiser, for a `static final` field).
+- **On a field, yes.** The class file keeps `ACC_FINAL`. In ordinary code, the JVM lets only the constructor set it (or the static initialiser, for a `static final` field). Deep reflection can still change an instance `final` field on Java 25, and Java 26 starts warning about it.
 
 </details>
 
@@ -1143,10 +1219,37 @@ Each cached `Integer` costs about 20 bytes, and the JVM builds the cache at star
 
 ## References
 
-- Java Language Specification: 3.10.5 (string literals are interned), 4.12.4 (constant variables), 15.29 (constant expressions), 15.25 (conditional operator typing), 5.1.7 and 5.1.8 (boxing and unboxing conversion), 17.5 (`final` field semantics)
-- Java Virtual Machine Specification: 4.5 (field access flags), 5.1 and 5.4.3 (the run-time constant pool and resolution)
-- Java SE API docs: `String` (`equals`, `hashCode`, `intern`), `Objects.equals`, `Integer.valueOf`, `Long.equals`, "Value-based Classes"
-- JEP 390: Warnings for Value-Based Classes (Java 16)
-- JEP 192: String Deduplication in G1
-- Joshua Bloch, *Effective Java*, 3rd ed.: Item 6 (avoid creating unnecessary objects), Item 17 (minimize mutability), Item 61 (prefer primitive types to boxed primitives)
-- Course sources: Playbook 6.1 Topic 4; Roadmap M1
+**The Java Language Specification, Java SE 25**
+
+- [§3.10.5 String Literals](https://docs.oracle.com/javase/specs/jls/se25/html/jls-3.html#jls-3.10.5): literals are interned
+- [§4.12.4 `final` Variables](https://docs.oracle.com/javase/specs/jls/se25/html/jls-4.html#jls-4.12.4): what a constant variable is
+- [§5.1.7 Boxing Conversion](https://docs.oracle.com/javase/specs/jls/se25/html/jls-5.html#jls-5.1.7) and [§5.1.8 Unboxing Conversion](https://docs.oracle.com/javase/specs/jls/se25/html/jls-5.html#jls-5.1.8)
+- [§15.25 Conditional Operator `? :`](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.25): which type the result has
+- [§15.29 Constant Expressions](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.29)
+- [§17.5 `final` Field Semantics](https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.5)
+
+**The Java Virtual Machine Specification, Java SE 25**
+
+- [§4.5 Fields](https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-4.html#jvms-4.5): the access flags, including `ACC_FINAL`
+- [§5.1 The Run-Time Constant Pool](https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-5.html#jvms-5.1) and [§5.4.3 Resolution](https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-5.html#jvms-5.4.3)
+
+**API documentation, Java SE 25**
+
+- [`String`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html): `equals`, `hashCode`, `intern`
+- [`Objects`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Objects.html): `equals(a, b)`, safe when either is `null`
+- [`Integer`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html) and [`Long`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html): `valueOf`, its cache, and `equals`
+- [Value-based Classes](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/doc-files/ValueBased.html)
+
+**JDK Enhancement Proposals**
+
+- [JEP 390: Warnings for Value-Based Classes](https://openjdk.org/jeps/390) (Java 16)
+- [JEP 192: String Deduplication in G1](https://openjdk.org/jeps/192)
+- [JEP 500: Prepare to Make Final Mean Final](https://openjdk.org/jeps/500) (Java 26)
+
+**Book**
+
+- Joshua Bloch, [*Effective Java*, 3rd Edition](https://www.informit.com/store/effective-java-9780134685991): Item 6 (avoid creating unnecessary objects), Item 17 (minimize mutability), Item 61 (prefer primitive types to boxed primitives)
+
+**Course sources**
+
+- Playbook 6.1, Topic 4, and Roadmap M1

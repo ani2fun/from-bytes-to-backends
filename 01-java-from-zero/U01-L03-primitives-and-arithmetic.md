@@ -1323,6 +1323,65 @@ Try to answer each one out loud, in a sentence or two:
 - "Find the bug in this binary search."
 - "Why might `Math.abs(x.hashCode()) % n` crash in production?"
 
+## Things to remember
+
+These are the points worth knowing by heart. Each heading below is a question to yourself. Say or write
+down what you remember about it, then open it and compare.
+
+A ★ marks what suits a **memory palace**: you picture each item at a spot along a route you know well,
+such as the rooms of your home. It works best for lists, numbers, ordered steps and names. The
+[index page](/synapse/from-bytes-to-backends/index) has a simple plan for coming back to these lists.
+
+<details>
+<summary><strong>Definitions:</strong> primitive and reference variable, widening and narrowing, numeric promotion, overflow, minor units, scale</summary>
+
+- **Primitive variable:** holds the value itself. **Reference variable:** holds an arrow to an object on the heap.
+- **Widening:** converting to a type with a larger range. It's automatic. **Narrowing:** the other direction. It needs a cast.
+- ★ **Binary numeric promotion:** before an operator runs, both operands become `double`, else `float`, else `long`, else `int`.
+- **Overflow:** the true answer doesn't fit. Java keeps the low 32 bits (`int`) or 64 bits (`long`) and says nothing.
+- **Minor units:** the smallest units of a currency, such as cents, yen or fils, kept as whole numbers in a `long`.
+- **Scale (`BigDecimal`):** the number of digits after the decimal point.
+
+</details>
+
+<details>
+<summary><strong>Numbers:</strong> the size of each type, three ranges, how far whole numbers stay exact</summary>
+
+- ★ Sizes in bits: `byte` 8, `short` 16, `int` 32, `long` 64, `float` 32, `double` 64, `char` 16 (unsigned).
+- ★ Ranges: `byte` is -128 to 127, `int` is about ±2.1 billion, and `long` is about ±9.2 × 10¹⁸.
+- ★ A `double` holds whole numbers exactly up to 2⁵³, and a `float` up to 2²⁴.
+
+</details>
+
+<details>
+<summary><strong>Rules:</strong> result types, division, shifts, checked arithmetic, <code>NaN</code>, money</summary>
+
+- The operand types decide the result type. The variable on the left has no say.
+- `byte`, `short` and `char` become `int` before any arithmetic, so `'A' + 1` is 66.
+- Integer division truncates toward zero, and `%` takes the sign of the left operand: `-7 / 2` is -3, and `-7 % 2` is -1. With a positive divisor, `Math.floorMod` never gives a negative result.
+- Integer division by zero throws. Floating-point division by zero gives `Infinity` or `NaN`.
+- ★ `>>` keeps the sign, and `>>>` fills with zeros. The shift distance uses only its low 5 bits (`int`) or 6 bits (`long`).
+- Widen before you multiply: write `(long) a * b`, never `(long) (a * b)`.
+- "Exact" in `Math.addExact` and friends means "throws on overflow". `Math.divideExact` still drops the remainder.
+- `Math.abs(Integer.MIN_VALUE)` is still negative. `Math.absExact` throws instead.
+- `NaN` isn't equal to anything, not even itself. Use `Double.isNaN`.
+- Never use `double` for money. Use `long` minor units or `BigDecimal`.
+- ★ `BigDecimal` has four habits: build it from a `String`, store the result of every operation, always give a rounding mode when you divide, and compare with `compareTo`.
+- Multiply first, divide last.
+
+</details>
+
+<details>
+<summary><strong>Formulas, and why they hold:</strong> rounding half up, splitting a total, the remainder, the last <em>k</em>, a safe midpoint</summary>
+
+- ★ **Round half up (non-negative values):** `(a + b / 2) / b`. Adding half the divisor lifts a fraction of .5 or more to the next whole number or past it. A smaller fraction stays below it.
+- ★ **Split without losing a cent:** `base = total / n` and `extra = total % n`. Then `extra` people pay `base + 1`. It adds up because `total = base × n + extra`.
+- **The remainder is always smaller than the divisor** (for non-negative values). Proof: if `n` or more were left over, everyone could receive one more, so the division wasn't finished.
+- ★ **The last k of 1..n** start at `n - k + 1`. **The last k of 0..n-1** start at `n - k`. Proof: in both cases, exactly `n - k` positions come before them.
+- ★ **Overflow-safe midpoint of two array indexes:** `low + (high - low) / 2`.
+
+</details>
+
 ## Self-test
 
 Try each question before opening the answer.
