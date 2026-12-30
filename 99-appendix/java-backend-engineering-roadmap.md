@@ -6,7 +6,7 @@ essential: false
 
 # Java Backend Engineering Roadmap
 
-**Last updated:** 28 Dec 2026 · **Links checked:** 28 Dec 2026 ([details](#about-the-links))
+**Last updated:** 30 Dec 2026 · **Links checked:** 28 Dec 2026 ([details](#about-the-links))
 
 This is the plan behind the book. It has 47 units, and it takes you from your first Java program to Senior, Staff and Principal engineer work. Phase 1 is a Java-only version of the boot.dev backend path, plus the computer science that path leaves out. The later phases go beyond it.
 
@@ -58,7 +58,7 @@ A phase or unit is finished when you can do what it describes, not after a set a
 
 ### How to read a unit
 
-Open **Lesson plan** in a unit to see its lessons, in order. The rows named C1, C2 and so on are **build checkpoints**: you stop reading and build something for about an hour.
+Open **Lesson plan** in a unit to see its lessons, in order. The rows named C1, C2 and so on are **build checkpoints**: you stop reading and build something for about an hour. A letter after a number, as in 2b, marks a lesson that was added later, so that the other lessons keep their numbers.
 
 The lesson plans use four short labels:
 
@@ -569,7 +569,7 @@ These cover U07 to U11, U13 and U14.
 You learn the math behind Big-O, then the first problem-solving patterns: two pointers and the sliding window. Lessons 1, 2, 5, 8 and 9 are the math toolkit. If your math is rusty, do them first.
 
 <details>
-<summary><strong>Lesson plan:</strong> 11 lessons and 3 build checkpoints</summary>
+<summary><strong>Lesson plan:</strong> 12 lessons and 3 build checkpoints</summary>
 
 <div>
 
@@ -588,6 +588,7 @@ You learn the math behind Big-O, then the first problem-solving patterns: two po
 | 9 | Binary and modular arithmetic | Two's complement (Java's silent `int` overflow), shifts as multiplying and dividing by 2, `>>` vs `>>>`, why `hash & (n - 1)` equals `hash % n` for non-negative hashes only when n is a power of 2 |
 | 10 | Elementary sorts and stability | Bubble and insertion sort with their invariants, best and worst cases (insertion sort is O(N) on sorted input), stability and why it matters, `Comparable` vs `Comparator` revisited |
 | 11 | Merge sort and quicksort | Divide and conquer, the recursion tree behind O(N log N), merge sort's stability and O(N) extra space, quicksort's partition, its worst case and random pivots; `Arrays.sort` (dual-pivot quicksort for primitives, TimSort, a stable merge sort, for objects) and `Collections.sort`. **Compare** on sorted, random and reversed input |
+| 12 | Kadane's algorithm and the Dutch national flag | The maximum subarray in O(N): extend the current run or start again at this element, why a sliding window fails when numbers can be negative, keeping the start and end of the best run. **Bug hunt**: a version that returns 0 when every number is negative. Then sorting three values in one pass: the four regions and their invariant (**prove it**), why the middle pointer stays put after a swap with the right end, and how the same partition helps quicksort when many values are equal |
 | C3 | **Build checkpoint** (60 min) | Insertion sort, merge sort and quicksort with comparison counters and your own tests, run on sorted, random and reversed input against your predictions; the running total reaches 8 two-pointer and sliding-window problems |
 
 </div>
@@ -605,6 +606,8 @@ You learn the math behind Big-O, then the first problem-solving patterns: two po
 - [Insertion Sort](/synapse/dsa-helmsman/algorithms/sorting/insertion-sort/insertion-sort) (DSA Helmsman, private)
 - [Merge Sort](/synapse/dsa-helmsman/algorithms/sorting/merge-sort/merge-sort) (DSA Helmsman, private)
 - [Quicksort](/synapse/dsa-helmsman/algorithms/sorting/quicksort/quicksort) (DSA Helmsman, private)
+- [Maximum subarray sum](/synapse/dsa-helmsman/linear-structures/sliding-window/pattern-variable-sized-sliding-window/problems/maximum-subarray-sum/maximum-subarray-sum) (DSA Helmsman problem, private)
+- [Dutch National Flag Sort](/synapse/dsa-helmsman/algorithms/sorting/dutch-national-flag-sort/dutch-national-flag-sort) (DSA Helmsman, private)
 
 **Build:** a dynamic array, three sorting algorithms with comparison counters, and 8 two-pointer and sliding-window problems with your own tests.
 
@@ -613,7 +616,7 @@ You learn the math behind Big-O, then the first problem-solving patterns: two po
 You learn how a hash table really works, then two tools that turn slow scans into fast lookups.
 
 <details>
-<summary><strong>Lesson plan:</strong> 6 lessons and 2 build checkpoints</summary>
+<summary><strong>Lesson plan:</strong> 7 lessons and 2 build checkpoints</summary>
 
 <div>
 
@@ -623,9 +626,10 @@ You learn how a hash table really works, then two tools that turn slow scans int
 | 2 | Collisions, load factor and resizing | Separate chaining vs open addressing (linear probing, tombstones), the load factor, resizing and rehashing at amortized O(1), the O(N) worst case and hash flooding, the `equals`/`hashCode` contract inside a bucket |
 | 3 | Hashing patterns | Frequency maps, two-sum with a map of complements, grouping by a computed key (anagrams), sets for membership and deduplication, an array of 26 counters vs a map, trading space for time. **Compare** |
 | C1 | **Build checkpoint** (60 min) | `ChainedHashMap<K, V>` with `put`, `get`, `remove` and resizing at a load factor, with your own tests, including a key type with a deliberately bad `hashCode` |
-| 4 | Prefix sums | Prefix arrays and O(1) range sums, a prefix sum plus a hash map for "subarray sum equals k" in O(N), why a sliding window fails on negative numbers, 2D prefix sums |
+| 4 | Prefix sums | Prefix arrays and O(1) range sums, a prefix sum plus a hash map for "subarray sum equals k" in O(N), why a sliding window fails on negative numbers, 2D prefix sums; difference arrays, the reverse idea: O(1) per range update (add at the start, subtract just after the end), then one prefix-sum pass for the final values |
 | 5 | Binary search invariants | The sorted precondition, closed `[lo, hi]` vs half-open `[lo, hi)` and the loop condition each one needs, overflow-safe midpoints (Java's `int` wraps silently), lower and upper bounds, `Arrays.binarySearch`'s negative result, the 2-element trace (**prove it**). **Bug hunt**: the loop that never ends |
 | 6 | Binary search on the answer | A monotonic feasibility predicate over the answer space, choosing the bounds, Koko eating bananas and shipping packages within D days, O(N log range); one realistic interview problem guided from its brute-force bottleneck |
+| 7 | Binary search on matrices and rotated arrays | A fully sorted matrix searched as one long array in O(log(M × N)), a matrix with sorted rows and sorted columns searched from the top-right corner in O(M + N), and why each method needs its own kind of order (**Compare**); a rotated sorted array: finding the minimum, then a target, because at least one half is always sorted, and why duplicates can push it to O(N) |
 | C2 | **Build checkpoint** (60 min) | Lower-bound and upper-bound binary search with your own tests (empty, 1 and 2 elements, all equal, the target missing at either end), plus one "binary search on the answer" problem; the running total reaches 8 problems |
 
 </div>
@@ -642,6 +646,9 @@ You learn how a hash table really works, then two tools that turn slow scans int
 - [Binary Search](/synapse/dsa-helmsman/algorithms/binary-search/binary-search/binary-search) (DSA Helmsman, private)
 - [Lower Bound](/synapse/dsa-helmsman/algorithms/binary-search/lower-bound/lower-bound) (DSA Helmsman, private)
 - [Pattern Minimum Predicate Search](/synapse/dsa-helmsman/algorithms/binary-search/pattern-minimum-predicate-search/pattern-minimum-predicate-search) (DSA Helmsman, private)
+- [2D Binary Search](/synapse/dsa-helmsman/algorithms/binary-search/2d-binary-search/2d-binary-search) (DSA Helmsman, private)
+- [Staircase Search](/synapse/dsa-helmsman/algorithms/binary-search/staircase-search/staircase-search) (DSA Helmsman, private)
+- [Sorted Rotated Array](/synapse/dsa-helmsman/algorithms/binary-search/sorted-rotated-array/sorted-rotated-array) (DSA Helmsman, private)
 
 **Build:** your own hash map with chaining and resizing, lower-bound and upper-bound binary search, and 8 problems. At least one of the problems is a "binary search on the answer".
 
@@ -650,7 +657,7 @@ You learn how a hash table really works, then two tools that turn slow scans int
 You learn the linear structures, and the pointer tricks that interviewers like to ask about.
 
 <details>
-<summary><strong>Lesson plan:</strong> 6 lessons and 2 build checkpoints</summary>
+<summary><strong>Lesson plan:</strong> 7 lessons and 2 build checkpoints</summary>
 
 <div>
 
@@ -663,6 +670,7 @@ You learn the linear structures, and the pointer tricks that interviewers like t
 | 4 | Stacks, queues and circular buffers | LIFO and FIFO, `ArrayDeque` as a stack and as a queue (and why not `Stack`), a circular buffer with head, tail and count (modular arithmetic), telling full from empty, expression parsing: balanced brackets and evaluating postfix |
 | 5 | Monotonic stacks | The decreasing-stack invariant, next greater element, why each element is pushed and popped at most once so the whole pass is O(N) (**prove it**), the largest rectangle in a histogram |
 | 6 | Monotonic deques | The sliding-window maximum with a deque, keeping the invariant at both ends, vs a heap at O(N log k). **Compare**; one interview medium with a monotonic stack, guided without spoilers |
+| 7 | Designing a structure: min stack and LFU cache | Combining simple structures so that every operation is O(1): a stack that also returns its minimum (store the minimum so far with each element); an LRU cache from a hash map plus a doubly linked list, as the stepping stone; an LFU cache with one list per use count and the lowest count tracked, where ties evict the least recently used key |
 | C2 | **Build checkpoint** (60 min) | A generic fixed-capacity `CircularQueue<T>` with your own tests (wrap-around, full, empty, capacity 1); the running total reaches 6 monotonic-stack problems |
 
 </div>
@@ -679,6 +687,8 @@ You learn the linear structures, and the pointer tricks that interviewers like t
 - [Queues: First In, First Out](/synapse/dsa-helmsman/linear-structures/queues/introduction-to-queues/introduction-to-queues) (DSA Helmsman, private)
 - [Pattern Next Closest Occurrence](/synapse/dsa-helmsman/linear-structures/stacks/pattern-next-closest-occurance/pattern-next-closest-occurance) (DSA Helmsman, private)
 - [Pattern: Monotonic Deque](/synapse/dsa-helmsman/linear-structures/queues/pattern-monotonic-deque/pattern-monotonic-deque) (DSA Helmsman, private)
+- [Design a Min Stack](/synapse/dsa-helmsman/linear-structures/stacks/design/problems/design-a-min-stack/design-a-min-stack) (DSA Helmsman problem, private)
+- [Design an LFU Cache](/synapse/dsa-helmsman/linear-structures/hashing/design/problems/lfu-cache/lfu-cache) (DSA Helmsman problem, private)
 
 **Build:** a linked list with reversal and cycle detection, a fixed-size circular queue, and 6 monotonic-stack problems.
 
@@ -687,7 +697,7 @@ You learn the linear structures, and the pointer tricks that interviewers like t
 You learn to think recursively, then use that on trees, heaps and prefix trees (tries).
 
 <details>
-<summary><strong>Lesson plan:</strong> 7 lessons and 2 build checkpoints</summary>
+<summary><strong>Lesson plan:</strong> 8 lessons and 2 build checkpoints</summary>
 
 <div>
 
@@ -699,8 +709,9 @@ You learn to think recursively, then use that on trees, heaps and prefix trees (
 | 4 | Binary search trees | The ordering invariant, search, insert and delete (three cases, the successor), the validation trap of checking only a node's children (**prove it**), skewed trees and O(N), AVL and red-black intuition, rotations, `TreeMap`. **Bug hunt**: a validator that accepts a broken tree |
 | C1 | **Build checkpoint** (60 min) | `BinarySearchTree<K extends Comparable<K>>` with insert, contains, delete, in-order traversal and `isValid`, with your own tests, including the counterexample from Lesson 4 |
 | 5 | Tries | Children as an array vs a map (the memory trade-off), insert, search and `startsWith`, autocomplete by collecting a subtree, wildcard search, prefix queries vs a `HashMap` or a sorted set |
-| 6 | Heaps | A complete binary tree in an array (2i + 1, 2i + 2, (i - 1) / 2), sift-up and sift-down, O(log N) insert and extract, why bottom-up `heapify` is O(N), `PriorityQueue` (a min-heap by default, a comparator for max) |
+| 6 | Heaps | A complete binary tree in an array (2i + 1, 2i + 2, (i - 1) / 2), sift-up and sift-down, O(log N) insert and extract, why bottom-up `heapify` is O(N), `PriorityQueue` (a min-heap by default, a comparator for max); heapsort: build a max-heap in place, then move the root to the end again and again, O(N log N) even in the worst case with O(1) extra space, but not stable |
 | 7 | Heap patterns | Top-K with a size-k heap, merging k sorted lists, two heaps for a running median (the balance invariant). **Compare**: sort vs heap vs quickselect for top-K; then a two-heaps or trie design problem, with time and space explained before any Java |
+| 8 | Two trees at once, and building a tree | Walking two trees together with one recursive call per pair of nodes (same tree, symmetric tree, subtree of another tree); rebuilding a tree from its preorder and inorder traversals, with a map of inorder positions for O(N), and why preorder alone is not enough (**prove it**); serializing a tree with markers for missing children, and reading it back |
 | C2 | **Build checkpoint** (60 min) | `MinHeap<T>` with sift-up, sift-down and bottom-up `heapify`, and a running-median class built on two heaps, both with your own tests; the running total reaches 8 tree problems (implementing a trie counts as one) |
 
 </div>
@@ -716,6 +727,9 @@ You learn to think recursively, then use that on trees, heaps and prefix trees (
 - [Tries: Looking Up Words by Prefix](/synapse/dsa-helmsman/trees-and-graphs/tries/introduction-to-tries) (DSA Helmsman, private)
 - [Heaps and Priority Queues](/synapse/dsa-helmsman/trees-and-graphs/heaps/introduction-to-heaps/introduction-to-heaps) (DSA Helmsman, private)
 - [Pattern Top K Elements](/synapse/dsa-helmsman/trees-and-graphs/heaps/pattern-top-k-elements/pattern-top-k-elements) (DSA Helmsman, private)
+- [Heapsort](/synapse/dsa-helmsman/trees-and-graphs/heaps/heapsort/heapsort) (DSA Helmsman, private)
+- [Pattern Simultaneous Tree Traversal](/synapse/dsa-helmsman/trees-and-graphs/binary-trees/pattern-simultaneous-traversal/pattern-simultaneous-traversal) (DSA Helmsman, private)
+- [Constructing a Binary Tree](/synapse/dsa-helmsman/trees-and-graphs/binary-trees/constructing-a-binary-tree/constructing-a-binary-tree) (DSA Helmsman, private)
 
 **Build:** a binary search tree, a min-heap, a running-median class, and 8 tree problems. A trie counts as one of them.
 
@@ -839,7 +853,7 @@ You build a small coding agent: a program that lets a language model call tools 
 
 | # | Lesson | What it covers |
 | --- | --- | --- |
-| 1 | When greedy works | The greedy-choice property and optimal substructure, change-making with coins {1, 3, 4} for 6 (**prove it**), the exchange argument (activity selection), finding the counterexample to a greedy idea that looks right |
+| 1 | When greedy works | The greedy-choice property and optimal substructure, change-making with coins {1, 3, 4} for 6 (**prove it**), the exchange argument (activity selection), finding the counterexample to a greedy idea that looks right; reachability: the jump game in O(N) by tracking the farthest index you can reach, then the fewest jumps |
 | 2 | Intervals and sweep lines | Sorting by start vs by end, merging and inserting intervals, removing the fewest overlaps (greedy by end), meeting rooms II with a min-heap vs a sweep over +1 and -1 events. **Bug hunt**: the order of events at equal times |
 | 3 | String matching I | Naive matching in O(N × M), Rabin-Karp's rolling polynomial hash, modular arithmetic without overflowing a `long`, spurious hits and verifying them, choosing the base and the modulus |
 | 4 | String matching II: KMP | The prefix function (LPS array) built by hand for `"ABABAC"`, the search that never moves back in the text, why the whole match runs in O(N + M) |
@@ -856,6 +870,7 @@ You build a small coding agent: a program that lets a language model call tools 
 **On Synapse**
 
 - [Greedy Algorithms: When the Local Choice Is Safe](/synapse/dsa-helmsman/algorithms/greedy/introduction-to-greedy-algorithms) (DSA Helmsman, private)
+- [Jump Game II](/synapse/dsa-helmsman/algorithms/greedy/pattern-reachability/problems/jump-game-ii/jump-game-ii) (DSA Helmsman problem, private)
 - [Pattern Interval Merging](/synapse/dsa-helmsman/algorithms/intervals/pattern-interval-merging/pattern-interval-merging) (DSA Helmsman, private)
 - [Pattern Maximum Overlap](/synapse/dsa-helmsman/algorithms/intervals/pattern-maximum-overlap/pattern-maximum-overlap) (DSA Helmsman, private)
 - [String Matching: Rolling Hash, Prefix Function and Z-Array](/synapse/dsa-helmsman/advanced-topics/string-matching/introduction-to-string-matching) (DSA Helmsman, private)
@@ -1761,7 +1776,7 @@ The capstone keeps growing in U37 and in U40 to U43.
 ★ Expert unit. You learn dynamic programming, the last big algorithm topic. Then you practice every kind of interview and start applying.
 
 <details>
-<summary><strong>Lesson plan:</strong> 13 lessons and 4 build checkpoints</summary>
+<summary><strong>Lesson plan:</strong> 15 lessons and 4 build checkpoints</summary>
 
 <div>
 
@@ -1769,7 +1784,9 @@ The capstone keeps growing in U37 and in U40 to U43.
 | --- | --- | --- |
 | 1 | The dynamic programming framework | Overlapping subproblems and optimal substructure, the state in plain English ("what does `dp[i]` mean?"), the recurrence, base cases, memoized top-down → bottom-up table → space-optimized |
 | 2 | Linear DP and knapsack | House robber, coin change (number of ways vs fewest coins; greedy's failure from U14), 0/1 knapsack from 2D to 1D with a backwards loop, unbounded knapsack with a forwards loop |
+| 2b | Grid DP and the longest increasing subsequence | Counting paths in a grid (with obstacles too), the cheapest path, the largest square of 1s, one row instead of a table; the longest increasing subsequence with `dp[i]` as the best length that ends at `i` in O(N²), then O(N log N) with a `tails` array and the lower bound from U08, and why `tails` is not the subsequence itself (**prove it**) |
 | 3 | Two-string DP | Longest common subsequence and edit distance, filling and reading the table, what `dp[i][j]` means (**prove it**), two rows instead of a table |
+| 3b | Palindrome DP | Subsequence vs substring; the longest palindromic subsequence with `dp[i][j]` over a range of the string, or as the longest common subsequence of the string and its reverse, and the fewest insertions that make a palindrome; the longest palindromic substring. **Compare**: a DP table vs expanding around each center, both O(N²) in time, but O(N²) vs O(1) in extra space |
 | 4 | State-machine, interval and tree DP | Stock trading with a cooldown as states, interval DP (burst balloons: choose the last one), tree DP returning a pair (house robber III) |
 | C1 | **Build checkpoint** (60 min) | Three classic DP problems, each written memoized, tabulated and space-optimized, with your own tests, and each version's cost against your prediction. **Compare** |
 | 5 | Bit manipulation | AND, OR, XOR and shifts, XOR tricks, `n & (n - 1)`, setting, clearing and testing bits, `>>` vs `>>>`, `Integer.bitCount`. **Bug hunt**: a signed shift |
@@ -1800,8 +1817,12 @@ The capstone keeps growing in U37 and in U40 to U43.
 
 - [Dynamic Programming: Memoization and Tabulation](/synapse/dsa-helmsman/advanced-topics/dynamic-programming/introduction-to-dp) (DSA Helmsman, private)
 - [0/1 Knapsack](/synapse/dsa-helmsman/advanced-topics/dynamic-programming/0-1-knapsack/0-1-knapsack) (DSA Helmsman, private)
+- [Unique Paths in a Grid](/synapse/dsa-helmsman/advanced-topics/dynamic-programming/pattern-2d-grid/problems/grid-unique-paths/grid-unique-paths) (DSA Helmsman problem, private)
+- [Longest Increasing Subsequence](/synapse/dsa-helmsman/advanced-topics/dynamic-programming/longest-increasing-subsequence/longest-increasing-subsequence) (DSA Helmsman, private)
 - [Longest Common Subsequence](/synapse/dsa-helmsman/advanced-topics/dynamic-programming/longest-common-subsequence/longest-common-subsequence) (DSA Helmsman, private)
 - [Edit Distance](/synapse/dsa-helmsman/advanced-topics/dynamic-programming/edit-distance/edit-distance) (DSA Helmsman, private)
+- [Longest Palindromic Subsequence](/synapse/dsa-helmsman/advanced-topics/dynamic-programming/longest-palindromic-subsequence/longest-palindromic-subsequence) (DSA Helmsman, private)
+- [Longest Palindromic Substring](/synapse/dsa-helmsman/advanced-topics/dynamic-programming/longest-palindromic-substring/longest-palindromic-substring) (DSA Helmsman, private)
 - [Matrix Chain Multiplication](/synapse/dsa-helmsman/advanced-topics/dynamic-programming/matrix-chain-multiplication/matrix-chain-multiplication) (DSA Helmsman, private)
 - [Bit Manipulation: Representation, Operators and Tricks](/synapse/dsa-helmsman/algorithms/bit-manipulation/introduction-to-bits-and-tricks) (DSA Helmsman, private)
 - [The Delivery Framework](/synapse/system-design-from-first-principles/interview-playbook/delivery-framework) (System Design)
