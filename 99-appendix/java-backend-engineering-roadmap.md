@@ -8,7 +8,7 @@ essential: false
 
 **Last updated:** 30 Dec 2026 · **Links checked:** 28 Dec 2026 ([details](#about-the-links))
 
-This is the plan behind the book. It has 47 units, and it takes you from your first Java program to Senior, Staff and Principal engineer work. Phase 1 is a Java-only version of the boot.dev backend path, plus the computer science that path leaves out. The later phases go beyond it.
+This is the plan behind the book. It has 47 units (U39 comes in two parts), and it takes you from your first Java program to Senior, Staff and Principal engineer work. Phase 1 is a Java-only version of the boot.dev backend path, plus the computer science that path leaves out. The later phases go beyond it.
 
 Each unit tells you four things:
 
@@ -30,10 +30,10 @@ Click a unit to jump to it. A star (★) marks an expert unit: expect it to take
 | **[Phase 1](#phase-1-java-backend-foundations): Java backend foundations.** Goal: a job-ready backend developer | Five stages, below |
 | [Stage 1: Java foundations](#stage-1-java-foundations-u01-u06) | [U01 Java from zero](#u01-java-from-zero) · [U02 Linux and Git](#u02-linux-git-and-how-programs-run) · [U03 Log analyzer](#u03-log-analyzer-build) · [U04 OOP and SOLID](#u04-oop-modern-java-and-solid) · [U05 Key-value store](#u05-key-value-store-build) · [U06 Functional Java and testing](#u06-functional-java-build-tools-and-testing) |
 | [Stage 2: Algorithms, collections and an AI agent](#stage-2-algorithms-collections-and-an-ai-agent-u07-u14) | [U07 Complexity and arrays](#u07-complexity-arrays-and-two-pointers) · [U08 Hashing and binary search](#u08-hashing-prefix-sums-and-binary-search) · [U09 Lists, stacks and queues](#u09-linked-lists-stacks-queues-and-monotonic-structures) · [U10 Trees and heaps](#u10-trees-heaps-and-tries) · [U11 Java collections](#u11-java-collections-under-the-hood) · [U12 AI agent](#u12-ai-agent-build) · [U13 Graphs ★](#u13-graphs-and-backtracking) · [U14 Greedy and strings ★](#u14-greedy-intervals-strings-and-range-queries) |
-| [Stage 3: Projects, operating systems and networking](#stage-3-projects-operating-systems-and-networking-u15-u21) | [U15 Site generator](#u15-site-generator-and-personal-project) · [U16 Concurrency in the OS ★](#u16-cpu-scheduling-and-concurrency-in-the-os) · [U17 Virtual memory ★](#u17-virtual-memory-allocators-and-containers) · [U18 File systems ★](#u18-file-systems-and-async-io) · [U19 TCP](#u19-network-foundations-and-tcp) · [U20 DNS and HTTP clients](#u20-congestion-control-nat-dns-and-http-clients) · [U21 HTTP/2, HTTP/3 and TLS](#u21-http2-http3-tls-and-grpc-plus-the-pokedex-build) |
+| [Stage 3: Projects, operating systems and networking](#stage-3-projects-operating-systems-and-networking-u15-u21) | [U15 Site generator](#u15-site-generator-and-personal-project) · [C refresher](#c-refresher-before-u16) · [U16 Concurrency in the OS ★](#u16-cpu-scheduling-and-concurrency-in-the-os) · [U17 Virtual memory ★](#u17-virtual-memory-allocators-and-containers) · [U18 File systems ★](#u18-file-systems-and-async-io) · [U19 TCP](#u19-network-foundations-and-tcp) · [U20 DNS and HTTP clients](#u20-congestion-control-nat-dns-and-http-clients) · [U21 HTTP/2, HTTP/3 and TLS](#u21-http2-http3-tls-and-grpc-plus-the-pokedex-build) |
 | [Stage 4: Databases](#stage-4-databases-u22-u25) | [U22 Core SQL](#u22-relational-model-and-core-sql) · [U23 Analytical SQL](#u23-analytical-sql) · [U24 Storage engines ★](#u24-storage-engines-and-indexing) · [U25 Query plans and vector search ★](#u25-query-execution-explain-analyze-and-vector-search) |
 | [Stage 5: Job-ready backend engineer](#stage-5-job-ready-backend-engineer-u26-u34) | [U26 Spring Boot](#u26-spring-boot-apis-and-clean-architecture) · [U27 Spring and Hibernate internals ★](#u27-spring-and-hibernate-under-the-hood) · [U28 Storage and Docker](#u28-storage-cdns-and-docker) · [U29 Web security](#u29-web-security) · [U30 Caching and messaging](#u30-scale-basics-caching-messaging-and-redis) · [U31 Design patterns](#u31-design-patterns) · [U32 Testing strategy](#u32-testing-strategy) · [U33 Capstone ★](#u33-ai-assisted-development-and-the-capstone) · [U34 Interviews ★](#u34-interview-readiness) |
-| **[Phase 2](#phase-2-senior-engineer-u35-u43): Senior engineer.** Goal: own production systems end to end | [U35 JVM and garbage collection ★](#u35-jvm-architecture-and-garbage-collection) · [U36 Modern concurrency ★](#u36-the-java-memory-model-and-modern-concurrency) · [U37 Performance ★](#u37-diagnostics-performance-method-and-the-kernel-network-stack) · [U38 Production databases ★](#u38-transactions-and-production-databases) · [U39 Distributed data ★](#u39-distributed-data-and-consensus) · [U40 Resilience ★](#u40-resilience-and-observability) · [U41 Cloud and Kubernetes ★](#u41-cloud-kubernetes-and-infrastructure-as-code) · [U42 Code review](#u42-code-review-refactoring-and-open-source) · [U43 Architecture ★](#u43-architecture-and-api-evolution) |
+| **[Phase 2](#phase-2-senior-engineer-u35-u43): Senior engineer.** Goal: own production systems end to end | [U35 JVM and garbage collection ★](#u35-jvm-architecture-and-garbage-collection) · [U36 Modern concurrency ★](#u36-the-java-memory-model-and-modern-concurrency) · [U37 Performance ★](#u37-diagnostics-performance-method-and-the-kernel-network-stack) · [U38 Production databases ★](#u38-transactions-and-production-databases) · [U39A Distributed data ★](#u39a-distributed-data-and-consensus) · [U39B Data in motion ★](#u39b-data-in-motion-events-transactions-and-pipelines) · [U40 Resilience ★](#u40-resilience-and-observability) · [U41 Cloud and Kubernetes ★](#u41-cloud-kubernetes-and-infrastructure-as-code) · [U42 Code review](#u42-code-review-refactoring-and-open-source) · [U43 Architecture ★](#u43-architecture-and-api-evolution) |
 | **[Phase 3](#phase-3-staff-engineer-u44-u46): Staff engineer.** Goal: lead technical direction across teams | [U44 System design ★](#u44-system-design-at-staff-level) · [U45 Incident labs ★](#u45-cross-domain-incident-labs) · [U46 Staff skills](#u46-staff-skills-writing-influence-and-multiplying-others) |
 | **[Phase 4](#phase-4-principal-engineer-u47): Principal engineer.** Goal: set technical strategy for the whole organization | [U47 Technical strategy](#u47-principal-technical-strategy) |
 
@@ -58,7 +58,7 @@ A phase or unit is finished when you can do what it describes, not after a set a
 
 ### How to read a unit
 
-Open **Lesson plan** in a unit to see its lessons, in order. The rows named C1, C2 and so on are **build checkpoints**: you stop reading and build something for about an hour. A letter after a number, as in 2b, marks a lesson that was added later, so that the other lessons keep their numbers.
+Open **Lesson plan** in a unit to see its lessons, in order. The rows named C1, C2 and so on are **build checkpoints**: you stop reading and build something for about an hour. A lesson that was added later takes the next free number, so a table can show Lesson 10 right after Lesson 5. Follow the rows from top to bottom.
 
 The lesson plans use four short labels:
 
@@ -75,21 +75,21 @@ Four more conventions:
 
 - **On Synapse** lists lessons from other books on this site: Java, SQL, Low Level Design, System Design and DSA Helmsman. They give you a second explanation of the same topics. DSA Helmsman is a private book: you must sign in to read it, and its owner must have given you access.
 - **Tests.** In U01 to U05, start from tests that someone else wrote from the project's spec. An AI agent can do this for you. From U06 on, you write your own tests.
-- **Comparisons with C are optional.** Skip them if you don't know C. If you want them, refresh your C before U16.
+- **You don't need C before U16.** Skip any comparison with C until then. U16 to U21 use a little C, and the [C refresher](#c-refresher-before-u16) teaches it from scratch.
 - **Projects come back.** You extend the log analyzer, the key-value store, the API and the capstone over many units, so keep each one in its own Git repository.
 
 ### Daily practice alongside the units
 
 | When | What to practice |
 | --- | --- |
-| U01 to U06 | Exercism Java exercises, about 2 to 3 a day. The goal is 25 by the end of U01 |
+| U01 to U06 | 2 or 3 short Java drills per lesson, about 20 minutes in all: one on the new topic, one on a mistake you made before, and one where you find the test input that exposes a bug. An AI agent can write them for you |
 | U07 to U10 | 2 problems a day in the unit's own patterns. Don't time yourself until a pattern makes sense |
 | U11 and U12 | 2 problems a day, mixing the patterns of U07 to U10 |
 | U13 and U14 | 2 problems a day in the unit's own patterns |
 | After U14 | A mix of all patterns, plus dynamic programming, which U34 teaches in full |
 | After U10 | One mock coding interview a week |
 | After U31 | Alternate mock coding interviews with mock low-level design interviews |
-| After U33 | Add a mock system design interview every other week. From U39 on, aim for Senior or Staff level |
+| After U33 | Add a mock system design interview every other week. From U39B on, aim for Senior or Staff level |
 
 ### Using AI while you learn
 
@@ -154,7 +154,7 @@ Your lowest scores are your syllabus. The last column takes you to the units tha
 | Code review and legacy code | Senior |  | Gives reviews that teach; refactors untested code safely | [U42](#u42-code-review-refactoring-and-open-source) |
 | Architecture and API evolution | Senior |  | Draws service boundaries and changes APIs without breaking clients | [U43](#u43-architecture-and-api-evolution) |
 | Messaging and caching (Kafka, RabbitMQ, Redis) | Senior |  | Handles ordering, retries and idempotency correctly | [U30](#u30-scale-basics-caching-messaging-and-redis) |
-| Distributed systems fundamentals | Senior |  | Explains consistency, replication and partitioning trade-offs | [U39](#u39-distributed-data-and-consensus) |
+| Distributed systems fundamentals | Senior |  | Explains consistency, replication and partitioning trade-offs | [U39A](#u39a-distributed-data-and-consensus) and [U39B](#u39b-data-in-motion-events-transactions-and-pipelines) |
 | Observability and operations | Senior |  | Sets SLOs, builds dashboards, leads incident reviews | [U40](#u40-resilience-and-observability), [U45](#u45-cross-domain-incident-labs) |
 | System design at scale | Staff |  | Leads design reviews across several teams | [U44](#u44-system-design-at-staff-level) |
 | Technical writing (design docs, RFCs, ADRs) | Staff |  | Docs regularly drive decisions across teams | [U46](#u46-staff-skills-writing-influence-and-multiplying-others) |
@@ -218,7 +218,7 @@ Phase 1 has five stages and 34 units. In each unit, use the resource marked **Pr
 
 ## Stage 1: Java foundations (U01-U06)
 
-This stage turns you from someone who writes Java into someone who designs with it. Before you start, install [Eclipse Temurin JDK 25](https://adoptium.net/temurin/releases) (the current LTS release) and IntelliJ IDEA Community.
+This stage turns you from someone who writes Java into someone who designs with it. Before you start, install [Eclipse Temurin JDK 25](https://adoptium.net/temurin/releases) (the current LTS release) and [IntelliJ IDEA](https://www.jetbrains.com/idea/download/). Since version 2025.3 there is [one IntelliJ IDEA](https://blog.jetbrains.com/idea/2025/12/intellij-idea-unified-release/) instead of separate Community and Ultimate downloads, and its free features are enough here.
 
 ### U01 Java from zero
 
@@ -240,18 +240,18 @@ You learn the language from the ground up: types, control flow, methods, arrays,
 | 6 | [Stack, heap and references](/synapse/from-bytes-to-backends/java-from-zero/u01-l06-stack-heap-and-references) | What lives where, references vs pointers, `null` and `NullPointerException`, GC vs `malloc`/`free`, how Java still leaks |
 | 7 | [Java is always pass-by-value](/synapse/from-bytes-to-backends/java-from-zero/u01-l07-pass-by-value) | The swap puzzle; mutating through a reference vs reassigning it (**prove it**). **Bug hunt** |
 | 8 | [`static`, `final`, access modifiers, immutability](/synapse/from-bytes-to-backends/java-from-zero/u01-l08-static-final-immutability) | `final` on primitives vs references, immutable classes, defensive copies |
-| C2 | **Build checkpoint** (60 min) | Restructure the CLI into methods and a small class with private, `final` fields where they fit, driven from `main` with fixed inputs (0, 1 and many); 15 Exercism exercises done so far |
+| C2 | **Build checkpoint** (60 min) | Restructure the CLI into methods and a small class with private, `final` fields where they fit, driven from `main` with fixed inputs (0, 1 and many) |
 | 9 | [Strings I: identity vs equality](/synapse/from-bytes-to-backends/java-from-zero/u01-l09-strings-identity-vs-equality) | String immutability, `==` vs `.equals()`, the string pool, `new String("abc")`, wrappers, autoboxing, the `Integer` cache |
 | 10 | Strings II: building text | Compact strings, `+=` in a loop vs `StringBuilder`, text blocks, formatting. **Compare** |
 | 11 | Arrays and `ArrayList` | Arrays in memory (fixed length, bounds-checked, `length` stored with the array), `Arrays` utilities, `ArrayList`, iterating, searching, sorting, `remove(int)` vs `remove(Object)`. **Bug hunt** |
 | 12 | Input, output and the CLI design | `Scanner`, `printf`, command-line arguments, and the input and output design for C3 |
-| C3 | **Build checkpoint** (60 min) | Finish the CLI: input from `Scanner` and command-line arguments, a list of records, `printf` output, about 100 lines in all; 25 Exercism exercises done so far |
+| C3 | **Build checkpoint** (60 min) | Finish the CLI: input from `Scanner` and command-line arguments, a list of records, `printf` output, about 100 lines in all |
 
 </div>
 
 </details>
 
-**Choose your main course.** This choice also covers U04 and U06, so pick once:
+**Optional extra courses.** This book's lessons are the main course for U01, U04 and U06. If a lesson isn't in the book yet, or you want more practice or a second explanation, pick one of these:
 
 | Option | Cost | How current | Best for |
 | --- | --- | --- | --- |
@@ -259,7 +259,7 @@ You learn the language from the ground up: types, control flow, methods, arrays,
 | [Hyperskill Java Developer track](https://hyperskill.org/courses/17-java-developer) (JetBrains Academy) | Free to start; full access and certificates are paid | Current platform that runs inside IntelliJ; the course page doesn't state a Java version | A structured, interactive course on current tooling |
 | [Dev.java](https://dev.java/learn/) plus the [Exercism Java track](https://exercism.org/tracks/java) | Free | Official Oracle tutorials, kept current | Self-directed learners who want free and current |
 
-Whichever you choose, learn the newest language features (records, `var`, switch expressions, sealed types) from Dev.java.
+For the newest language features (records, `var`, switch expressions, sealed types), Dev.java is the reference to trust.
 
 **Also useful**
 
@@ -275,7 +275,7 @@ Whichever you choose, learn the newest language features (records, `var`, switch
 - [The Collections Framework](/synapse/programming-languages/java/core-libraries/the-collections-framework) (Java)
 - [Input & Output](/synapse/programming-languages/java/first-steps/input-and-output) (Java)
 
-**Practice:** finish the first four parts of your main course (MOOC Parts 1-4 or the equivalent) and 25 Exercism exercises.
+**Practice:** the exercises in each lesson, a few short drills, and the build checkpoints. Exercism and the MOOC are optional extra practice.
 
 **Done when:** you can write a 100-line program with methods, loops and lists without a tutorial.
 
@@ -414,7 +414,7 @@ You learn to design with objects: classes, interfaces, records, sealed types, ge
 
 **Resources**
 
-- **Primary:** your main course from [U01](#u01-java-from-zero). In the Helsinki MOOC, that means Parts 4-6 and 8-11, which are heavily object-oriented.
+- **Primary:** this book's lessons, as they are published. Until then, use the Dev.java pages below. For extra practice, Parts 4-6 and 8-11 of the Helsinki MOOC from [U01](#u01-java-from-zero) are heavily object-oriented.
 - Dev.java: [Classes and Objects](https://dev.java/learn/language/oop/classes-objects/), [Records](https://dev.java/learn/language/oop/records/), [Inheritance](https://dev.java/learn/language/oop/inheritance/), [Interfaces](https://dev.java/learn/language/oop/interfaces/), [Generics](https://dev.java/learn/language/fp/generics/).
 - [Effective Java, 3rd edition (Joshua Bloch)](https://www.informit.com/store/effective-java-9780134685991): the standard book on writing good Java. Read the chapters on creating objects, classes and interfaces, and generics.
 - [Refactoring Guru: Design Patterns in Java](https://refactoring.guru/design-patterns/java): clear diagrams and Java code for every classic pattern.
@@ -471,7 +471,7 @@ This project replaces boot.dev's Asteroids game. A game spends most of its effor
 - **Thread safety** for a background expiry thread, including an atomic `INCR` ([U16](#u16-cpu-scheduling-and-concurrency-in-the-os)).
 - **A crash-safe append-only log**, flushed to disk with [`FileChannel.force`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/channels/FileChannel.html) ([U18](#u18-file-systems-and-async-io)). [Redis persistence](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/) compares the fsync policies `always`, `everysec` and `no`.
 - **A TCP server**, optionally speaking Redis's own protocol ([RESP specification](https://redis.io/docs/latest/develop/reference/protocol-spec/)) so that `redis-cli` can connect ([U19](#u19-network-foundations-and-tcp)).
-- **Sharding** across several instances with consistent hashing ([U39](#u39-distributed-data-and-consensus)).
+- **Sharding** across several instances with consistent hashing ([U39A](#u39a-distributed-data-and-consensus)).
 
 ### U06 Functional Java, build tools and testing
 
@@ -487,7 +487,7 @@ You learn lambdas, streams and pattern matching. You also pick up the profession
 | 1 | Lambdas and functional interfaces | Functional interfaces and `@FunctionalInterface`, `Function`, `Predicate`, `Supplier`, `Consumer`, `BiFunction`, `UnaryOperator`; lambda syntax, capturing effectively final variables, the four kinds of method reference, higher-order functions (`andThen`, `compose`) |
 | 2 | Lambdas under the hood | An anonymous class compiles to its own `.class` file, while a lambda compiles to `invokedynamic` and `LambdaMetafactory` spins a hidden class at run time (`javap -c`); capturing vs non-capturing lambdas; `this` in a lambda vs in an anonymous class |
 | 3 | Streams I: pipelines and laziness | Source, intermediate and terminal operations; `map`, `filter`, `flatMap`, `sorted`, `distinct`, `limit`, `reduce`, `collect`; laziness and short-circuiting (the execution order of a `filter` → `map` → `findFirst` pipeline: **prove it**), stateless vs stateful operations, a stream is used once. **Bug hunt** |
-| 4 | Streams II: collectors and parallel streams | `groupingBy` with downstream collectors (`counting`, `mapping`), `partitioningBy`, `toMap` and its merge function, sorting map entries, primitive streams and the cost of boxing, when a plain loop is clearer, `parallelStream()` starving `ForkJoinPool.commonPool()`. **Compare**: loop vs stream |
+| 4 | Streams II: collectors and parallel streams | `groupingBy` with downstream collectors (`counting`, `mapping`), `partitioningBy`, `toMap` and its merge function, sorting map entries, primitive streams and the cost of boxing, when a plain loop is clearer, `parallelStream()` starving `ForkJoinPool.commonPool()`; stream gatherers (Java 24) for steps `map` and `filter` can't express, such as `Gatherers.windowFixed`. **Compare**: loop vs stream |
 | C1 | **Build checkpoint** (60 min) | Rewrite the log analyzer's counting and top-10 report with streams only (`groupingBy`, `counting`, `sorted`, `limit`), keeping U03's tests green |
 | 5 | Optional, immutability and functional style | `Optional` for return values (not fields or parameters), `orElse` vs `orElseGet`, `map` and `flatMap`; `List.of` and `copyOf` vs `Collections.unmodifiableList` views; records as immutable data; pure functions and side effects; recursion (base case, call stack, `StackOverflowError`, no tail-call elimination in Java) |
 | 6 | Pattern matching and the expression problem | `instanceof` patterns, `switch` patterns over sealed types, nested record patterns, guards; a method on each type vs one `switch` over all the types: which makes adding a type easy and which makes adding an operation easy. **Compare** |
@@ -509,13 +509,14 @@ You learn lambdas, streams and pattern matching. You also pick up the profession
 
 - **Primary:** Dev.java: [Lambda Expressions](https://dev.java/learn/language/fp/lambdas/), [Collections and Streams](https://dev.java/learn/api/collections-and-streams/), [Using Pattern Matching](https://dev.java/learn/language/fp/pattern-matching/), [Refactoring to the Functional Style](https://dev.java/learn/language/fp/refactoring-to-functional-style/).
 - [Modern Java in Action (Manning)](https://www.manning.com/books/modern-java-in-action): the best book on streams and lambdas. It dates from 2018 and covers up to Java 10, so take newer features from Dev.java.
+- [Oracle: Stream Gatherers](https://docs.oracle.com/en/java/javase/24/core/stream-gatherers.html): the built-in gatherers, and how to write your own.
 
 **Resources for build tools and testing**
 
 - **Primary:** [Gradle Beginner Tutorial](https://docs.gradle.org/current/userguide/part1_gradle_init.html) plus the [JUnit user guide](https://junit.org/) and [Mockito](https://site.mockito.org/) documentation.
 - [Maven in 5 Minutes](https://maven.apache.org/guides/getting-started/maven-in-five-minutes.html). Learn to read a Maven build even if you use Gradle, because many employers and open-source projects use Maven.
 - Dev.java: [Annotations and Exceptions](https://dev.java/learn/language/annotations-exceptions/), [Dates and Regular Expressions](https://dev.java/learn/api/date-time-regex/), [Modules](https://dev.java/learn/organizing/modules/).
-- [Helsinki Java MOOC](https://java-programming.mooc.fi/), Parts 12-14, for more practice.
+- [Helsinki Java MOOC](https://java-programming.mooc.fi/), Parts 12-14, as optional extra practice.
 
 **On Synapse**
 
@@ -746,8 +747,8 @@ You open up the JDK's own collections and read their source: `ArrayList`, `HashM
 | --- | --- | --- |
 | 1 | `ArrayList` vs `LinkedList` | `elementData`, size vs capacity, `grow` adding half the old capacity (`oldCapacity >> 1`), `System.arraycopy`, `modCount`, a comparison with your `DynamicArray`; why `LinkedList` is almost always slower: pointer chasing, cache misses and per-node overhead; exercise: annotate `ArrayList.grow` |
 | 2 | `HashMap` internals I | The `hash()` spreader (XOR with the upper 16 bits), `(n - 1) & hash` and why the capacity is a power of 2 (**prove it**), `tableSizeFor`, a walk through `putVal` and `getNode`; exercise: annotate `HashMap.putVal` |
-| 3 | `HashMap` internals II | The 0.75 load factor and the threshold, resizing by doubling and the lo/hi split, a bucket turning into a tree at 8 entries only once the table has 64 buckets (resizing first below that: **prove it**), back to a list at 6, hash flooding and why trees cap lookups at O(log N) |
-| 4 | `TreeMap`, `LinkedHashMap` and `PriorityQueue` | `NavigableMap` (`floorKey`, `ceilingKey`, `subMap`), the red-black tree behind `TreeMap`, a comparator inconsistent with `equals` (**Bug hunt**: the `TreeSet` that drops "duplicates"), insertion vs access order, `removeEldestEntry` for an LRU cache, `PriorityQueue`'s array heap and its unsorted iteration order |
+| 3 | `HashMap` internals II | The 0.75 load factor and the threshold, resizing by doubling and the lo/hi split, a bucket turning into a tree at 8 entries only once the table has 64 buckets (resizing first below that: **prove it**), back to a list at 6, hash flooding, and when trees cap lookups at O(log N): only if the colliding keys are `Comparable` (a missing key among equal hashes that aren't `Comparable` still means searching the whole tree) |
+| 4 | `TreeMap`, `LinkedHashMap` and `PriorityQueue` | The sequenced interfaces (Java 21: `SequencedCollection`, `getFirst`, `getLast`, `reversed`), `NavigableMap` (`floorKey`, `ceilingKey`, `subMap`), the red-black tree behind `TreeMap`, a comparator inconsistent with `equals` (**Bug hunt**: the `TreeSet` that drops "duplicates"), insertion vs access order, `removeEldestEntry` for an LRU cache, `PriorityQueue`'s array heap and its unsorted iteration order |
 | C1 | **Build checkpoint** (60 min) | Give the key-value store a maximum number of keys, evicting the least recently used with an access-ordered `LinkedHashMap`, with your own tests (which commands count as an access, expiry vs eviction); bring your annotations of `ArrayList.grow` and `HashMap.putVal` |
 | 5 | Thread safety, just enough | Two threads sharing a `HashMap` (lost updates, corrupted buckets), a lock for mutual exclusion with `synchronized`, compare-and-swap as one atomic hardware instruction, visibility in one sentence; the full depth comes in U16 and U36 |
 | 6 | `ConcurrentHashMap` | One global lock (`Collections.synchronizedMap`) vs per-bin locking, CAS into empty bins, `synchronized` on a bin's head node, lock-free `get` through `volatile` reads, counting with striped cells, atomic `compute`, `computeIfAbsent` and `merge` vs check-then-act, no `null` keys or values. **Compare**; check: "Pick the right collection" in 4 production scenarios |
@@ -756,6 +757,8 @@ You open up the JDK's own collections and read their source: `ArrayList`, `HashM
 </div>
 
 </details>
+
+**Resources:** the [algorithms resources](#algorithms-resources), plus [Oracle: Creating Sequenced Collections, Sets, and Maps](https://docs.oracle.com/en/java/javase/25/core/creating-sequenced-collections-sets-and-maps.html).
 
 **On Synapse**
 
@@ -885,7 +888,7 @@ You build a small coding agent: a program that lets a language model call tools 
 
 ## Stage 3: Projects, operating systems and networking (U15-U21)
 
-This stage explains the machine your Java code runs on, and the network it talks through. It starts with two projects of your own.
+This stage explains the machine your Java code runs on, and the network it talks through. It starts with two projects of your own, and a short C refresher follows them.
 
 ### Operating systems resources
 
@@ -905,10 +908,10 @@ These cover U19 to U21, and the network lessons of U37 and U41.
 - **Primary:** [Computer Networking: A Top-Down Approach (Kurose and Ross, 9th edition, 2025)](https://gaia.cs.umass.edu/kurose_ross/index.php). The authors also make their [video lectures](https://gaia.cs.umass.edu/kurose_ross/lectures.php) available to anyone (recorded for the 8th edition, being updated for the 9th). Their [Wireshark labs](https://gaia.cs.umass.edu/kurose_ross/wireshark.php) are free, covering HTTP, DNS, TCP, UDP, IP, NAT and TLS.
 - Free textbook alternative: [Computer Networking: Principles, Protocols and Practice (Olivier Bonaventure)](https://www.computer-networking.info/), an open-source ebook.
 - [High Performance Browser Networking (Ilya Grigorik)](https://hpbn.co/): readable free online. The best book on latency, TCP, TLS and HTTP/2 performance.
-- [Beej's Guide to Network Programming](https://beej.us/guide/bgnet/): sockets from first principles in C. If you know some C, it shows exactly what Java's `Socket` and `ServerSocket` wrap.
+- [Beej's Guide to Network Programming](https://beej.us/guide/bgnet/): sockets from first principles in C. After the [C refresher](#c-refresher-before-u16), it shows exactly what Java's `Socket` and `ServerSocket` wrap.
 - [Linux kernel networking documentation](https://www.kernel.org/doc/html/latest/networking/index.html): the reference when you study the kernel network stack.
 
-**Practice:** do the Wireshark labs for HTTP, DNS, TCP and TLS. If you know C, also write a TCP echo server in C from Beej's guide and the same server in Java. Run both under `strace -f -e trace=network` to compare the system calls each one makes.
+**Practice:** do the Wireshark labs for HTTP, DNS, TCP and TLS. After the C refresher, also write a TCP echo server in C from Beej's guide and the same server in Java. Run both under `strace -f -e trace=network` to compare the system calls each one makes.
 
 **The operating systems and networking units are done when** you can explain what happens when your Java service accepts a connection, reads a request, reads a file and replies. Your explanation should go from system calls to packets on the wire.
 
@@ -949,9 +952,36 @@ First you build a static site generator, which turns Markdown files into a websi
 - A generator that turns a `content/` folder of Markdown files into a linked HTML site using a template, with unit tests for the parser.
 - A personal project with a scope you can finish in 2-4 weeks. Ideas: a personal finance CLI (with money in `BigDecimal`), a habit tracker, a file deduplicator or a broken-link checker for websites. Pick something you will actually use.
 
+### C refresher (before U16)
+
+This is not a numbered unit. You learn just enough C for the operating systems and networking units, from scratch. U17, Lesson 6 (memory allocators) and U19, Lesson 5 (sockets) need it most. If you already know C, skip it.
+
+<details>
+<summary><strong>Lesson plan:</strong> 5 lessons and 2 build checkpoints</summary>
+
+<div>
+
+| # | Lesson | What it covers |
+| --- | --- | --- |
+| 1 | From source to process | `gcc` compiling and linking to machine code (vs `javac` and the JVM), `-Wall -Wextra -g`, `main` and exit codes, `printf` formats, integer types and `sizeof`, headers and prototypes, undefined behavior in one example (signed overflow) |
+| 2 | Pointers and addresses | Memory as numbered lockers, `&` and `*`, passing an address so that a function can change the caller's variable, `NULL`, pointers to pointers, a swap that works in C and can't in Java |
+| 3 | Arrays, strings and structs | An array argument as a pointer to its first element, pointer arithmetic, no bounds checks (AddressSanitizer catches the overflow), strings as `char` arrays ending in `'\0'`, `strlen` vs `sizeof`, structs copied by value, `.` vs `->`. **Bug hunt**: the string with no room for its `'\0'` |
+| C1 | **Build checkpoint** (60 min) | A word counter that reads lines with `fgets` into a fixed buffer and counts lines, words and characters like `wc`, with structs and no heap; clean under `-Wall -Wextra` and AddressSanitizer |
+| 4 | The heap by hand | `malloc`, `calloc`, `realloc` and `free`, who owns a block, the four classic bugs (leak, use after free, double free, overflow) and what each looks like under `-fsanitize=address`, what the JVM's collector does for you |
+| 5 | System calls from C | File descriptors, `open`, `read`, `write` and `close`, `errno` and `perror`, reads and writes that do less than you asked, `fork`, `exec` and `wait` at a glance, watching it all with `strace` |
+| C2 | **Build checkpoint** (60 min) | A growable `int` array (`push`, `get`, `free`) with doubling capacity, then a small `cat` built on `read` and `write` that handles short writes; both clean under AddressSanitizer |
+
+</div>
+
+</details>
+
+**Resources:** [Beej's Guide to C Programming](https://beej.us/guide/bgc/), free online.
+
+**Build:** a small word counter like `wc`, a growable `int` array, and a small `cat` built on system calls. Write the C yourself. An AI agent can write the tests and the `Makefile`.
+
 ### U16 CPU scheduling and concurrency in the OS
 
-★ Expert unit. You learn how the operating system shares a CPU between threads, and what goes wrong when threads share data. This unit also covers the concurrency half of boot.dev's Learn Golang course. Refresh your C first if you want the optional C comparisons from here on.
+★ Expert unit. You learn how the operating system shares a CPU between threads, and what goes wrong when threads share data. This unit also covers the concurrency half of boot.dev's Learn Golang course. Do the [C refresher](#c-refresher-before-u16) first, because the units from here to U21 use a little C.
 
 <details>
 <summary><strong>Lesson plan:</strong> 11 lessons and 3 build checkpoints</summary>
@@ -1066,7 +1096,7 @@ You follow a packet from one machine to another, then learn how TCP turns unreli
 | 3 | IP addressing and routing | The IPv4 header's key fields (TTL, protocol), CIDR math (`/24` vs `/26`), private ranges, routing tables and longest-prefix match, the default gateway; IPv6: 128-bit addresses, SLAAC, NDP instead of ARP |
 | 4 | ARP and the packet walk | ARP requests and replies, the ARP cache, which addresses change at each hop (the MACs do, the IPs don't: **prove it**); the packet-walk quiz from A to B |
 | C1 | **Build checkpoint** (45 min) | Capture your own traffic with `tcpdump` or Wireshark: ping your gateway, label the ARP and ICMP packets and their Ethernet and IP headers, and check your subnet math against `ip addr` and `ip route`; answers in your notes |
-| 5 | Ports, sockets and UDP | Ports and the 4-tuple, UDP datagrams and where UDP wins (DNS, media, QUIC), the socket lifecycle (`socket`, `bind`, `listen`, `accept`, `connect`) in C from Beej's guide and what Java's `ServerSocket` and `Socket` wrap; exercise (optional, needs C): an echo server in C and in Java, compared under `strace -f -e trace=network`. **Compare**: UDP vs TCP |
+| 5 | Ports, sockets and UDP | Ports and the 4-tuple, UDP datagrams and where UDP wins (DNS, media, QUIC), the socket lifecycle (`socket`, `bind`, `listen`, `accept`, `connect`) in C from Beej's guide and what Java's `ServerSocket` and `Socket` wrap; exercise (uses the C refresher): an echo server in C and in Java, compared under `strace -f -e trace=network`. **Compare**: UDP vs TCP |
 | 6 | TCP's handshake and reliability | The 3-way handshake, initial sequence numbers, `SEQ` and `ACK` arithmetic (client ISN 1000, server ISN 5000, 500-byte segments), retransmission, the TCP state machine; TCP carries a byte stream, not messages. **Bug hunt**: a server that assumes one `read` is one command |
 | C2 | **Build checkpoint** (60 min) | Serve the key-value store over TCP: a `ServerSocket`, one virtual thread per connection, one command per line (newline framing); talk to it with `nc`, with your own tests through a client socket |
 | 7 | Flow control | Receive buffers, the advertised window (`rwnd`), the sliding window, a zero window and window probes; a slow receiver pushing back on a fast sender, and what a Java server that stops reading causes |
@@ -1113,7 +1143,8 @@ You learn how TCP avoids flooding the network and how names become addresses. Th
 
 - **Primary:** MDN: [Overview of HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview), [HTTP messages](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Messages), [Status codes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status), [Caching](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching), [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS), [Cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies).
 - [OpenJDK: Introduction to the Java HTTP Client](https://openjdk.org/groups/net/httpclient/intro.html)
-- [Baeldung: Java HttpClient guide](https://www.baeldung.com/java-9-http-client) and [Jackson tutorials](https://www.baeldung.com/jackson)
+- [Baeldung: Java HttpClient guide](https://www.baeldung.com/java-9-http-client) and [Jackson tutorials](https://www.baeldung.com/jackson) (many of them use Jackson 2)
+- Jackson 3 is the default since Spring Boot 4. Its packages moved from `com.fasterxml.jackson` to `tools.jackson`, and you build a mapper with `JsonMapper.builder()`. Annotations such as `@JsonProperty` kept their old package, but `@JsonSerialize` and the other databind ones moved. See the [migration guide](https://github.com/FasterXML/jackson/blob/main/jackson3/MIGRATING_TO_JACKSON_3.md) and Spring's [introduction to Jackson 3](https://spring.io/blog/2025/10/07/introducing-jackson-3-support-in-spring/).
 - For Lessons 1 to 4, the [networking resources](#networking-resources).
 
 **On Synapse**
@@ -1137,7 +1168,7 @@ You learn how modern HTTP and encryption work on the wire. Then you build a comm
 | --- | --- | --- |
 | 1 | From HTTP/1.1 to HTTP/2 | One request at a time per connection, browsers' six parallel connections, HTTP/2's binary frames, streams multiplexed over one TCP connection, header compression, TCP head-of-line blocking |
 | 2 | HTTP/3 and QUIC | QUIC over UDP, loss recovery per stream, TLS built in, 0-RTT resumption and its replay risk, connection IDs and migrating from Wi-Fi to 5G |
-| 3 | TLS 1.3 | What TLS guarantees, an ECDHE key exchange followed by AES-GCM, why payloads aren't encrypted with RSA, signatures (ECDSA) for authentication, forward secrecy, the 1-RTT handshake; round trips before the first byte for HTTP/1.1 over TLS 1.2 vs HTTP/3 over TLS 1.3 (**prove it**) |
+| 3 | TLS 1.3 | What TLS guarantees, an ECDHE key exchange followed by AES-GCM, the post-quantum hybrid key exchange (`X25519MLKEM768`, on by default in JDK 27) and the "record now, decrypt later" attack it answers, why payloads aren't encrypted with RSA, signatures (ECDSA) for authentication, forward secrecy, the 1-RTT handshake; round trips before the first byte for HTTP/1.1 over TLS 1.2 vs HTTP/3 over TLS 1.3 (**prove it**) |
 | 4 | Certificates and mTLS | Certificate chains and certificate authorities, hostname verification, Java's truststore (`keytool`, `cacerts`), "PKIX path building failed", mutual TLS for service-to-service authentication |
 | C1 | **Build checkpoint** (45 min) | `curl -v --http3` against a site that supports HTTP/3, `openssl s_client -showcerts` to walk a certificate chain, and a Wireshark capture of a TLS 1.3 handshake with each message labelled; round-trip counts against your prediction, in your notes |
 | 5 | Real-time and RPC protocols | REST with JSON vs gRPC with Protobuf over HTTP/2 vs server-sent events vs WebSockets; justifying a choice for internal services, live chat and AI token streaming. **Compare** |
@@ -1209,10 +1240,10 @@ You learn how to split data into tables, and how to ask questions of it.
 
 ### U23 Analytical SQL
 
-You learn window functions, recursive queries and set operations. Then you run SQL from Java with JDBC.
+You learn window functions, recursive queries and set operations. Then you run SQL from Java with JDBC, and see what happens when two transactions touch the same row.
 
 <details>
-<summary><strong>Lesson plan:</strong> 6 lessons and 2 build checkpoints</summary>
+<summary><strong>Lesson plan:</strong> 7 lessons and 2 build checkpoints</summary>
 
 <div>
 
@@ -1224,20 +1255,25 @@ You learn window functions, recursive queries and set operations. Then you run S
 | C1 | **Build checkpoint** (60 min) | Queries 1-10 of 20 on the blog schema with seeded data: window functions, frames and a recursive CTE, each checked against the spec's expected rows (ties, missing dates and `NULL`s included) |
 | 4 | Subqueries and set operations | Correlated vs uncorrelated, `EXISTS` vs `IN`, `UNION` vs `UNION ALL` (the cost of removing duplicates), `INTERSECT` and `EXCEPT`, top-N per group, gaps and islands. **Compare**: a window function vs a self-join vs a correlated subquery |
 | 5 | JDBC | `DataSource` and `Connection`, `PreparedStatement` and why it prevents SQL injection, `ResultSet` and type mapping (`getLong`, `getObject` with `java.time` types), try-with-resources for all three, mapping rows to records. **Bug hunt**: a query built by string concatenation |
-| 6 | Transactions and connection pools | ACID, autocommit, `commit` and `rollback` from Java (a money transfer), a first look at isolation (the depth comes in U38), why PostgreSQL connections are expensive, HikariCP (pool size, timeouts, leak detection) |
+| 6 | Transactions and connection pools | ACID, autocommit, `commit` and `rollback` from Java (a money transfer), a first look at isolation (the next lesson), why PostgreSQL connections are expensive, HikariCP (pool size, timeouts, leak detection) |
+| 7 | Isolation levels and row locks | Two `psql` sessions side by side: PostgreSQL's default, read committed, and the lost update it allows; repeatable read and serializable, the anomalies each prevents and the retry a serialization failure needs; row locks with `SELECT … FOR UPDATE`, one session waiting for another, and two sessions deadlocking; booking one seat safely three ways (a unique constraint, `FOR UPDATE`, a conditional `UPDATE`). The depth (write skew, MVCC, SSI) comes in U38 |
 | C2 | **Build checkpoint** (60 min) | Queries 11-20 (set operations, top-N per group, gaps and islands), then five of the 20 run from Java with `PreparedStatement` through HikariCP, with your own tests against the database |
 
 </div>
 
 </details>
 
-**Resources:** those of [U22](#u22-relational-model-and-core-sql), plus [Oracle: JDBC Basics](https://docs.oracle.com/javase/tutorial/jdbc/basics/index.html). It was written for JDK 8, but the core JDBC API is unchanged.
+**Resources:** those of [U22](#u22-relational-model-and-core-sql), plus:
+
+- [Oracle: JDBC Basics](https://docs.oracle.com/javase/tutorial/jdbc/basics/index.html). It was written for JDK 8, but the core JDBC API is unchanged.
+- PostgreSQL: [Transaction Isolation](https://www.postgresql.org/docs/current/transaction-iso.html) and [Explicit Locking](https://www.postgresql.org/docs/current/explicit-locking.html). They show what each level prevents, and how row locks behave.
 
 **On Synapse**
 
 - [Window Basics](/synapse/programming-languages/sql/window-functions/window-basics) (SQL)
 - [Non-recursive CTEs](/synapse/programming-languages/sql/ctes-and-recursion/non-recursive-ctes) (SQL)
 - [ACID and Transactions](/synapse/programming-languages/sql/transactions-and-concurrency/acid-and-transactions) (SQL)
+- [Isolation Levels](/synapse/programming-languages/sql/transactions-and-concurrency/isolation-levels) (SQL)
 
 **Build:** 20 queries on your blog schema, including joins and window functions. Then run some of them from Java with `PreparedStatement`.
 
@@ -1262,11 +1298,11 @@ You learn window functions, recursive queries and set operations. Then you run S
 | 5 | Pages and heap files | Why databases read fixed-size pages (8 KB in PostgreSQL, 16 KB in InnoDB), the slotted page (header, line pointers, tuples), heap files and tuple IDs (`ctid`), TOAST for big values |
 | 6 | Buffer pools | The buffer pool manager (pinning, dirty pages, eviction with LRU-K or the clock), PostgreSQL's `shared_buffers` and its clock sweep, double buffering with the OS page cache, the hits and reads in `EXPLAIN (ANALYZE, BUFFERS)` |
 | C2 | **Build checkpoint** (60 min) | Scheduled, concurrent fetching of real feeds with timeouts and isolated failures, and the browse command; then run the browse query twice with `EXPLAIN (ANALYZE, BUFFERS)` and explain the shared hits and reads |
-| 7 | B+ trees | Internal vs leaf pages, a fan-out in the hundreds and 3-4 page reads for 100 million rows, search, insert and page splits, range scans along the leaves, random UUIDv4 keys vs sequential or UUIDv7 keys (page splits and write amplification) |
+| 7 | B+ trees | Internal vs leaf pages, a fan-out in the hundreds and 3-4 page reads for 100 million rows, search, insert and page splits, range scans along the leaves, random UUIDv4 keys vs sequential or UUIDv7 keys (page splits and write amplification; PostgreSQL 18 added `uuidv7()`) |
 | 8 | Clustered vs heap storage | InnoDB's clustered primary key and the double lookup through a secondary index vs PostgreSQL's heap with indexes of tuple IDs, HOT updates, the visibility map and index-only scans |
-| 9 | Composite indexes | Equality columns before range columns, the leftmost-prefix rule (**prove it**), when an index also satisfies `ORDER BY`; five `WHERE` + `ORDER BY` queries against `(status, created_at, user_id)`: full use, partial use or a full scan. **Bug hunt**: a slow query whose index puts the range column first |
+| 9 | Composite indexes | Equality columns before range columns, the leftmost-prefix rule (**prove it**) and its exception, the skip scan (PostgreSQL 18: a query without the leading column can still use the index when that column has few distinct values), when an index also satisfies `ORDER BY`; five `WHERE` + `ORDER BY` queries against `(status, created_at, user_id)`: full use, partial use, a skip scan or a full scan. **Bug hunt**: a slow query whose index puts the range column first |
 | 10 | Covering, partial, expression and GIN indexes | `INCLUDE` and index-only scans, selectivity and when the planner prefers a sequential scan, partial indexes, expression indexes (`LOWER(email)`), GIN for JSONB and full-text search |
-| C3 | **Build checkpoint** (60 min) | Generate 1 million posts with `generate_series`, time four browse and filter queries before and after a composite index you design, explain each plan with the leftmost-prefix rule, then add one covering index and show an index-only scan |
+| C3 | **Build checkpoint** (60 min) | Generate 1 million posts with `generate_series`, time four browse and filter queries before and after a composite index you design, explain each plan with the leftmost-prefix rule or a skip scan, then add one covering index and show an index-only scan |
 
 </div>
 
@@ -1298,9 +1334,9 @@ You learn window functions, recursive queries and set operations. Then you run S
 
 | # | Lesson | What it covers |
 | --- | --- | --- |
-| 1 | The cost-based optimizer | Parse, rewrite, plan, execute; cost units; the statistics the planner uses (`reltuples`, `pg_stats`: distinct counts, histograms, most common values, correlation) and `ANALYZE`; when estimates go wrong: stale statistics, correlated columns (`city = 'Paris' AND country = 'France'`) and `CREATE STATISTICS`, a cardinality error cascading into the wrong join |
+| 1 | The cost-based optimizer | Parse, rewrite, plan, execute; cost units; JIT compilation of queries, off by default since PostgreSQL 19; the statistics the planner uses (`reltuples`, `pg_stats`: distinct counts, histograms, most common values, correlation) and `ANALYZE`; when estimates go wrong: stale statistics, correlated columns (`city = 'Paris' AND country = 'France'`) and `CREATE STATISTICS`, a cardinality error cascading into the wrong join |
 | 2 | Physical join algorithms | Nested loop and index nested loop, hash join (build, probe, spilling past `work_mem` × `hash_mem_multiplier`), merge join on sorted inputs, choosing by input sizes and indexes |
-| 3 | Reading `EXPLAIN (ANALYZE, BUFFERS)` | Reading from the innermost node outward (**prove it**), startup vs total cost, actual time × loops, estimated vs actual rows, shared hits vs reads, scan types (sequential, index, index-only, bitmap), an in-memory quicksort vs an external merge sort on disk |
+| 3 | Reading `EXPLAIN (ANALYZE, BUFFERS)` | Reading from the innermost node outward (**prove it**), startup vs total cost, actual time × loops, estimated vs actual rows, shared hits vs reads (shown by `EXPLAIN ANALYZE` on its own since PostgreSQL 18), scan types (sequential, index, index-only, bitmap), an in-memory quicksort vs an external merge sort on disk |
 | 4 | Slow-query surgery | A non-sargable predicate (`LOWER(email)`) and its fixes, `OFFSET 500000` vs keyset pagination, a hash join spilling to disk, an application issuing N+1 queries (**try first**) |
 | C1 | **Build checkpoint** (60 min) | Find and fix two slow queries in your aggregator with `EXPLAIN (ANALYZE, BUFFERS)`, with the plans before and after in your notes |
 | 5 | Embeddings | Turning text into a fixed-length vector, nearby vectors as similar meaning, embedding queries and documents with the same model, running all-MiniLM-L6-v2 (384 dimensions) in process with LangChain4j |
@@ -1342,15 +1378,15 @@ Spring Boot is the center of the Java backend job market, so give U26 the most t
 You build a tiny web server by hand first, then see what Spring automates for you. This unit replaces boot.dev's Learn HTTP Servers course.
 
 <details>
-<summary><strong>Lesson plan:</strong> 12 lessons and 4 build checkpoints</summary>
+<summary><strong>Lesson plan:</strong> 13 lessons and 4 build checkpoints</summary>
 
 <div>
 
 | # | Lesson | What it covers |
 | --- | --- | --- |
-| 1 | A server from first principles | The JDK's `HttpServer`: handlers, routing by path and method, reading a body, writing JSON with Jackson, status codes and headers; what it leaves to you, and what Spring automates |
+| 1 | A server from first principles | The JDK's `HttpServer`: handlers, routing by path and method, reading a body, writing JSON with Jackson 3 (`tools.jackson`, an immutable `JsonMapper`; Spring Boot 4's default, while older code and tutorials show Jackson 2's `com.fasterxml` names), status codes and headers; what it leaves to you, and what Spring automates |
 | 2 | Inversion of control and dependency injection | `new` inside a service and why it hurts, constructor injection by hand from one composition root, then Spring's container: `@Component` and `@Service`, `@Configuration` and `@Bean`, constructor vs field injection |
-| 3 | Spring Boot essentials | Starters, auto-configuration at a glance (the depth comes in U27), `application.yml`, typed `@ConfigurationProperties`, profiles, Actuator's health and metrics endpoints |
+| 3 | Spring Boot essentials | Starters, auto-configuration at a glance (the depth comes in U27), `application.yml`, typed `@ConfigurationProperties`, profiles, Actuator's health and metrics endpoints; null-safety with JSpecify (`@NullMarked` packages, `@Nullable`), which Spring Framework 7 uses throughout |
 | C1 | **Build checkpoint** (60 min) | Chirpy v0: a health check and chirp validation (a length limit, masked profanity), first with `HttpServer`, then as a Spring Boot app with typed configuration and Actuator, with your own tests |
 | 4 | Spring MVC | `@RestController`, the mapping annotations, `@PathVariable`, `@RequestParam`, `@RequestBody` into records, `ResponseEntity` and status codes, a request's path through the `DispatcherServlet`. **Compare** with Lesson 1's `HttpServer` |
 | 5 | Validation and errors | Jakarta Bean Validation (`@NotBlank`, `@Size`, `@Valid`, a custom constraint), `@ControllerAdvice` and `@ExceptionHandler`, Problem Details (RFC 9457), mapping domain exceptions to statuses, never leaking a stack trace. **Bug hunt**: the validation that never runs |
@@ -1363,6 +1399,7 @@ You build a tiny web server by hand first, then see what Spring automates for yo
 | C3 | **Build checkpoint** (60 min) | The JPA persistence adapter with Flyway, integration tests against PostgreSQL in Testcontainers, and a chirp's creation time from an injected `Clock`, tested with a fixed clock |
 | 11 | Authentication basics | Hashing passwords with BCrypt (the why comes in U29), a login endpoint, JWT access tokens (structure, signing, expiry, validation), refresh tokens stored server-side with rotation and revocation, the `Authorization: Bearer` header; Spring Security comes in U29 |
 | 12 | API design | Resource naming, methods and status codes, versioning, offset vs cursor pagination, idempotency, receiving webhooks (an API-key check, idempotent handling), OpenAPI documentation, an admin metrics endpoint |
+| 13 | Calling other services | `RestClient` and HTTP service interfaces (`@HttpExchange`), with `RestTemplate` deprecated since Spring Framework 7; connect and read timeouts, mapping error statuses to your own exceptions, Spring's built-in `@Retryable` and `@ConcurrencyLimit` (`@EnableResilientMethods`) and which calls are safe to retry, testing against a stub server. **Bug hunt**: the retried `POST` that ran twice |
 | C4 | **Build checkpoint** (60 min) | Login with JWT access and refresh tokens (and revocation), only a chirp's owner may delete it, a webhook that upgrades users, an admin metrics endpoint, cursor pagination and OpenAPI docs, with your own tests in Testcontainers |
 
 </div>
@@ -1374,6 +1411,7 @@ You build a tiny web server by hand first, then see what Spring automates for yo
 - **Primary:** [Spring guide: Building REST services with Spring](https://spring.io/guides/tutorials/rest), then the [Spring Boot reference](https://docs.spring.io/spring-boot/index.html) (4.2 is the current release).
 - [Spring Start Here (Manning)](https://www.manning.com/books/spring-start-here): the clearest beginner book on Spring fundamentals. This page is the 2021 first edition; Manning also lists a second edition.
 - [Spring Data JPA reference](https://docs.spring.io/spring-data/jpa/reference/) and [Vlad Mihalcea's Hibernate tutorials](https://vladmihalcea.com/tutorials/hibernate/), the best source on JPA performance.
+- Spring Framework reference: [REST clients](https://docs.spring.io/spring-framework/reference/integration/rest-clients.html), [Resilience features](https://docs.spring.io/spring-framework/reference/core/resilience.html) and [Null-safety](https://docs.spring.io/spring-framework/reference/core/null-safety.html).
 - [Testcontainers: Getting started in a Spring Boot project](https://testcontainers.com/guides/testing-spring-boot-rest-api-using-testcontainers/)
 
 **On Synapse**
@@ -1438,15 +1476,15 @@ You learn to store files in the cloud, serve them quickly from servers near the 
 | # | Lesson | What it covers |
 | --- | --- | --- |
 | 1 | Storage choices and S3 | Object vs file vs block storage vs database blobs, buckets and keys (prefixes, not folders), content types and metadata, public vs private buckets and Block Public Access, strong read-after-write consistency |
-| 2 | Access and local testing | IAM users, roles and policies, least privilege, the AWS SDK's credentials chain, never long-lived keys in code, LocalStack and its Testcontainers module |
+| 2 | Access and local testing | IAM users, roles and policies, least privilege, the AWS SDK's credentials chain, never long-lived keys in code, LocalStack and its Testcontainers module (since March 2026 its image needs a free account and a `LOCALSTACK_AUTH_TOKEN`, kept out of Git and passed to Compose, Testcontainers and CI) |
 | 3 | Uploads and presigned URLs | The AWS SDK for Java v2 (`S3Client`), presigned PUT and GET URLs (expiry, a bound content type), the direct-upload sequence, multipart uploads for large files, checking an upload afterwards, designing keys |
-| C1 | **Build checkpoint** (60 min) | Uploads in your API: an endpoint returns a presigned PUT URL from LocalStack, the client uploads directly, the API records the key and serves a presigned GET URL; your own tests with LocalStack in Testcontainers |
+| C1 | **Build checkpoint** (60 min) | Uploads in your API: an endpoint returns a presigned PUT URL from LocalStack, the client uploads directly, the API records the key and serves a presigned GET URL; your own tests with LocalStack in Testcontainers, its token read from the environment |
 | 4 | CDNs and range requests | Edge caching and TTLs, `Cache-Control`, invalidation vs versioned URLs, origin access control for a private bucket, HTTP range requests and 206 Partial Content for video, signed URLs |
 | 5 | Containers revisited | Containers vs virtual machines, namespaces, cgroups and OverlayFS again (**prove it**), images, layers and registries, `docker run` with ports, environment variables, volumes and networks, `logs` and `exec` |
 | 6 | Dockerfiles for Java | Instructions (`FROM`, `COPY`, `RUN`, `ENTRYPOINT` vs `CMD`), layer caching and ordering, `.dockerignore`, multi-stage builds onto a slim JRE, Spring Boot's layered JARs, a non-root user, JVM memory in a container (`MaxRAMPercentage`); Jib and Buildpacks as alternatives. **Compare**; **Bug hunt**: the layer order that rebuilds everything |
 | C2 | **Build checkpoint** (60 min) | Your Dockerfile for the API: multi-stage, layered, non-root, under 250 MB, with JVM memory set from the container limit; checked with `docker images` and a container run |
 | 7 | Docker Compose and registries | Services, networks and named volumes, `depends_on` with health checks, `.env` files kept out of Git, profiles; tags vs digests and publishing to a registry |
-| C3 | **Build checkpoint** (60 min) | `docker compose up` starts the API, PostgreSQL, Redis and LocalStack with health checks and a persistent database volume, uploads work end to end, and the image is published to a registry |
+| C3 | **Build checkpoint** (60 min) | `docker compose up` starts the API, PostgreSQL, Redis and LocalStack (its token from an uncommitted `.env` file) with health checks and a persistent database volume, uploads work end to end, and the image is published to a registry |
 
 </div>
 
@@ -1457,7 +1495,7 @@ You learn to store files in the cloud, serve them quickly from servers near the 
 - **Primary:** [AWS SDK for Java 2.x developer guide](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/home.html)
 - [Amazon S3: presigned URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html)
 - [Amazon CloudFront developer guide](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html)
-- [Testcontainers: Testing AWS integrations with LocalStack](https://testcontainers.com/guides/testing-aws-service-integrations-using-localstack/)
+- [Testcontainers: Testing AWS integrations with LocalStack](https://testcontainers.com/guides/testing-aws-service-integrations-using-localstack/). It was written before LocalStack required a token, so also read [LocalStack: Auth Token](https://docs.localstack.cloud/aws/getting-started/auth-token/). Set `LOCALSTACK_AUTH_TOKEN`, use a CI token in CI, and never commit either.
 
 **Resources for Docker**
 
@@ -1480,7 +1518,7 @@ You learn to store files in the cloud, serve them quickly from servers near the 
 You learn how APIs get attacked, then you defend yours. This unit and U30 separate a junior who can build an API from one who can run it safely at scale.
 
 <details>
-<summary><strong>Lesson plan:</strong> 12 lessons and 5 build checkpoints</summary>
+<summary><strong>Lesson plan:</strong> 13 lessons and 5 build checkpoints</summary>
 
 <div>
 
@@ -1490,7 +1528,7 @@ You learn how APIs get attacked, then you defend yours. This unit and U30 separa
 | 2 | Injection and XSS | How SQL injection works, prepared statements and the places a parameter can't go (identifiers, `ORDER BY`: allowlists), reflected, stored and DOM XSS, output encoding by context, Content Security Policy, input validation as defense in depth |
 | 3 | Crypto primitives and TLS | Hash vs MAC vs digital signature vs encryption, password hashing with BCrypt or Argon2 (salt, work factor, slow on purpose) instead of encryption or SHA-256 (**prove it**), JWT signing with HS256 vs RS256 or ES256, TLS 1.3 and mTLS revisited, never inventing your own scheme. **Compare**: hashing times |
 | C1 | **Browser lab** (60 min) | The PortSwigger SQL injection and XSS labs (apprentice level), each recorded in your notes with the payload that worked and the fix |
-| 4 | Spring Security | The filter chain and `SecurityFilterChain` configuration, authentication vs authorization, sessions vs JWTs for an API, password storage with `DelegatingPasswordEncoder`, CSRF (when it applies), CORS |
+| 4 | Spring Security | The filter chain and `SecurityFilterChain` configuration, authentication vs authorization, sessions vs JWTs for an API, password storage with `DelegatingPasswordEncoder`, passkeys (WebAuthn: a key pair per site instead of a shared secret, so nothing to phish or leak) and Spring Security's support for them, CSRF (when it applies), CORS |
 | 5 | Authorization | Role-based checks, ownership checks against insecure direct object references, method security with `@PreAuthorize`, testing 401 and 403; the PortSwigger access-control labs. **Bug hunt**: an endpoint that trusts the ID in the URL |
 | C2 | **Build checkpoint** (60 min) | Lock down your API with Spring Security: JWT validation as a resource server, ownership checks, method security, and your own tests for 401 and 403; then attack it with what you've learned and record each attempt |
 | 6 | OAuth 2.0 and OpenID Connect | Client, resource server and authorization server, the authorization code grant with PKCE for browser and mobile apps (**prove it**), the client credentials grant between services, why the implicit grant is discouraged, ID tokens vs access tokens, Keycloak's realms, clients and scopes |
@@ -1502,6 +1540,7 @@ You learn how APIs get attacked, then you defend yours. This unit and U30 separa
 | C4 | **Build checkpoint** (60 min) | A one-page STRIDE threat model for the API and the notification service to come; a dependency scan and an SBOM in the build; security headers and an audit log of authentication events |
 | 11 | Multi-tenancy and authorization models | Tenant isolation (a `tenant_id` on every row, PostgreSQL row-level security, a schema or a database per tenant) and what each costs, noisy neighbours and per-tenant quotas, the tenant in every token, log line and cache key; RBAC, ABAC and relationship-based access (Google Zanzibar, OpenFGA), a central policy decision point vs checks scattered through the code. **Bug hunt**: a cache key without the tenant |
 | 12 | Privacy and data protection | Classifying data (PII, secrets, payment data), encryption in transit vs at rest vs per field, envelope encryption with a key management service and key rotation, the right to erasure (GDPR Article 17) across backups, logs and event streams, crypto-shredding, retention policies, keeping PII out of logs, tamper-evident audit logs |
+| 13 | API security and SSRF | The OWASP API Security Top 10 (2023) next to the Top 10 for web applications: broken object-level, property-level and function-level authorization, unrestricted resource consumption (page sizes, uploads, expensive queries), forgotten API versions, trusting other services' responses; server-side request forgery, when a URL from a user makes your server call internal addresses or the cloud metadata service: allowlists, no redirects, network rules; the PortSwigger SSRF labs. **Bug hunt**: a link-preview endpoint |
 | C5 | **Build checkpoint** (60 min) | Add tenants (organizations) to your API and isolate them with PostgreSQL row-level security, proven by your own tests that one tenant can't read or change another's rows; encrypt one PII column with envelope encryption (a local key stands in for the key service) and add a delete-my-data endpoint that crypto-shreds it |
 
 </div>
@@ -1510,10 +1549,10 @@ You learn how APIs get attacked, then you defend yours. This unit and U30 separa
 
 **Resources for web security**
 
-- **Primary:** [PortSwigger Web Security Academy](https://portswigger.net/web-security): free, hands-on labs. Do the SQL injection, XSS, access control and authentication labs.
-- [OWASP Top 10](https://owasp.org/www-project-top-ten/): the 2025 edition is current.
-- [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/): read the Authentication, Password Storage, Session Management and JWT sheets.
-- [Spring Security reference](https://docs.spring.io/spring-security/reference/index.html): 7.2 is the current stable release. Its [OAuth2 section](https://docs.spring.io/spring-security/reference/servlet/oauth2/index.html) covers clients and resource servers.
+- **Primary:** [PortSwigger Web Security Academy](https://portswigger.net/web-security): free, hands-on labs. Do the SQL injection, XSS, access control, authentication and [SSRF](https://portswigger.net/web-security/ssrf) labs.
+- [OWASP Top 10](https://owasp.org/www-project-top-ten/): the 2025 edition is current. For APIs, add the [OWASP API Security Top 10 (2023)](https://api-security.owasp.org/editions/2023/en/0x11-t10/).
+- [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/): read the Authentication, Password Storage, Session Management and JWT sheets, and the [SSRF prevention sheet](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html).
+- [Spring Security reference](https://docs.spring.io/spring-security/reference/index.html): 7.2 is the current stable release. Its [OAuth2 section](https://docs.spring.io/spring-security/reference/servlet/oauth2/index.html) covers clients and resource servers, and its [passkeys page](https://docs.spring.io/spring-security/reference/servlet/authentication/passkeys.html) shows the WebAuthn setup.
 - [RFC 9700: Best Current Practice for OAuth 2.0 Security](https://www.rfc-editor.org/rfc/rfc9700): public clients must use PKCE, and the implicit grant should not be used. [oauth.net: PKCE](https://oauth.net/2/pkce/) explains PKCE in one page.
 - [OWASP Threat Modeling Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html): data-flow diagrams, trust boundaries and STRIDE.
 - Supply chain: [OWASP Dependency-Check](https://owasp.org/www-project-dependency-check/) (has a Gradle plugin) and [CycloneDX](https://cyclonedx.org/) for software bills of materials (SBOMs).
@@ -1525,9 +1564,9 @@ You learn how APIs get attacked, then you defend yours. This unit and U30 separa
 - **Primary:** OWASP's [Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) and [Cryptographic Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)
 - [PostgreSQL: Row Security Policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)
 - [Zanzibar: Google's Consistent, Global Authorization System (2019)](https://research.google/pubs/zanzibar-googles-consistent-global-authorization-system/) and [OpenFGA](https://openfga.dev/docs), an open-source system built on its ideas
-- [Envelope encryption (Google Cloud KMS)](https://cloud.google.com/kms/docs/envelope-encryption)
+- [Envelope encryption (Google Cloud KMS)](https://docs.cloud.google.com/kms/docs/envelope-encryption)
 - [GDPR Article 17: right to erasure](https://gdpr-info.eu/art-17-gdpr/)
-- [SaaS Tenant Isolation Strategies (AWS whitepaper)](https://docs.aws.amazon.com/whitepapers/latest/saas-tenant-isolation-strategies/saas-tenant-isolation-strategies.html)
+- Tenant isolation, from the AWS Well-Architected SaaS Lens: the [silo](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-isolation.html), [pool](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/pool-isolation.html) and [bridge](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/bridge-model.html) models
 
 **On Synapse**
 
@@ -1567,7 +1606,7 @@ You learn what changes when one server is not enough: load balancers, caches, re
 | 12 | Delivery guarantees | At-most-once vs at-least-once, acknowledgements, redelivery, retries with backoff, dead-letter queues, idempotent consumers with a processed-messages table, why "exactly once" is mostly a myth; a consumer that charges a card and crashes before acknowledging (**prove it**) |
 | C3 | **Build checkpoint** (60 min) | The notification service, split out of your API, consumes "post created" events from RabbitMQ with manual acknowledgements, retries with backoff, a dead-letter queue for poison messages and an idempotent consumer; your own tests with RabbitMQ in Testcontainers |
 | 13 | Kafka | Topics as logs, partitions and ordering within one partition, keys, offsets and consumer groups (rebalancing), retention vs compaction, replication, Spring for Apache Kafka and its dead-letter topics (Kafka has no built-in DLQ). **Compare**: RabbitMQ vs Kafka |
-| 14 | Schemas and event patterns | JSON vs Avro or Protobuf, schema evolution, the dual-write problem and the transactional outbox, event-driven architecture, sagas in overview; committing offsets vs side effects (**prove it**, with Kafka) |
+| 14 | Schemas and event patterns | JSON vs Avro or Protobuf, schema evolution, the dual-write problem and the transactional outbox, event-driven architecture, sagas in overview; scheduled bulk jobs with Spring Batch in overview (reading, processing and writing in chunks, restarting where a failed job stopped); committing offsets vs side effects (**prove it**, with Kafka) |
 | 15 | Probabilistic structures and skip lists | Trading exactness for memory: a Bloom filter's bit array and k hash functions (no false negatives, tunable false positives), HyperLogLog counting distinct visitors in about 12 KB (Redis `PFADD` and `PFCOUNT`), the Count-Min sketch for heavy hitters and top-K, skip lists as the ordered structure behind Redis sorted sets and `ConcurrentSkipListMap` |
 | C4 | **Build checkpoint** (60 min) | Move the notification service to Kafka: a consumer group, events keyed for ordering, a dead-letter topic and the idempotent consumer kept; your own tests with Kafka in Testcontainers (an outbox in the API is the stretch goal) |
 
@@ -1784,9 +1823,9 @@ The capstone keeps growing in U37 and in U40 to U43.
 | --- | --- | --- |
 | 1 | The dynamic programming framework | Overlapping subproblems and optimal substructure, the state in plain English ("what does `dp[i]` mean?"), the recurrence, base cases, memoized top-down → bottom-up table → space-optimized |
 | 2 | Linear DP and knapsack | House robber, coin change (number of ways vs fewest coins; greedy's failure from U14), 0/1 knapsack from 2D to 1D with a backwards loop, unbounded knapsack with a forwards loop |
-| 2b | Grid DP and the longest increasing subsequence | Counting paths in a grid (with obstacles too), the cheapest path, the largest square of 1s, one row instead of a table; the longest increasing subsequence with `dp[i]` as the best length that ends at `i` in O(N²), then O(N log N) with a `tails` array and the lower bound from U08, and why `tails` is not the subsequence itself (**prove it**) |
+| 14 | Grid DP and the longest increasing subsequence | Counting paths in a grid (with obstacles too), the cheapest path, the largest square of 1s, one row instead of a table; the longest increasing subsequence with `dp[i]` as the best length that ends at `i` in O(N²), then O(N log N) with a `tails` array and the lower bound from U08, and why `tails` is not the subsequence itself (**prove it**) |
 | 3 | Two-string DP | Longest common subsequence and edit distance, filling and reading the table, what `dp[i][j]` means (**prove it**), two rows instead of a table |
-| 3b | Palindrome DP | Subsequence vs substring; the longest palindromic subsequence with `dp[i][j]` over a range of the string, or as the longest common subsequence of the string and its reverse, and the fewest insertions that make a palindrome; the longest palindromic substring. **Compare**: a DP table vs expanding around each center, both O(N²) in time, but O(N²) vs O(1) in extra space |
+| 15 | Palindrome DP | Subsequence vs substring; the longest palindromic subsequence with `dp[i][j]` over a range of the string, or as the longest common subsequence of the string and its reverse, and the fewest insertions that make a palindrome; the longest palindromic substring. **Compare**: a DP table vs expanding around each center, both O(N²) in time, but O(N²) vs O(1) in extra space |
 | 4 | State-machine, interval and tree DP | Stock trading with a cooldown as states, interval DP (burst balloons: choose the last one), tree DP returning a pair (house robber III) |
 | C1 | **Build checkpoint** (60 min) | Three classic DP problems, each written memoized, tabulated and space-optimized, with your own tests, and each version's cost against your prediction. **Compare** |
 | 5 | Bit manipulation | AND, OR, XOR and shifts, XOR tricks, `n & (n - 1)`, setting, clearing and testing bits, `>>` vs `>>>`, `Integer.bitCount`. **Bug hunt**: a signed shift |
@@ -1796,7 +1835,7 @@ The capstone keeps growing in U37 and in U40 to U43.
 | 8 | The low-level design interview | The elevator mock in 5 checkpoints: requirements, entities and boundaries, patterns (Strategy, State, Observer), thread-safe dispatch, then two curveballs (VIP floors and a freight-only elevator; fire mode); predict your score first, and score yourself before any feedback (**try first**) |
 | C3 | **Build checkpoint** (60 min) | Implement your elevator design's core (`ElevatorController`, `ElevatorCar`, `DispatchStrategy`) with thread-safe request handling, and show with your own tests that both curveballs fit without rewriting the core classes |
 | 9 | Java and Spring interview drill | Collections internals, `equals` and `hashCode`, immutability, concurrency, garbage-collection basics, streams; dependency injection, bean scopes, `@Transactional` pitfalls, N+1, the Spring Security flow (**try first**: a review of earlier units) |
-| 10 | SQL interview drill | Joins, indexes and transactions as a review (**try first**); then isolation levels, taught first: read committed, repeatable read and serializable, and the anomalies each allows (the depth comes in U38) |
+| 10 | SQL interview drill | Joins, indexes and transactions as a review, isolation levels included (U23, Lesson 7): read committed, repeatable read and serializable, and the anomalies each allows (**try first**; the depth comes in U38) |
 | 11 | System design interview basics | The 4-step method again, then a URL shortener designed by you at a junior or mid-level standard (**try first**) |
 | 12 | Portfolio, resume and applying | Pinning the capstone and two best projects, READMEs that show them off, impact-focused resume bullets and keywords, LinkedIn, targeted applications, referrals and Java user groups; preparing behavioral stories |
 | 13 | The low-level design problem bank | Class diagrams in UML or Mermaid notation (classes, interfaces, association vs composition vs inheritance, multiplicity), then a 20-minute drill from requirements to entities, boundaries and patterns on each of: a parking lot, a thread-safe LRU cache, an in-code rate limiter, an in-memory pub-sub, a task scheduler with delays and retries, and expense splitting (**try first**, after the notation) |
@@ -1863,14 +1902,14 @@ Learn these topics alongside your work. Apply each one to a system you own, or t
 | --- | --- | --- |
 | 1 | Lambdas and streams under the hood, revisited | `invokedynamic`, `LambdaMetafactory` and hidden classes, lazy pipelines; reading `javap -c -v` for lambdas and for records (`ObjectMethods` bootstraps their `equals`, `hashCode` and `toString`) (**try first**: a review of U06) |
 | 2 | Class loading | Loading, linking (verify, prepare, resolve) and initialization (`<clinit>`), the bootstrap, platform and application class loaders, parent delegation, `ClassNotFoundException` vs `NoClassDefFoundError`, class unloading and metaspace leaks. **Bug hunt**: a `NoClassDefFoundError` |
-| 3 | Runtime memory and object layout | Heap, metaspace, code cache and thread stacks, a stack frame's local variables and operand stack, the object header (mark word, class pointer), compressed references, alignment and padding measured with JOL, compact object headers (a product feature since JDK 25, off by default) |
+| 3 | Runtime memory and object layout | Heap, metaspace, code cache and thread stacks, a stack frame's local variables and operand stack, the object header (mark word, class pointer), compressed references, alignment and padding measured with JOL, compact object headers (a product feature since JDK 25, on by default since JDK 27), and where the object model is heading: value classes with no identity (Project Valhalla) and lazy constants, both still changing |
 | C1 | **Build checkpoint** (60 min) | `javap -c -v` on a class with lambdas and records, annotated in your notes; then the sizes of five objects measured with JOL against your predictions |
 | 4 | JIT compilation | The interpreter, tiered compilation (C1, C2), profiling and hot methods (`-XX:+PrintCompilation`), inlining and megamorphic calls, escape analysis (scalar replacement and lock elision, not stack allocation), deoptimization, warm-up |
 | 5 | How garbage collection finds garbage | Why not reference counting (cycles), GC roots, reachability and marking, the weak generational hypothesis, stop-the-world pauses and safepoints |
 | 6 | Generational collection | TLABs and bump-the-pointer allocation, Eden and the survivor spaces, minor GCs copying survivors, age and the tenuring threshold, promotion; an `Order` object from its TLAB through 3 minor GCs into the old generation (**prove it**); reading GC logs (`-Xlog:gc*`) |
 | C2 | **Build checkpoint** (60 min) | Run an allocation-heavy program with `-Xlog:gc*` and `-Xlog:gc+age=trace`, predict and then read when objects get promoted, and compare the pauses under G1 and Parallel |
 | 7 | G1 | Regions, young and mixed collections, remembered sets and card tables, concurrent marking, humongous objects, the pause-time goal, and when G1 struggles |
-| 8 | ZGC and choosing a collector | Generational ZGC (colored pointers, load barriers, concurrent relocation), Parallel for throughput, Serial in small containers (Java 25's ergonomics), choosing by throughput, latency and footprint, the JVM's container awareness. **Compare** |
+| 8 | ZGC and choosing a collector | Generational ZGC (colored pointers, load barriers, concurrent relocation), Parallel for throughput, Serial in small containers (Java 25's choice there; JDK 27 picks G1 everywhere), choosing by throughput, latency and footprint, the JVM's container awareness. **Compare** |
 | 9 | Memory leaks and reference types | Leaks despite GC (static collections, `ThreadLocal` in thread pools, listeners, inner classes' hidden references, unbounded caches), weak, soft and phantom references, `WeakHashMap` and `Cleaner`; heap dumps: shallow vs retained size, the dominator tree, the path to the GC roots |
 | C3 | **Build checkpoint** (60 min) | Find a planted `ThreadLocal` leak in a thread-pool service from a heap dump: record the GC-root path and the retained size in your notes, then fix it, with the heap flat again under load |
 | 10 | Startup and footprint | Where JVM start-up time goes (class loading, linking, JIT warm-up), class data sharing, Project Leyden's AOT cache from a training run (JEP 483 in JDK 24; JEPs 514 and 515 in JDK 25), GraalVM native image (closed-world analysis, reflection metadata, Spring Boot's AOT processing, no JIT at run time), CRaC checkpoints, choosing by start-up time, peak throughput, memory and build complexity; the Foreign Function & Memory API (JEP 454) as the supported replacement for JNI and `Unsafe` memory access. **Compare** |
@@ -1999,17 +2038,17 @@ Learn these topics alongside your work. Apply each one to a system you own, or t
 
 | # | Lesson | What it covers |
 | --- | --- | --- |
-| 1 | Isolation levels and anomalies | Dirty reads, non-repeatable reads, phantoms and lost updates; the SQL levels vs what PostgreSQL provides (read committed, repeatable read as snapshot isolation, serializable as SSI) |
+| 1 | Isolation levels and anomalies | Building on U23, Lesson 7: dirty reads, non-repeatable reads, phantoms and lost updates; the SQL levels vs what PostgreSQL provides (read committed, repeatable read as snapshot isolation, serializable as SSI) |
 | 2 | Write skew | The two on-call doctors under snapshot isolation (**prove it**), preventing it with `SELECT … FOR UPDATE` or with `SERIALIZABLE` and retries on serialization failures. **Compare**; **Bug hunt** |
 | 3 | Locks and deadlocks | Strict two-phase locking, PostgreSQL's row locks (`FOR UPDATE`, `FOR SHARE`, `NOWAIT`, `SKIP LOCKED` for job queues), InnoDB's gap and next-key locks against phantoms, wait-for graphs and the deadlock detector, optimistic vs pessimistic locking (`@Version` again) |
 | C1 | **Build checkpoint** (60 min) | Reproduce write skew in two `psql` terminals and fix it both ways, with a Java retry loop for serialization failures and your own concurrent test; reproduce a deadlock in two terminals and read it in the server log |
 | 4 | MVCC | Row versions with `xmin` and `xmax`, snapshots and visibility rules, readers never blocking writers, InnoDB's undo logs by comparison, HOT updates |
-| 5 | The hidden costs of MVCC | Dead tuples and bloat, autovacuum and per-table tuning, idle-in-transaction sessions that stall vacuum, transaction ID wraparound and freezing, the views that reveal all of it |
+| 5 | The hidden costs of MVCC | Dead tuples and bloat, autovacuum and per-table tuning, idle-in-transaction sessions that stall vacuum, transaction ID wraparound and freezing, reclaiming space with `VACUUM FULL` (locks the table) vs `REPACK (CONCURRENTLY)` (PostgreSQL 19), the views that reveal all of it |
 | 6 | Crash recovery | The write-ahead log before the data pages (steal, no-force), checkpoints, ARIES's analysis, redo and undo, a crash just after vs just before `COMMIT`, InnoDB's redo and undo logs vs PostgreSQL's redo-only WAL, `synchronous_commit` |
 | C2 | **Build checkpoint** (60 min) | Create bloat, watch the dead tuples grow while an idle-in-transaction session blocks vacuum, release it and vacuum; then measure insert throughput with `synchronous_commit` on and off, against your prediction |
 | 7 | OLTP vs OLAP | Why `SUM` over 500 million rows hurts an OLTP database, row vs column layout, compression (run-length, dictionary), zone maps, vectorized execution, where analytics should run |
 | 8 | Connections, pooling and partitioning | A process per PostgreSQL connection, pool-sizing rules and Little's Law, HikariCP and statement timeouts, PgBouncer's session vs transaction pooling, declarative partitioning and partition pruning, dropping a partition instead of a huge `DELETE` |
-| 9 | Read replicas and indexing revisited | Read replicas, routing reads, lag and read-your-writes; composite, covering and partial indexes with `EXPLAIN ANALYZE` again (**try first**: a review of U24-U25); when a NoSQL store fits better comes in U39, Lesson 9 |
+| 9 | Read replicas and indexing revisited | Read replicas, routing reads, lag and read-your-writes; composite, covering and partial indexes with `EXPLAIN ANALYZE` again (**try first**: a review of U24-U25); when a NoSQL store fits better comes in U39A, Lesson 9 |
 | C3 | **Build checkpoint** (60 min) | Partition the aggregator's posts by month, show partition pruning in a plan and drop an old partition; size the pool with Little's Law and run PgBouncer in transaction mode in Compose |
 | 10 | Zero-downtime schema changes | Which `ALTER TABLE`s rewrite the table, `ACCESS EXCLUSIVE` even for fast ones, lock-queue starvation (a long query, a quick `ALTER` and 500 `SELECT`s freeze the site), `lock_timeout` with retries, `CREATE INDEX CONCURRENTLY`, expand and contract, `NOT VALID` constraints |
 | 11 | A live database incident | An outage combining a migration's lock queue, pool exhaustion or bloat, diagnosed with `pg_stat_activity`, `pg_locks` and `pg_blocking_pids`, and resolved without losing data (**try first**) |
@@ -2021,7 +2060,7 @@ Learn these topics alongside your work. Apply each one to a system you own, or t
 
 **Resources**
 
-- **Primary:** [Use The Index, Luke](https://use-the-index-luke.com/) and the [PostgreSQL documentation](https://www.postgresql.org/docs/current/tutorial.html)
+- **Primary:** [Use The Index, Luke](https://use-the-index-luke.com/) and the [PostgreSQL documentation](https://www.postgresql.org/docs/current/tutorial.html), especially [Multicolumn Indexes](https://www.postgresql.org/docs/current/indexes-multicolumn.html), which covers skip scans
 - [Vlad Mihalcea's Hibernate tutorials](https://vladmihalcea.com/tutorials/hibernate/) for transactions and locking through JPA
 
 **On Synapse**
@@ -2034,12 +2073,12 @@ Learn these topics alongside your work. Apply each one to a system you own, or t
 
 **Build:** reproduce write skew and a deadlock, then run a schema change on your capstone under load with no failed requests.
 
-### U39 Distributed data and consensus
+### U39A Distributed data and consensus
 
-★ Expert unit. You learn what goes wrong when data lives on many machines, and the designs that cope with it. The last lessons cover data pipelines: batch jobs, streams and change data capture.
+★ Expert unit. You learn what goes wrong when data lives on many machines, and the designs that cope with it: sharding, replication, quorums and consensus.
 
 <details>
-<summary><strong>Lesson plan:</strong> 17 lessons and 6 build checkpoints</summary>
+<summary><strong>Lesson plan:</strong> 9 lessons and 3 build checkpoints</summary>
 
 <div>
 
@@ -2057,6 +2096,48 @@ Learn these topics alongside your work. Apply each one to a system you own, or t
 | 8 | LSM trees | The memtable, the write-ahead log and immutable SSTables, flushing and compaction (size-tiered vs leveled), Bloom filters on the read path, read, write and space amplification vs B+ trees |
 | 9 | Choosing a data store | Relational, key-value, wide-column, document, object, search and graph stores, choosing by access pattern, consistency and scale, when NoSQL fits better; the engine and shard key for a ledger, IoT time series and global user profiles (**try first**) |
 | C3 | **Build checkpoint** (60 min) | An LSM engine for the key-value store: a sorted memtable flushed to immutable SSTable files, reads from newest to oldest, a Bloom filter per SSTable, with your own tests (compaction is the stretch goal) |
+
+</div>
+
+</details>
+
+Implementing the Raft algorithm in Java is an excellent optional exercise.
+
+**Resources**
+
+- **Primary:** [Designing Data-Intensive Applications (Martin Kleppmann)](https://dataintensive.net/): the most important book for backend engineers aiming at senior and above. Read the [2nd edition (Kleppmann and Riccomini, March 2026)](https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html).
+- [MIT 6.5840 Distributed Systems (Spring 2026)](https://pdos.csail.mit.edu/6.824/): lectures and classic papers. Its labs are in Go.
+- [Time, Clocks, and the Ordering of Events (Lamport, 1978)](https://lamport.azurewebsites.net/pubs/time-clocks.pdf): the paper behind Lamport clocks.
+- [Dynamo: Amazon's Highly Available Key-value Store (2007)](https://www.allthingsdistributed.com/2007/10/amazons_dynamo.html): the paper behind leaderless replication, gossip and Merkle-tree anti-entropy.
+
+**On Synapse**
+
+- [Sharding & Consistent Hashing](/synapse/system-design-from-first-principles/distributed-data/sharding-and-consistent-hashing) (System Design)
+- [Scaling Writes](/synapse/system-design-from-first-principles/patterns/scaling-writes) (System Design)
+- [Faults, Clocks & Time](/synapse/system-design-from-first-principles/distributed-data/faults-clocks-and-time) (System Design)
+- [Replication](/synapse/system-design-from-first-principles/distributed-data/replication) (System Design)
+- [Linearizability & Ordering](/synapse/system-design-from-first-principles/distributed-data/linearizability-and-ordering) (System Design)
+- [CAP & PACELC, Honestly](/synapse/system-design-from-first-principles/distributed-data/cap-and-pacelc-honestly) (System Design)
+- [Consensus & Coordination](/synapse/system-design-from-first-principles/distributed-data/consensus-and-coordination) (System Design)
+
+**Build**
+
+- Shard and replicate your key-value store.
+- Give the store an LSM engine: a sorted table in memory, flushed to files that never change.
+
+**Done when:** you can say whether reads are strongly consistent with N = 5, W = 3 and R = 2, and show the quorum math.
+
+### U39B Data in motion: events, transactions and pipelines
+
+★ Expert unit. You learn to move data between systems without losing or repeating it: events, rate limits, distributed transactions, stream processing and change data capture. The lesson numbers continue from U39A.
+
+<details>
+<summary><strong>Lesson plan:</strong> 8 lessons and 3 build checkpoints</summary>
+
+<div>
+
+| # | Lesson | What it covers |
+| --- | --- | --- |
 | 10 | Kafka internals, revisited | Ordering within a partition, consumer groups and rebalancing, offsets and the double charge, dead-letter topics as an application pattern, idempotent consumers, idempotent producers and transactions (**try first**: a review of U30) |
 | 11 | Distributed rate limiting | Token bucket vs leaky bucket vs sliding-window log and counter, the race between `INCR` and `EXPIRE`, atomic Lua scripts in Redis. **Compare**; **Bug hunt** |
 | 12 | Timeouts, retries and idempotency keys | Timeout budgets and deadline propagation, retries with backoff and jitter, idempotency keys that make a retried `POST` safe |
@@ -2073,17 +2154,14 @@ Learn these topics alongside your work. Apply each one to a system you own, or t
 
 </details>
 
-Circuit breakers, bulkheads and load shedding come in [U40](#u40-resilience-and-observability). Implementing the Raft algorithm in Java is an excellent optional exercise.
+Circuit breakers, bulkheads and load shedding come in [U40](#u40-resilience-and-observability).
 
 When you study Lesson 15, also compare the **Lambda architecture** (a stream job plus a separate batch job) with the **Kappa architecture** (one stream job for everything), and learn how teams check streaming results against a batch job.
 
-**Resources for distributed systems**
+**Resources for events and transactions**
 
-- **Primary:** [Designing Data-Intensive Applications (Martin Kleppmann)](https://dataintensive.net/): the most important book for backend engineers aiming at senior and above. Read the [2nd edition (Kleppmann and Riccomini, March 2026)](https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html).
-- [MIT 6.5840 Distributed Systems (Spring 2026)](https://pdos.csail.mit.edu/6.824/): lectures and classic papers. Its labs are in Go.
+- **Primary:** Designing Data-Intensive Applications, from [U39A](#u39a-distributed-data-and-consensus).
 - [Release It!, 2nd edition (Michael Nygard)](https://pragprog.com/titles/mnee2/release-it-second-edition/): stability patterns and anti-patterns from real outages.
-- [Time, Clocks, and the Ordering of Events (Lamport, 1978)](https://lamport.azurewebsites.net/pubs/time-clocks.pdf): the paper behind Lamport clocks.
-- [Dynamo: Amazon's Highly Available Key-value Store (2007)](https://www.allthingsdistributed.com/2007/10/amazons_dynamo.html): the paper behind leaderless replication, gossip and Merkle-tree anti-entropy.
 - NoSQL modeling: [The DynamoDB Book (Alex DeBrie)](https://www.dynamodbbook.com/) and [DynamoDB Local](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html) for practicing without an AWS bill.
 
 **Resources for data pipelines**
@@ -2093,42 +2171,39 @@ When you study Lesson 15, also compare the **Lambda architecture** (a stream job
 - [Streaming Systems (Akidau, Chernyak and Lax, 2018)](https://www.oreilly.com/library/view/streaming-systems/9781491983867/): the book on event time, windows and watermarks.
 - [Apache Flink documentation](https://nightlies.apache.org/flink/flink-docs-stable/), to judge when Flink fits better than Kafka Streams.
 - Designing Data-Intensive Applications: the chapters on batch and stream processing.
+- [Spring Batch reference](https://docs.spring.io/spring-batch/reference/): the chunk model, restarting failed jobs and testing them. You meet Spring Batch first in U30.
 
 **On Synapse**
 
-- [Sharding & Consistent Hashing](/synapse/system-design-from-first-principles/distributed-data/sharding-and-consistent-hashing) (System Design)
-- [Scaling Writes](/synapse/system-design-from-first-principles/patterns/scaling-writes) (System Design)
-- [Faults, Clocks & Time](/synapse/system-design-from-first-principles/distributed-data/faults-clocks-and-time) (System Design)
-- [Replication](/synapse/system-design-from-first-principles/distributed-data/replication) (System Design)
-- [Linearizability & Ordering](/synapse/system-design-from-first-principles/distributed-data/linearizability-and-ordering) (System Design)
-- [CAP & PACELC, Honestly](/synapse/system-design-from-first-principles/distributed-data/cap-and-pacelc-honestly) (System Design)
-- [Consensus & Coordination](/synapse/system-design-from-first-principles/distributed-data/consensus-and-coordination) (System Design)
 - [Design a Rate Limiter](/synapse/system-design-from-first-principles/case-studies/rate-limiter) (System Design)
 - [Distributed Transactions](/synapse/system-design-from-first-principles/distributed-data/distributed-transactions) (System Design)
 
 **Build**
 
-- Shard and replicate your key-value store.
+- A Redis rate limiter with a Lua script, and idempotency keys for your capstone's bookings.
 - Count your capstone's bookings per show in 1-minute windows with Kafka Streams, tested with `TopologyTestDriver`.
 - Replace a dual write (writing the same change to two systems) with Debezium streaming an outbox table into Kafka.
+
+**Done when:** you can show two ways that a crash can leave the database and Kafka disagreeing, and how an outbox read by change data capture closes both.
 
 ### U40 Resilience and observability
 
 ★ Expert unit. You learn to keep a system running when its parts fail, and to see what is happening inside it.
 
 <details>
-<summary><strong>Lesson plan:</strong> 9 lessons and 3 build checkpoints</summary>
+<summary><strong>Lesson plan:</strong> 10 lessons and 3 build checkpoints</summary>
 
 <div>
 
 | # | Lesson | What it covers |
 | --- | --- | --- |
 | 1 | Cascading failures and retry storms | How one slow dependency exhausts threads upstream, retry amplification across layers, exponential backoff with full jitter, retry budgets |
-| 2 | Circuit breakers, bulkheads and load shedding | Breaker states (closed, open, half-open) with Resilience4j, bulkheads with separate pools or semaphores, load shedding and backpressure (503 with `Retry-After`, priorities), graceful degradation |
+| 2 | Circuit breakers, bulkheads and load shedding | Breaker states (closed, open, half-open) with Resilience4j, next to the retries and concurrency limits built into Spring Framework 7 (which has no circuit breaker), bulkheads with separate pools or semaphores, load shedding and backpressure (503 with `Retry-After`, priorities), graceful degradation |
 | 3 | Distributed locks and fencing tokens | Leases, Redis `SET NX PX` and Redlock, a client holding a lock through a 15-second GC pause (**prove it**), monotonic fencing tokens checked by the storage, when you need a consensus system instead. **Bug hunt** |
 | 4 | Unique IDs at scale | UUIDv4 vs UUIDv7, Snowflake IDs (timestamp, machine, sequence), clocks moving backwards. **Compare** |
 | C1 | **Build checkpoint** (60 min) | Nginx, two API instances, Redis, PostgreSQL and Kafka in Compose; kill one API instance under load and watch the failover, then add a timeout, a retry with jitter and a circuit breaker to one downstream call, with your own fault-injection test |
 | 5 | Specialized indexes | Inverted indexes (tokens, posting lists, ranking) behind Elasticsearch, why `lat BETWEEN … AND lon BETWEEN …` on a B-tree scales badly, geohashes, quadtrees, S2 cells and H3 hexagons |
+| 10 | A search engine in practice | OpenSearch in Docker Compose; mappings and analyzers, `match` vs `term` queries, BM25 ranking, filters and facets, near-real-time refresh; the database stays the source of truth and the index can be rebuilt from it (with aliases, so that readers never notice); when PostgreSQL's full-text search is enough. Exercise: index 10,000 posts and compare five searches with PostgreSQL's. **Compare** |
 | 6 | Logs, metrics and traces | Structured logs with correlation IDs, counters, gauges and histograms (percentiles, cardinality traps), Micrometer with Prometheus and Grafana, distributed tracing (trace and span IDs, W3C `traceparent`), the OpenTelemetry Java agent |
 | 7 | SLIs, SLOs and error budgets | Choosing SLIs, SLO math (99.9% is about 43 minutes a month), error budgets and their policies, burn-rate alerts, alerting on symptoms rather than causes |
 | C2 | **Build checkpoint** (60 min) | Traces across the capstone's services (API, Kafka, worker) with the OpenTelemetry agent, Micrometer metrics in Prometheus, and a Grafana dashboard for an availability SLO and a p99 latency SLO with their error budgets |
@@ -2145,6 +2220,7 @@ When you study Lesson 15, also compare the **Lambda architecture** (a stream job
 - **Primary:** [Google SRE books](https://sre.google/books/): *Site Reliability Engineering* and *The Site Reliability Workbook* are free to read online.
 - [OpenTelemetry for Java](https://opentelemetry.io/docs/languages/java/), [Micrometer](https://docs.micrometer.io/micrometer/reference/), [Prometheus overview](https://prometheus.io/docs/introduction/overview/)
 - [Release It!, 2nd edition (Michael Nygard)](https://pragprog.com/titles/mnee2/release-it-second-edition/) for the stability patterns
+- [OpenSearch quickstart](https://docs.opensearch.org/latest/getting-started/quickstart/): a local search engine in Docker, for Lesson 10
 
 **On Synapse**
 
@@ -2343,7 +2419,7 @@ Will Larson's *Staff Engineer* describes four common shapes of the role. Pick th
 
 | # | Lesson | What it covers |
 | --- | --- | --- |
-| 1 | A repeatable method at Staff level | Requirements and non-functional goals, estimates, APIs, the data model, a high-level design, deep dives and trade-offs; driving an interview vs leading a design review; the building blocks (load balancers, caches, CDNs, queues, databases, search, object storage) and scale patterns from U30 and U39 (sharding, replication, consistent hashing, rate limiting) in a quick drill (**try first**) |
+| 1 | A repeatable method at Staff level | Requirements and non-functional goals, estimates, APIs, the data model, a high-level design, deep dives and trade-offs; driving an interview vs leading a design review; the building blocks (load balancers, caches, CDNs, queues, databases, search, object storage) and scale patterns from U30, U39A and U39B (sharding, replication, consistent hashing, rate limiting) in a quick drill (**try first**) |
 | 2 | CQRS and event sourcing | Separate write and read models, projections, an event store, replay and snapshots, when they pay off and what they cost. **Compare**: CQRS vs plain CRUD |
 | 3 | Multi-region and disaster recovery | Active-passive vs active-active, replicating data across regions, RPO and RTO, recovery tiers (backup and restore, pilot light, warm standby, multi-site), testing failover |
 | C1 | **Design checkpoint** (60 min each) | Designs 1-2 on paper, a URL shortener and a rate limiter, each compared with a real company's engineering write-up |
@@ -2510,8 +2586,8 @@ You learn to write a strategy that is more than a list of goals, and to shape te
 **Core free resources**
 
 - [Dev.java](https://dev.java/learn/): official Java tutorials from Oracle
-- [Java Programming MOOC](https://java-programming.mooc.fi/): University of Helsinki, exercise-heavy, good for Stages 1 and 2
-- [Exercism Java track](https://exercism.org/tracks/java): free practice exercises with mentoring
+- [Java Programming MOOC](https://java-programming.mooc.fi/): University of Helsinki, exercise-heavy; optional extra practice for Stages 1 and 2
+- [Exercism Java track](https://exercism.org/tracks/java): free practice exercises with mentoring; optional extra practice, best kept for the end of the path
 - [Spring Guides](https://spring.io/guides): short official tutorials for Spring Boot topics
 - [roadmap.sh Java](https://roadmap.sh/java) and [Backend](https://roadmap.sh/backend) roadmaps: checklists to cross-check gaps
 - [StaffEng](https://staffeng.com/): stories and guides from staff and principal engineers
@@ -2524,7 +2600,7 @@ You learn to write a strategy that is more than a list of goals, and to shape te
 
 ### About the links
 
-- **When checked:** a script opened every link on 28 Dec 2026.
+- **When checked:** a script opened every link on 28 Dec 2026. The links added on 30 Dec 2026 were opened that day.
 - **Not confirmed that day:** the Kurose and Ross pages and the Hibernate guide did not respond. A few sites, such as O'Reilly and LeetCode, block scripts. Those links worked in an earlier check in November 2026, except a few added in December, so check them on first use.
 - **Books:** book links go to the publisher's or author's page.
 
